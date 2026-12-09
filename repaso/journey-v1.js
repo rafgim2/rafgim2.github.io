@@ -33,7 +33,13 @@ function rqTrail(){
  document.querySelectorAll('[data-subject]').forEach(b=>{
   const l=b.dataset.subject,active=subject===l,done=(state.passing[l]??0)>=RQ_PASS;
   b.classList.toggle('active',active);b.classList.toggle('rq-passed',done);b.setAttribute('aria-pressed',String(active));
-  b.textContent=(done?'✓ ':'')+subjects[l].name;
+  b.textContent=subjects[l].name;
+  if(done){
+   const badge=document.createElement('span');
+   badge.className='rq-pass-badge';
+   badge.textContent=rqLabel('✓ Superada','✓ Superada');
+   b.append(badge);
+  }
  });
  const count=RQ_ROUTE.filter(l=>(state.passing[l]??0)>=RQ_PASS).length;
  document.querySelector('#rqJourneyTrail').textContent=rqLabel('Bota de Oro: '+count+'/4 asignaturas superadas · Consigue 6 de 10 en cada una en Competir.','Bota d’Or: '+count+'/4 assignatures superades · Aconseguix 6 de 10 en cada una en Competir.');
