@@ -15,35 +15,28 @@ function rqNoteQuestion(q){
 }
 function rqAdoptAlias(name){
  name=name.trim().slice(0,24);
- if(rqAdminAlias(name)||name===rqSession.active)return false;
+ if(rqAdminAlias(name)||name===rqSession.active)return;
  const previous=rqSession.active,guest=rqSession.players[rqAliasKey('')],key=rqAliasKey(name);
  if(!previous&&name&&guest){
   if(!rqSession.players[key])rqSession.players[key]=guest;
   delete rqSession.players[rqAliasKey('')];
  }
  rqSession.active=name;rqSaveSession();
- if(!rqCanEnter(subject)){subject=RQ_ROUTE[0];lang=subjects[subject].lang;return true}
- return false;
-}
-function rqCanEnter(l){
- const index=RQ_ROUTE.indexOf(l);
- return index>=0&&(rqAdmin||RQ_ROUTE.slice(0,index).every(s=>(rqCurrentPlayer().passing[s]??0)>=RQ_PASS));
 }
 function rqGoSubject(l){
  if(mode==='home')rqAdoptAlias(rqPlayer);
- if(!rqCanEnter(l)){show('home');return}
+ if(!RQ_ROUTE.includes(l))return;
  subject=l;lang=subjects[l].lang;rqCompetitive=false;show('home');
 }
 function rqTrail(){
  const state=rqCurrentPlayer();
- document.querySelectorAll('[data-subject]').forEach((b,index)=>{
+ document.querySelectorAll('[data-subject]').forEach(b=>{
   const l=b.dataset.subject,active=subject===l,done=(state.passing[l]??0)>=RQ_PASS;
   b.classList.toggle('active',active);b.classList.toggle('rq-passed',done);b.setAttribute('aria-pressed',String(active));
-  b.disabled=!rqCanEnter(l);
-  b.textContent=(done?'✓ ':b.disabled?'🔒 ':index+1+' · ')+subjects[l].name;
+  b.textContent=(done?'✓ ':'')+subjects[l].name;
  });
  const count=RQ_ROUTE.filter(l=>(state.passing[l]??0)>=RQ_PASS).length;
- document.querySelector('#rqJourneyTrail').textContent=rqLabel('Tu ruta: '+count+'/4 superadas · Necesitas 6 de 10 en Competir para avanzar.','La teua ruta: '+count+'/4 superades · Necessites 6 de 10 en Competir per avançar.');
+ document.querySelector('#rqJourneyTrail').textContent=rqLabel('Bota de Oro: '+count+'/4 asignaturas superadas · Consigue 6 de 10 en cada una en Competir.','Bota d’Or: '+count+'/4 assignatures superades · Aconseguix 6 de 10 en cada una en Competir.');
 }
 function rqPlayerControl(){
  if(!rqSession.active||rqAdmin)return '';
@@ -54,8 +47,8 @@ function rqBindPlayerControl(){
  btn.onclick=()=>{rqPlayer='';rqSession.active='';rqSaveSession();subject=RQ_ROUTE[0];lang=subjects[subject].lang;show('home');document.querySelector('#rqPlayer').focus()};
 }
 function rqPractice(){
- let topic=document.querySelector('#topic').value;const n=+document.querySelector('#length').value;
- if(rqAdoptAlias(rqPlayer))topic='';
+ const topic=document.querySelector('#topic').value,n=+document.querySelector('#length').value;
+ rqAdoptAlias(rqPlayer);
  const taken=rqAsked(),pool=bank().filter(q=>(!topic||q.topic===topic)&&!taken.has(q.id));
  if(!pool.length){alert(rqLabel('Ya has visto todas esas preguntas en esta sesión. Elige otro tema o asignatura disponible.','Ja has vist totes eixes preguntes en esta sessió. Tria un altre tema o una assignatura disponible.'));return}
  start(topic?shuffle(pool).slice(0,n):rqMix(pool,n));
@@ -87,7 +80,7 @@ function rqStageResult(){
  if(hits>=RQ_PASS)p.passing[subject]=Math.max(hits,p.passing[subject]??0);
  rqSaveSession();nav();
  const panel=document.querySelector('#rqStageStatus'),actions=document.querySelector('#rqStageActions');
- const next=RQ_ROUTE[RQ_ROUTE.indexOf(subject)+1];
+ const next=RQ_ROUTE.find(l=>l!==subject&&(p.passing[l]??0)<RQ_PASS);
  const passed=(p.passing[subject]??0)>=RQ_PASS;
  if(hits>=RQ_PASS)panel.textContent=rqLabel('¡Asignatura superada!','Assignatura superada!');
  else if(passed)panel.textContent=rqLabel('Conservas tu mejor nota: '+p.passing[subject]+'/10.','Conserves la teua millor nota: '+p.passing[subject]+'/10.');
@@ -95,7 +88,7 @@ function rqStageResult(){
  const again=document.createElement('button');again.id='rqReplayStage';again.type='button';again.textContent=passed?rqLabel('Repetir para mejorar','Repetir per millorar'):rqLabel('Volver a intentar','Tornar a intentar-ho');
  again.onclick=()=>rqCompetition();actions.prepend(again);
  if(next&&passed){
-  const b=document.createElement('button');b.id='rqNextStage';b.type='button';b.className='primary';b.textContent=rqLabel('Siguiente: ','Següent: ')+subjects[next].name+' →';
+  const b=document.createElement('button');b.id='rqNextStage';b.type='button';b.className='primary';b.textContent=rqLabel('Ir a ','Anar a ')+subjects[next].name+' →';
   b.onclick=()=>rqGoSubject(next);actions.prepend(b);
  }else if(!passed)again.className='primary';
  return !hadComplete&&complete();
