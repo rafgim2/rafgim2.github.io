@@ -17,20 +17,55 @@ button{color:#f3f5ef;background:#27343a;border:1px solid #425258;border-radius:9
 .range-row{display:flex;justify-content:space-between;gap:8px;font-size:.86rem}.range-row output{color:var(--accent);font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--accent);margin:10px 0 2px}
 footer{color:var(--muted);font-size:.85rem;margin-top:13px}[hidden]{display:none!important}.issue{color:#ffc49b}.pill{display:inline-block;border:1px solid #516057;color:var(--accent);padding:3px 8px;border-radius:20px;font-size:.72rem;font-weight:650}
 @media(max-width:740px){.grid{grid-template-columns:1fr}.stage,.workspace{min-height:210px}.tools{padding:14px}.controls{grid-template-columns:1fr 1fr}.two{grid-column:span 2}.ranges{margin:9px 0}header{align-items:center}}
-.engine-controls{margin:-6px 0 15px}.engine-controls button{width:100%;border-color:#9fcd72;color:var(--accent)}.engine-controls progress{display:block;width:100%;height:9px;margin:6px 0;accent-color:var(--accent)}
-.selection-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}.selection-tools button{padding-inline:4px}.selection-tools button[aria-pressed=true]{color:#12211b;background:#c5f58a;border-color:#c5f58a}.wand-options{margin:8px 0;border:1px solid #516057;border-radius:9px;padding:8px}.wand-options label{font-size:.84rem}.wand-options input[type=checkbox]{accent-color:var(--accent)}.repair-progress{background:#18252b;border:1px solid #455d5e;border-radius:9px;padding:8px;margin:8px 0;font-size:.84rem}.repair-progress progress{width:100%;height:9px;accent-color:var(--accent);display:block;margin:4px 0}.repair-progress p{margin:0}.selection-clear{margin:5px 0;width:100%}
+.selection-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}.selection-tools button{padding-inline:4px}.selection-tools button[aria-pressed=true]{color:#12211b;background:#c5f58a;border-color:#c5f58a}.wand-options{margin:8px 0;border:1px solid #516057;border-radius:9px;padding:8px}.wand-options label{font-size:.84rem}.wand-options input[type=checkbox]{accent-color:var(--accent)}.selection-clear{margin:5px 0;width:100%}
 .workspace{min-width:0;grid-template-rows:auto minmax(0,1fr) auto}.stage{display:flex;align-items:flex-start;justify-content:flex-start;overflow:auto;overscroll-behavior:contain;height:clamp(290px,58vh,650px);scrollbar-width:thin}
 .stage .placeholder,.stage .canvas-area{margin:auto;flex:none}.stage .canvas-area{max-width:none}
 .zoom-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.zoom-tools output{min-width:52px;color:var(--accent);text-align:center;font-size:.88rem;font-variant-numeric:tabular-nums}.zoom-tools button{min-height:36px}.zoom-tools button:is(#zoomIn,#zoomOut){min-width:36px}.zoom-tools button[aria-pressed=true]{color:#12211b;background:#c5f58a}
 .stage #overlay[data-panning=true]{cursor:grab}.stage #overlay[data-dragging=true]{cursor:grabbing}
 @media(max-width:740px){.stage{height:clamp(205px,53vh,530px)}}
+
+.process-stack{display:grid;gap:10px;margin:0 0 16px}
+.process-panel{border:1px solid #536a58;border-radius:16px;padding:clamp(14px,2.4vw,25px);background:#202d28;color:#f5f8ee;scroll-margin-top:12px}
+.process-panel[data-state=ready]{padding-block:10px;background:#1a2222;border-color:#354b42}
+.process-panel[data-state=error]{background:#352824;border-color:#966e59}
+.process-panel[data-state=done]{background:#1b2926}
+.process-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.process-head h2{margin:0;font-size:clamp(1.25rem,3.8vw,2rem);line-height:1.15;letter-spacing:-.04em}
+.process-panel[data-state=ready] .process-head h2{font-size:1rem}
+.process-value{align-self:center;white-space:nowrap;font-size:clamp(1rem,3.4vw,1.65rem);font-weight:800;font-variant-numeric:tabular-nums;color:#c5f58a}
+.process-panel[data-state=error] .process-value{color:#ffd2b5}
+.process-track{position:relative;margin:14px 0 10px;height:24px;border-radius:999px;overflow:hidden;background:#14211e;border:1px solid #4f6858}
+.process-track progress{display:block;width:100%;height:100%;border:0;background:#14211e;color:#b9ef7b;accent-color:#b9ef7b}
+.process-track progress::-webkit-progress-bar{background:#14211e}.process-track progress::-webkit-progress-value{background:linear-gradient(90deg,#8fe79e,#d5f48b);border-radius:999px;transition:width .18s ease-out}
+.process-track progress::-moz-progress-bar{background:linear-gradient(90deg,#8fe79e,#d5f48b);border-radius:999px}
+.process-track:has(progress:indeterminate) progress{opacity:0}
+.process-track:has(progress:indeterminate)::after{content:"";position:absolute;inset:0 auto 0 0;width:38%;border-radius:999px;background:linear-gradient(90deg,#8fe79e,#d5f48b);animation:process-slide 1.65s ease-in-out infinite alternate}
+@keyframes process-slide{to{transform:translateX(164%)}}
+@media(prefers-reduced-motion:reduce){.process-track:has(progress:indeterminate)::after{animation:none}.process-track progress::-webkit-progress-value{transition:none}}
+.process-caption{margin:8px 0 0;color:#d4dfd4;font-size:clamp(.9rem,2vw,1rem)}
+.process-caption:empty{display:none}.process-panel[data-state=ready] .process-caption{font-size:.86rem}
+.process-panel button{margin-top:12px;border-color:#c5f58a;color:#c5f58a}
 </style></head>
 <body><main class="shell">
 <header><div><div class="tag">En el navegador · IA generativa</div><h1>Retoque IA</h1><p class="summary">Marca una imperfección o una marca de agua en una foto que tengas permiso para editar.</p></div><label class="pick">Elegir foto<input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/avif"></label></header>
+<div class="process-stack">
+  <section id="modelProgress" class="process-panel" data-state="loading" aria-labelledby="modelTitle">
+    <div class="process-head"><h2 id="modelTitle">Cargando la IA</h2><output id="modelValue" class="process-value" aria-hidden="true">Iniciando</output></div>
+    <div id="modelTrack" class="process-track"><progress id="engineProgress" max="100" aria-label="Descarga del modelo de IA"></progress></div>
+    <p id="engine" class="process-caption" role="status">Conectando. La primera carga descarga unos 106 MB.</p>
+    <p id="modelHint" class="process-caption">Puedes elegir una foto y pintar mientras se prepara. No se sube la foto.</p>
+    <button id="prepareEngine" type="button" hidden>Reintentar carga de la IA</button>
+  </section>
+  <section id="repairProgress" class="process-panel" data-state="active" aria-labelledby="repairTitle" hidden>
+    <div class="process-head"><h2 id="repairTitle">Reparando la foto</h2><output id="repairValue" class="process-value" aria-hidden="true">En curso</output></div>
+    <div id="repairTrack" class="process-track"><progress id="repairBar" max="100" aria-label="Progreso del retoque con IA"></progress></div>
+    <p id="repairStage" class="process-caption" role="status"></p><p id="repairClock" class="process-caption"></p>
+  </section>
+</div>
 <div class="grid">
 <section class="workspace" aria-label="Zona de edición"><div class="zoom-tools" id="zoomTools" role="group" aria-label="Zoom de la foto" hidden><button type="button" id="zoomOut" aria-label="Alejar">−</button><output id="zoomValue" aria-live="polite">100 %</output><button type="button" id="zoomIn" aria-label="Acercar">+</button><button type="button" id="zoomFit">Ajustar</button><button type="button" id="pan" aria-pressed="false">✋ Mover foto</button></div><div class="stage" id="stage"><div class="placeholder" id="placeholder"><strong>Arrastra una foto aquí</strong><p>o pulsa «Elegir foto»</p><p><button id="demo" type="button">Probar con un ejemplo</button></p></div><div class="canvas-area" id="area" hidden><canvas id="photo"></canvas><canvas id="overlay" aria-label="Zona para pintar la selección"></canvas></div></div><p class="caption" id="status" role="status">La foto permanece en tu navegador. No se sube a Internet.</p></section>
-<aside class="tools" aria-label="Herramientas"><span class="pill">Solo en tu equipo</span><p id="engine" aria-live="polite">Prepara la IA si quieres ver la descarga antes de editar. El modelo se carga aquí, no en la carpeta Descargas.</p><div class="engine-controls"><button id="prepareEngine" type="button">Preparar IA · 106 MB</button><progress id="engineProgress" max="100" aria-label="Descarga del modelo" hidden></progress></div><h2>Selecciona la marca</h2><div class="selection-tools" aria-label="Herramientas de selección"><button id="brush" type="button" aria-pressed="true" disabled>Pincel</button><button id="wand" type="button" aria-pressed="false" disabled>🪄 Varita</button><button id="mode" type="button" aria-pressed="false" disabled>Goma</button></div><div class="wand-options" id="wandOptions" hidden><div class="range-row"><label for="tolerance">Tolerancia de color</label><output id="toleranceValue" for="tolerance">24</output></div><input id="tolerance" type="range" min="5" max="90" value="24"><label><input id="nearby" type="checkbox" checked> Incluir letras cercanas</label><p class="caption">Haz clic en una letra. Puedes hacer más clics para añadir otras, o afinar con el pincel y la goma.</p></div><div class="ranges" id="brushOptions"><div class="range-row"><label for="size">Tamaño del pincel</label><output id="diameter" for="size">28 px</output></div><input id="size" type="range" min="4" max="120" value="28" disabled></div>
-<p id="nextStep">Carga una foto para empezar. Para guardar el resultado primero hay que aplicar un retoque.</p><button id="clear" class="selection-clear" type="button" disabled>Borrar selección</button><div id="repairProgress" class="repair-progress" hidden><p id="repairStage" aria-live="polite"></p><progress id="repairBar" max="100" aria-label="Progreso del retoque con IA"></progress><p id="repairClock"></p></div><div class="controls"><button id="apply" type="button" class="apply" disabled>Reparar con IA</button><button id="compare" type="button" aria-pressed="false" disabled>Ver original</button><div class="two"><button id="undo" type="button" disabled>Deshacer retoque</button><button id="save" type="button" class="download" disabled>Descargar PNG</button></div></div>
+<aside class="tools" aria-label="Herramientas"><span class="pill">Solo en tu equipo</span><p>Marca solo la zona que quieras retocar.</p><h2>Selecciona la marca</h2><div class="selection-tools" aria-label="Herramientas de selección"><button id="brush" type="button" aria-pressed="true" disabled>Pincel</button><button id="wand" type="button" aria-pressed="false" disabled>🪄 Varita</button><button id="mode" type="button" aria-pressed="false" disabled>Goma</button></div><div class="wand-options" id="wandOptions" hidden><div class="range-row"><label for="tolerance">Tolerancia de color</label><output id="toleranceValue" for="tolerance">24</output></div><input id="tolerance" type="range" min="5" max="90" value="24"><label><input id="nearby" type="checkbox" checked> Incluir letras cercanas</label><p class="caption">Haz clic en una letra. Puedes hacer más clics para añadir otras, o afinar con el pincel y la goma.</p></div><div class="ranges" id="brushOptions"><div class="range-row"><label for="size">Tamaño del pincel</label><output id="diameter" for="size">28 px</output></div><input id="size" type="range" min="4" max="120" value="28" disabled></div>
+<p id="nextStep">Carga una foto para empezar. Para guardar el resultado primero hay que aplicar un retoque.</p><button id="clear" class="selection-clear" type="button" disabled>Borrar selección</button><div class="controls"><button id="apply" type="button" class="apply" disabled>Reparar con IA</button><button id="compare" type="button" aria-pressed="false" disabled>Ver original</button><div class="two"><button id="undo" type="button" disabled>Deshacer retoque</button><button id="save" type="button" class="download" disabled>Descargar PNG</button></div></div>
 </aside></div><footer>La IA rellena la zona seleccionada. No recupera lo que no se veía. Modelo <a href="https://huggingface.co/opencv/inpainting_lama" target="_blank" rel="noopener noreferrer">LaMa de OpenCV</a> (Apache 2.0).</footer>
 </main>
 <script>
@@ -50,10 +85,9 @@ function controls(){
   $('size').disabled=selectionBlocked;$('tolerance').disabled=selectionBlocked;$('nearby').disabled=selectionBlocked;
   ['brush','wand','mode'].forEach(id=>{$(id).disabled=selectionBlocked;$(id).setAttribute('aria-pressed',String(selectionTool===id));});
   $('brushOptions').hidden=selectionTool==='wand'||selectionTool==='pan';$('wandOptions').hidden=selectionTool!=='wand';
-  $('clear').disabled=blocked||compare||!hasMask;$('apply').disabled=blocked||compare||!hasMask||warming;
+  $('clear').disabled=blocked||compare||!hasMask;$('apply').disabled=blocked||compare||!hasMask||!engineReady||warming;
   $('prepareEngine').disabled=editing||warming||engineReady;
-  $('prepareEngine').textContent=engineReady?'IA preparada':warming?'Preparando IA…':'Preparar IA · 106 MB';
-  $('nextStep').textContent=!loaded?'Carga una foto para empezar.':selectionTool==='pan'?'Arrastra para mover la foto. Elige Pincel, Varita o Goma para editar.':!hasMask?(steps?'Puedes descargar el PNG o marcar otra zona.':selectionTool==='wand'?'Haz clic en el centro de una letra para seleccionarla.':'Pinta sobre la marca para habilitar el retoque.'):'Pulsa Reparar con IA para procesar la zona marcada.';
+  $('nextStep').textContent=!loaded?'Carga una foto para empezar.':selectionTool==='pan'?'Arrastra para mover la foto. Elige Pincel, Varita o Goma para editar.':!hasMask?(steps?'Puedes descargar el PNG o marcar otra zona.':selectionTool==='wand'?'Haz clic en el centro de una letra para seleccionarla.':'Pinta sobre la marca para habilitar el retoque.'):engineReady?'Pulsa Reparar con IA para procesar la zona marcada.':'La selección está lista. Puedes retocar cuando termine de cargar la IA.';
   $('undo').disabled=blocked||compare||!history.length;$('compare').disabled=blocked||(!steps&&!compare);
   $('save').disabled=blocked||compare||!steps;
   $('zoomTools').hidden=!loaded;$('zoomOut').disabled=blocked||zoomIndex===0;$('zoomIn').disabled=blocked||zoomIndex===zoomSteps.length-1;
@@ -98,6 +132,7 @@ async function load(f){
   try{
     bitmap.src=url;await bitmap.decode();
     if(version!==loadVersion)return;
+    $('repairProgress').hidden=true;
     zoomIndex=0;selectionTool='brush';pan=null;
     const w=bitmap.naturalWidth,h=bitmap.naturalHeight;
     if(!w||!h)throw Error();
@@ -257,6 +292,7 @@ function retoqueWorker() {
       if(offset!==bytes)throw Error('La descarga del modelo ha quedado incompleta.');
       data=buffer.buffer;
     }else data=await reply.arrayBuffer();
+    stage('Verificando la descarga…');
     await verify(data);
     if(cache){try{await cache.put(model,new Response(data,{headers:{'Content-Type':'application/octet-stream'}}));}catch{}}
     return data;
@@ -493,16 +529,14 @@ function requestAI(message,transfer=[]){
   return new Promise((resolve,reject)=>{
     const worker=currentWorker;
     let timer;
-    function cleanup(){clearTimeout(timer);worker.removeEventListener('message',onMessage);worker.removeEventListener('error',onError);$('engineProgress').hidden=true;}
+    function cleanup(){clearTimeout(timer);worker.removeEventListener('message',onMessage);worker.removeEventListener('error',onError);}
     function arm(){clearTimeout(timer);timer=setTimeout(()=>{cleanup();worker.terminate();currentWorker=null;engineReady=false;reject(Error('La IA no ha avanzado durante tres minutos. Vuelve a probar con una conexión estable.'));},180000);}
     arm();
     function onMessage({data}){
       if(data.kind==='status'){
-        arm();$('engine').textContent=data.text;
-        const percent=data.text.match(/Descargando modelo: (\d+) %/);
-        const bar=$('engineProgress');bar.hidden=!percent;
-        if(percent)bar.value=Number(percent[1]);
-        if(editing){say(data.text);updateRepair(data.phase,data.text,data.done,data.total);}
+        arm();
+        if(message.type==='warmup')modelLoading(data.text);
+        else updateRepair(data.phase,data.text,data.done,data.total);
         return;
       }
       cleanup();
@@ -514,13 +548,54 @@ function requestAI(message,transfer=[]){
     try{worker.postMessage(message,transfer);}catch(error){cleanup();reject(error);}
   });
 }
-$('prepareEngine').addEventListener('click',async ()=>{
+function modelLoading(label){
+  const percent=label.match(/^Descargando modelo: (\d+) %$/);
+  const bar=$('engineProgress');
+  if(percent){
+    bar.value=Math.min(100,+percent[1]);
+    $('modelValue').textContent=bar.value+' %';
+    label='Descargando el modelo de IA…';
+  }else{
+    bar.removeAttribute('value');
+    $('modelValue').textContent='En curso';
+  }
+  if($('engine').textContent!==label)$('engine').textContent=label;
+}
+function modelError(message){
+  $('modelProgress').dataset.state='error';
+  $('modelTitle').textContent='No se pudo cargar la IA';
+  $('modelValue').textContent='Reintentar';
+  $('modelTrack').hidden=true;
+  $('modelHint').hidden=true;
+  $('engine').textContent=message;
+  $('prepareEngine').hidden=false;
+}
+async function startEngine(){
   if(warming||editing||engineReady)return;
-  warming=true;controls();$('engine').textContent='Comprobando si el motor ya está disponible…';
-  try{await requestAI({type:'warmup'});$('engine').textContent='IA preparada. Pinta sobre la marca y pulsa Reparar con IA.';}
-  catch(error){$('engine').textContent=error instanceof TypeError?'No se pudo conectar al servidor del modelo. Revisa la conexión y vuelve a probar.':error.message;}
-  finally{warming=false;controls();}
-});
+  warming=true;
+  $('modelProgress').dataset.state='loading';
+  $('modelTitle').textContent='Cargando la IA';
+  $('modelTrack').hidden=false;
+  $('modelHint').hidden=false;
+  $('prepareEngine').hidden=true;
+  modelLoading('Comprobando si la IA ya está guardada en el navegador…');
+  controls();
+  try{
+    await requestAI({type:'warmup'});
+    $('modelProgress').dataset.state='ready';
+    $('modelTitle').textContent='IA lista';
+    $('modelValue').textContent='✓';
+    $('engine').textContent='Puedes reparar la selección. La foto se queda en tu equipo.';
+    $('engineProgress').value=100;
+    $('modelTrack').hidden=true;
+    $('modelHint').hidden=true;
+  }catch(error){
+    if(currentWorker){currentWorker.terminate();currentWorker=null;}
+    engineReady=false;
+    modelError(error instanceof TypeError?'No se pudo conectar al servidor del modelo. Revisa la conexión y vuelve a probar.':error.message);
+  }finally{warming=false;controls();}
+}
+$('prepareEngine').addEventListener('click',startEngine);
 let repairStart=0,inferStart=null,inferTypical=null,repairTimer=null;
 try{const saved=Number(localStorage.getItem('retoque-ia-lama-segundos'));if(saved>0&&saved<180)inferTypical=saved;}catch{}
 function repairClock(){
@@ -534,10 +609,20 @@ function repairClock(){
 }
 function updateRepair(phase,label,done,total){
   $('repairStage').textContent=label;
-  const p=$('repairBar'),dl=label.match(/Descargando modelo: (\d+) %/);
-  if(dl){p.value=+dl[1];p.setAttribute('aria-label','Descarga del modelo');}
-  else if(phase==='detail'&&total){p.value=Math.round(100*done/total);p.setAttribute('aria-label',done+' de '+total+' pases de retoque hechos');}
-  else{p.removeAttribute('value');p.setAttribute('aria-label','Retoque en curso');}
+  const p=$('repairBar');
+  if(phase==='detail'&&total){
+    p.value=Math.round(100*done/total);
+    p.setAttribute('aria-label',done+' de '+total+' pases de retoque hechos');
+    $('repairValue').textContent=done+' / '+total+' pases';
+  }else if(phase==='compose'){
+    p.value=100;
+    p.setAttribute('aria-label','Combinando el resultado');
+    $('repairValue').textContent='Finalizando';
+  }else{
+    p.removeAttribute('value');
+    p.setAttribute('aria-label','Retoque en curso');
+    $('repairValue').textContent='En curso';
+  }
   if(phase==='infer')inferStart=performance.now();
   if(phase==='compose'&&inferStart!==null){
     const secs=(performance.now()-inferStart)/1000;
@@ -550,13 +635,19 @@ function updateRepair(phase,label,done,total){
   repairClock();
 }
 function beginRepair(){
-  repairStart=performance.now();inferStart=null;$('repairProgress').hidden=false;
-  updateRepair('','Preparando la selección…');repairTimer=setInterval(repairClock,500);
+  repairStart=performance.now();inferStart=null;
+  const panel=$('repairProgress');
+  panel.dataset.state='active';panel.hidden=false;
+  $('repairTitle').textContent='Reparando la foto';
+  $('repairTrack').hidden=false;
+  updateRepair('','Preparando la selección…');
+  panel.scrollIntoView({block:'nearest'});
+  repairTimer=setInterval(repairClock,500);
 }
 $('apply').addEventListener('click',async ()=>{
   if(editing||!hasMask||compare)return;
-  if(warming)return;
-  editing=true;controls();beginRepair();say('Preparando la foto para la IA del navegador…');
+  if(warming||!engineReady)return;
+  editing=true;controls();beginRepair();
   try{
     const w=photo.width,h=photo.height;
     const before=context.getImageData(0,0,w,h);
@@ -564,16 +655,28 @@ $('apply').addEventListener('click',async ()=>{
     const {pixels,detail}=await requestAI({input:before.data,sel:selection.data,w:before.width,h:before.height},[selection.data.buffer]);
     context.putImageData(new ImageData(pixels,w,h),0,0);
     history.push(before);steps++;if(history.length>3)history.shift();clearMask();
-    $('engine').textContent='IA lista · sin subir fotos';
+    $('repairProgress').dataset.state='done';
+    $('repairTitle').textContent='Retoque terminado';
+    $('repairValue').textContent='100 %';
+    $('repairBar').value=100;
+    $('repairBar').setAttribute('aria-label','Retoque terminado');
+    $('repairStage').textContent=detail?'Detalle afinado por zonas.':'La foto está lista para descargar.';
     say(detail?'Retoque aplicado con detalle por zonas. Puedes compararlo con el original.':'Retoque aplicado con IA. Puedes compararlo con la foto original.');
   }catch(error){
-    $('engine').textContent='No se completó el retoque con IA.';
-    say(error instanceof TypeError?'No se pudo descargar o iniciar el motor. Revisa tu conexión y vuelve a probar.':error.message,true);
-  }finally{clearInterval(repairTimer);$('repairProgress').hidden=true;editing=false;controls();}
+    const reason=error instanceof TypeError?'No se pudo iniciar el retoque. Revisa la conexión y vuelve a probar.':error.message;
+    $('repairProgress').dataset.state='error';
+    $('repairTitle').textContent='Retoque interrumpido';
+    $('repairValue').textContent='Error';
+    $('repairTrack').hidden=true;
+    $('repairStage').textContent=reason;
+    if(!engineReady)modelError('Vuelve a preparar la IA. La selección se ha conservado.');
+    say(reason,true);
+  }finally{clearInterval(repairTimer);editing=false;controls();}
 });
 $('save').addEventListener('click',()=>photo.toBlob(blob=>{
   if(!blob){say('No se pudo descargar la foto.',true);return;}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'-retocada.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 },'image/png'));
 controls();
+startEngine();
 </script></body></html>
