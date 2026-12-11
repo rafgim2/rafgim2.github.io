@@ -17,20 +17,21 @@ button{color:#f3f5ef;background:#27343a;border:1px solid #425258;border-radius:9
 .range-row{display:flex;justify-content:space-between;gap:8px;font-size:.86rem}.range-row output{color:var(--accent);font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--accent);margin:10px 0 2px}
 footer{color:var(--muted);font-size:.85rem;margin-top:13px}[hidden]{display:none!important}.issue{color:#ffc49b}.pill{display:inline-block;border:1px solid #516057;color:var(--accent);padding:3px 8px;border-radius:20px;font-size:.72rem;font-weight:650}
 @media(max-width:740px){.grid{grid-template-columns:1fr}.stage,.workspace{min-height:210px}.tools{padding:14px}.controls{grid-template-columns:1fr 1fr}.two{grid-column:span 2}.ranges{margin:9px 0}header{align-items:center}}
-    .method{display:block;width:100%;margin:6px 0 10px;padding:8px;color:#f5f4ec;background:#27343a;border:1px solid #536565;border-radius:8px;font:inherit;font-size:.86rem}
-    .method:disabled{opacity:.42}.alpha-options{padding:9px 10px 11px;margin:6px 0 12px;border:1px solid #516057;border-radius:10px}
-    .alpha-options .range-row{align-items:center}.alpha-options input[type=color]{height:29px;width:47px;padding:1px;border:1px solid #86918d;background:#27343a;border-radius:5px}
-    .alpha-options p{font-size:.77rem;margin:.5rem 0}.alpha-options button{width:100%}.controls .apply{min-height:44px}
 .engine-controls{margin:-6px 0 15px}.engine-controls button{width:100%;border-color:#9fcd72;color:var(--accent)}.engine-controls progress{display:block;width:100%;height:9px;margin:6px 0;accent-color:var(--accent)}
 .selection-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}.selection-tools button{padding-inline:4px}.selection-tools button[aria-pressed=true]{color:#12211b;background:#c5f58a;border-color:#c5f58a}.wand-options{margin:8px 0;border:1px solid #516057;border-radius:9px;padding:8px}.wand-options label{font-size:.84rem}.wand-options input[type=checkbox]{accent-color:var(--accent)}.repair-progress{background:#18252b;border:1px solid #455d5e;border-radius:9px;padding:8px;margin:8px 0;font-size:.84rem}.repair-progress progress{width:100%;height:9px;accent-color:var(--accent);display:block;margin:4px 0}.repair-progress p{margin:0}.selection-clear{margin:5px 0;width:100%}
+.workspace{min-width:0;grid-template-rows:auto minmax(0,1fr) auto}.stage{display:flex;align-items:flex-start;justify-content:flex-start;overflow:auto;overscroll-behavior:contain;height:clamp(290px,58vh,650px);scrollbar-width:thin}
+.stage .placeholder,.stage .canvas-area{margin:auto;flex:none}.stage .canvas-area{max-width:none}
+.zoom-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.zoom-tools output{min-width:52px;color:var(--accent);text-align:center;font-size:.88rem;font-variant-numeric:tabular-nums}.zoom-tools button{min-height:36px}.zoom-tools button:is(#zoomIn,#zoomOut){min-width:36px}.zoom-tools button[aria-pressed=true]{color:#12211b;background:#c5f58a}
+.stage #overlay[data-panning=true]{cursor:grab}.stage #overlay[data-dragging=true]{cursor:grabbing}
+@media(max-width:740px){.stage{height:clamp(205px,53vh,530px)}}
 </style></head>
 <body><main class="shell">
-<header><div><div class="tag">En el navegador · dos modos</div><h1>Retoque IA</h1><p class="summary">Marca una imperfección o una marca de agua en una foto que tengas permiso para editar.</p></div><label class="pick">Elegir foto<input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/avif"></label></header>
+<header><div><div class="tag">En el navegador · IA generativa</div><h1>Retoque IA</h1><p class="summary">Marca una imperfección o una marca de agua en una foto que tengas permiso para editar.</p></div><label class="pick">Elegir foto<input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/avif"></label></header>
 <div class="grid">
-<section class="workspace" aria-label="Zona de edición"><div class="stage" id="stage"><div class="placeholder" id="placeholder"><strong>Arrastra una foto aquí</strong><p>o pulsa «Elegir foto»</p><p><button id="demo" type="button">Probar con un ejemplo</button></p></div><div class="canvas-area" id="area" hidden><canvas id="photo"></canvas><canvas id="overlay" aria-label="Zona para pintar la selección"></canvas></div></div><p class="caption" id="status" role="status">La foto permanece en tu navegador. No se sube a Internet.</p></section>
-<aside class="tools" aria-label="Herramientas"><span class="pill">Solo en tu equipo</span><p id="engine" aria-live="polite">Prepara la IA si quieres ver la descarga antes de editar. El modelo se carga aquí, no en la carpeta Descargas.</p><div class="engine-controls"><button id="prepareEngine" type="button">Preparar IA · 106 MB</button><progress id="engineProgress" max="100" aria-label="Descarga del modelo" hidden></progress></div><h2>1. Elige el modo</h2><label for="method" class="range-row">Tipo de retoque</label><select class="method" id="method" disabled><option value="alpha">Marca translúcida · conservar rasgos</option><option value="ai" selected>Rellenar con IA · marca opaca</option></select><div id="alphaOptions" class="alpha-options"><div class="range-row"><label for="tint">Color de la marca</label><input id="tint" type="color" value="#ffffff" disabled></div><div class="range-row"><label for="alpha">Opacidad estimada</label><output id="alphaValue" for="alpha">25 %</output></div><input id="alpha" type="range" min="0" max="85" step="1" value="25" disabled><p>Empieza por abajo y sube hasta que pierdan fuerza las letras. Si ves un halo, reduce la opacidad o afina la selección.</p><button id="preview" type="button" aria-pressed="false" disabled>Previsualizar</button></div><h2>2. Selecciona la marca</h2><div class="selection-tools" aria-label="Herramientas de selección"><button id="brush" type="button" aria-pressed="true" disabled>Pincel</button><button id="wand" type="button" aria-pressed="false" disabled>🪄 Varita</button><button id="mode" type="button" aria-pressed="false" disabled>Goma</button></div><div class="wand-options" id="wandOptions" hidden><div class="range-row"><label for="tolerance">Tolerancia de color</label><output id="toleranceValue" for="tolerance">24</output></div><input id="tolerance" type="range" min="5" max="90" value="24"><label><input id="nearby" type="checkbox" checked> Incluir letras cercanas</label><p class="caption">Haz clic en una letra. Puedes hacer más clics para añadir otras, o afinar con el pincel y la goma.</p></div><div class="ranges" id="brushOptions"><div class="range-row"><label for="size">Tamaño del pincel</label><output id="diameter" for="size">28 px</output></div><input id="size" type="range" min="4" max="120" value="28" disabled></div>
+<section class="workspace" aria-label="Zona de edición"><div class="zoom-tools" id="zoomTools" role="group" aria-label="Zoom de la foto" hidden><button type="button" id="zoomOut" aria-label="Alejar">−</button><output id="zoomValue" aria-live="polite">100 %</output><button type="button" id="zoomIn" aria-label="Acercar">+</button><button type="button" id="zoomFit">Ajustar</button><button type="button" id="pan" aria-pressed="false">✋ Mover foto</button></div><div class="stage" id="stage"><div class="placeholder" id="placeholder"><strong>Arrastra una foto aquí</strong><p>o pulsa «Elegir foto»</p><p><button id="demo" type="button">Probar con un ejemplo</button></p></div><div class="canvas-area" id="area" hidden><canvas id="photo"></canvas><canvas id="overlay" aria-label="Zona para pintar la selección"></canvas></div></div><p class="caption" id="status" role="status">La foto permanece en tu navegador. No se sube a Internet.</p></section>
+<aside class="tools" aria-label="Herramientas"><span class="pill">Solo en tu equipo</span><p id="engine" aria-live="polite">Prepara la IA si quieres ver la descarga antes de editar. El modelo se carga aquí, no en la carpeta Descargas.</p><div class="engine-controls"><button id="prepareEngine" type="button">Preparar IA · 106 MB</button><progress id="engineProgress" max="100" aria-label="Descarga del modelo" hidden></progress></div><h2>Selecciona la marca</h2><div class="selection-tools" aria-label="Herramientas de selección"><button id="brush" type="button" aria-pressed="true" disabled>Pincel</button><button id="wand" type="button" aria-pressed="false" disabled>🪄 Varita</button><button id="mode" type="button" aria-pressed="false" disabled>Goma</button></div><div class="wand-options" id="wandOptions" hidden><div class="range-row"><label for="tolerance">Tolerancia de color</label><output id="toleranceValue" for="tolerance">24</output></div><input id="tolerance" type="range" min="5" max="90" value="24"><label><input id="nearby" type="checkbox" checked> Incluir letras cercanas</label><p class="caption">Haz clic en una letra. Puedes hacer más clics para añadir otras, o afinar con el pincel y la goma.</p></div><div class="ranges" id="brushOptions"><div class="range-row"><label for="size">Tamaño del pincel</label><output id="diameter" for="size">28 px</output></div><input id="size" type="range" min="4" max="120" value="28" disabled></div>
 <p id="nextStep">Carga una foto para empezar. Para guardar el resultado primero hay que aplicar un retoque.</p><button id="clear" class="selection-clear" type="button" disabled>Borrar selección</button><div id="repairProgress" class="repair-progress" hidden><p id="repairStage" aria-live="polite"></p><progress id="repairBar" max="100" aria-label="Progreso del retoque con IA"></progress><p id="repairClock"></p></div><div class="controls"><button id="apply" type="button" class="apply" disabled>Reparar con IA</button><button id="compare" type="button" aria-pressed="false" disabled>Ver original</button><div class="two"><button id="undo" type="button" disabled>Deshacer retoque</button><button id="save" type="button" class="download" disabled>Descargar PNG</button></div></div>
-</aside></div><footer>El modo translúcido aprovecha el detalle que sigue visible. Si la marca era opaca, la IA genera un fondo nuevo: no recupera lo que no se veía. Modelo <a href="https://huggingface.co/opencv/inpainting_lama" target="_blank" rel="noopener noreferrer">LaMa de OpenCV</a> (Apache 2.0).</footer>
+</aside></div><footer>La IA rellena la zona seleccionada. No recupera lo que no se veía. Modelo <a href="https://huggingface.co/opencv/inpainting_lama" target="_blank" rel="noopener noreferrer">LaMa de OpenCV</a> (Apache 2.0).</footer>
 </main>
 <script>
 'use strict';
@@ -39,37 +40,55 @@ const $ = id=>document.getElementById(id);
 const file=$('file'),stage=$('stage'),area=$('area'),photo=$('photo'),overlay=$('overlay');
 const context=photo.getContext('2d',{willReadFrequently:true}),mark=overlay.getContext('2d',{willReadFrequently:true});
 const original=document.createElement('canvas'),source=original.getContext('2d');
-let previewBase=null, previewMask=null, previewFrame=null;
+const zoomSteps=[1,1.25,1.5,2,2.5,3,4];let zoomIndex=0,pan=null;
 let warming=false,engineReady=false;
 const history=[];let loaded=false,editing=false,steps=0,hasMask=false,compare=false,selectionTool='brush',last=null,active=null,name='foto',loadVersion=0;
 function say(message,issue=false){$('status').textContent=message;$('status').classList.toggle('issue',issue)}
 function controls(){
   const blocked=!loaded||editing;
-  const preview=previewBase!==null, translucent=$('method').value==='alpha';
-  $('alphaOptions').hidden=!translucent;
-  $('method').disabled=blocked||compare;
-  $('tint').disabled=blocked||compare;$('alpha').disabled=blocked||compare;
-  $('preview').disabled=blocked||compare||!hasMask;$('preview').setAttribute('aria-pressed',String(preview));
-  $('preview').textContent=preview?'Volver a la selección':'Previsualizar';
-  const selectionBlocked=blocked||compare||preview;
+  const selectionBlocked=blocked||compare;
   $('size').disabled=selectionBlocked;$('tolerance').disabled=selectionBlocked;$('nearby').disabled=selectionBlocked;
   ['brush','wand','mode'].forEach(id=>{$(id).disabled=selectionBlocked;$(id).setAttribute('aria-pressed',String(selectionTool===id));});
-  $('brushOptions').hidden=selectionTool==='wand';$('wandOptions').hidden=selectionTool!=='wand';
-  $('clear').disabled=blocked||compare||preview||!hasMask;$('apply').disabled=blocked||compare||!hasMask||(!translucent&&warming);
-  $('apply').textContent=translucent?'Aplicar ajuste':'Reparar con IA';
+  $('brushOptions').hidden=selectionTool==='wand'||selectionTool==='pan';$('wandOptions').hidden=selectionTool!=='wand';
+  $('clear').disabled=blocked||compare||!hasMask;$('apply').disabled=blocked||compare||!hasMask||warming;
   $('prepareEngine').disabled=editing||warming||engineReady;
   $('prepareEngine').textContent=engineReady?'IA preparada':warming?'Preparando IA…':'Preparar IA · 106 MB';
-  $('nextStep').textContent=!loaded?'Carga una foto para empezar.':!hasMask?(steps?'Puedes descargar el PNG o marcar otra zona.':(selectionTool==='wand'?'Haz clic en el centro de una letra para seleccionarla.':'Pinta sobre la marca para habilitar el retoque.')):translucent?'Pulsa Aplicar ajuste o Previsualizar.':'Pulsa Reparar con IA para procesar la zona marcada.';
-  $('undo').disabled=blocked||compare||preview||!history.length;$('compare').disabled=blocked||preview||(!steps&&!compare);
-  $('save').disabled=blocked||compare||preview||!steps;overlay.style.opacity=compare||preview?0:.65;overlay.style.pointerEvents=blocked||compare||preview?'none':'auto';
+  $('nextStep').textContent=!loaded?'Carga una foto para empezar.':selectionTool==='pan'?'Arrastra para mover la foto. Elige Pincel, Varita o Goma para editar.':!hasMask?(steps?'Puedes descargar el PNG o marcar otra zona.':selectionTool==='wand'?'Haz clic en el centro de una letra para seleccionarla.':'Pinta sobre la marca para habilitar el retoque.'):'Pulsa Reparar con IA para procesar la zona marcada.';
+  $('undo').disabled=blocked||compare||!history.length;$('compare').disabled=blocked||(!steps&&!compare);
+  $('save').disabled=blocked||compare||!steps;
+  $('zoomTools').hidden=!loaded;$('zoomOut').disabled=blocked||zoomIndex===0;$('zoomIn').disabled=blocked||zoomIndex===zoomSteps.length-1;
+  $('zoomFit').disabled=blocked||zoomIndex===0;$('pan').disabled=blocked||zoomIndex===0;
+  $('zoomValue').value=(zoomSteps[zoomIndex]*100)+' %';$('pan').setAttribute('aria-pressed',String(selectionTool==='pan'));
+  overlay.style.opacity=compare?0:.65;overlay.style.pointerEvents=blocked||(compare&&selectionTool!=='pan')?'none':'auto';
+  overlay.dataset.panning=String(selectionTool==='pan');
 }
 function clearMask(){mark.clearRect(0,0,overlay.width,overlay.height);hasMask=false;controls()}
-function fit(){
+function fit(preserve=false){
   if(!loaded)return;
-  const cap=window.innerWidth<741?Math.min(window.innerHeight*.55,540):Math.max(300,Math.min(window.innerHeight*.71,720));
-  area.style.width=Math.max(1,Math.min(stage.clientWidth,cap*photo.width/photo.height))+'px';
+  const before=area.getBoundingClientRect(),vp=stage.getBoundingClientRect();
+  const x=vp.left+stage.clientWidth/2,y=vp.top+stage.clientHeight/2;
+  const clamp=k=>Math.min(1,Math.max(0,k));
+  const ax=before.width?clamp((x-before.left)/before.width):.5;
+  const ay=before.height?clamp((y-before.top)/before.height):.5;
+  const base=Math.min(stage.clientWidth,stage.clientHeight*photo.width/photo.height);
+  area.style.width=Math.max(1,base*zoomSteps[zoomIndex])+'px';
+  if(preserve&&zoomIndex){
+    const after=area.getBoundingClientRect();
+    stage.scrollLeft+=after.left+after.width*ax-x;
+    stage.scrollTop+=after.top+after.height*ay-y;
+  }else if(!zoomIndex){stage.scrollLeft=0;stage.scrollTop=0;}
   $('diameter').value=$('size').value+' px';
 }
+function setZoom(next){
+  if(!loaded||editing)return;
+  zoomIndex=Math.min(zoomSteps.length-1,Math.max(0,next));
+  if(!zoomIndex&&selectionTool==='pan')selectionTool='brush';
+  fit(true);controls();
+}
+$('zoomIn').addEventListener('click',()=>setZoom(zoomIndex+1));
+$('zoomOut').addEventListener('click',()=>setZoom(zoomIndex-1));
+$('zoomFit').addEventListener('click',()=>setZoom(0));
+$('pan').addEventListener('click',()=>{selectionTool=selectionTool==='pan'?'brush':'pan';controls();});
 async function load(f){
   if(!f||editing)return;
   const version=++loadVersion;
@@ -79,7 +98,7 @@ async function load(f){
   try{
     bitmap.src=url;await bitmap.decode();
     if(version!==loadVersion)return;
-    stopPreview();
+    zoomIndex=0;selectionTool='brush';pan=null;
     const w=bitmap.naturalWidth,h=bitmap.naturalHeight;
     if(!w||!h)throw Error();
     const scale=Math.min(1,3000/Math.max(w,h),Math.sqrt(4e6/(w*h)));
@@ -88,7 +107,7 @@ async function load(f){
     context.drawImage(bitmap,0,0,photo.width,photo.height);source.drawImage(photo,0,0);
     name=f.name.replace(/\.[^.]+$/,'')||'foto';history.length=0;steps=0;loaded=true;compare=false;active=last=null;
     $('compare').setAttribute('aria-pressed','false');$('compare').textContent='Ver original';
-    $('placeholder').hidden=true;area.hidden=false;fit();clearMask();
+    $('placeholder').hidden=true;area.hidden=false;$('zoomTools').hidden=false;fit();clearMask();
     say(name+' · '+photo.width+' × '+photo.height+' px'+(scale<1?' · ajustada para editar con fluidez':''));
   }catch{if(version===loadVersion)say('No he podido abrir la foto. Prueba con JPG, PNG o WebP.',true);}
   finally{URL.revokeObjectURL(url);file.value='';}
@@ -147,13 +166,27 @@ function clickWand(e){
   mark.putImageData(existing,left,top);hasMask=true;controls();
   say('Selección añadida. Puedes hacer más clics, afinar con el pincel o aplicar el retoque.');
 }
-overlay.addEventListener('pointerdown',e=>{if(!loaded||compare||previewBase||editing||active!==null||e.button!==0)return;e.preventDefault();if(selectionTool==='wand'){clickWand(e);return;}active=e.pointerId;last=null;try{overlay.setPointerCapture(active);}catch{}dab(e);});
-overlay.addEventListener('pointermove',e=>{if(e.pointerId===active)for(const sample of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])dab(sample);});
-for(const event of ['pointerup','pointercancel','lostpointercapture'])overlay.addEventListener(event,e=>{if(e.pointerId===active)active=last=null;});
+overlay.addEventListener('pointerdown',e=>{
+  if(!loaded||editing||active!==null||e.button!==0||(compare&&selectionTool!=='pan'))return;
+  e.preventDefault();
+  if(selectionTool==='wand'){clickWand(e);return;}
+  active=e.pointerId;last=null;try{overlay.setPointerCapture(active);}catch{}
+  if(selectionTool==='pan'){
+    pan={x:e.clientX,y:e.clientY,left:stage.scrollLeft,top:stage.scrollTop};
+    overlay.dataset.dragging='true';return;
+  }
+  dab(e);
+});
+overlay.addEventListener('pointermove',e=>{
+  if(e.pointerId!==active)return;
+  if(pan){stage.scrollLeft=pan.left+pan.x-e.clientX;stage.scrollTop=pan.top+pan.y-e.clientY;return;}
+  for(const sample of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])dab(sample);
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])overlay.addEventListener(event,e=>{if(e.pointerId===active){active=last=pan=null;overlay.dataset.dragging='false';}});
 file.addEventListener('change',()=>load(file.files[0]));
 for(const event of ['dragenter','dragover'])stage.addEventListener(event,e=>{e.preventDefault();stage.classList.add('drag');});
 for(const event of ['dragleave','drop'])stage.addEventListener(event,e=>{e.preventDefault();stage.classList.remove('drag');if(event==='drop')load(e.dataTransfer.files[0]);});
-window.addEventListener('resize',fit);
+window.addEventListener('resize',()=>fit(true));
 $('demo').addEventListener('click',()=>{
   const canvas=document.createElement('canvas');
   canvas.width=680;canvas.height=420;
@@ -170,7 +203,7 @@ $('demo').addEventListener('click',()=>{
     await load(new File([blob],'ejemplo.png',{type:'image/png'}));
     if(!loaded||name!=='ejemplo')return;
     mark.globalCompositeOperation='source-over';mark.fillStyle='#f45b9c';mark.fillRect(277,138,130,38);
-    hasMask=true;$('method').value='ai';controls();say('Ejemplo cargado con la marca seleccionada. Pulsa «Reparar con IA».');
+    hasMask=true;controls();say('Ejemplo cargado con la marca seleccionada. Pulsa «Reparar con IA».');
   },'image/png');
 });
 $('size').addEventListener('input',()=>{$('diameter').value=$('size').value+' px';});
@@ -345,7 +378,7 @@ function retoqueWorker() {
 let currentWorker=null;
 function requestAI(message,transfer=[]){
   if(typeof Worker==='undefined'||typeof WebAssembly==='undefined'||!window.isSecureContext)
-    return Promise.reject(Error('La IA necesita un navegador reciente y una página HTTPS. Puedes usar el modo translúcido sin IA.'));
+    return Promise.reject(Error('La IA necesita un navegador actualizado y una página HTTPS.'));
   if(!currentWorker){
     const src=URL.createObjectURL(new Blob(['('+retoqueWorker.toString()+')();'],{type:'text/javascript'}));
     try{currentWorker=new Worker(src,{type:'module'});}finally{URL.revokeObjectURL(src);}
@@ -381,67 +414,6 @@ $('prepareEngine').addEventListener('click',async ()=>{
   catch(error){$('engine').textContent=error instanceof TypeError?'No se pudo conectar al servidor del modelo. Revisa la conexión y vuelve a probar.':error.message;}
   finally{warming=false;controls();}
 });
-/* The normal blend is observed = original*(1-opacity) + tint*opacity. */
-function removeTranslucent(input,selection,color,opacity){
-  const res=new Uint8ClampedArray(input);
-  const inverse=opacity/(1-opacity);
-  for(let i=0;i<res.length;i+=4){
-    const mask=selection[i+3]/255;
-    if(!mask||!input[i+3])continue;
-    for(let c=0;c<3;c++){
-      const p=input[i+c];
-      const estimate=Math.min(255,Math.max(0,p+(p-color[c])*inverse));
-      res[i+c]=p+(estimate-p)*mask;
-    }
-  }
-  return res;
-}
-function properties(){
-  const value=$('tint').value.slice(1);
-  return {color:[0,2,4].map(i=>parseInt(value.slice(i,i+2),16)),opacity:+$('alpha').value/100};
-}
-function resultAlpha(base,mask){
-  const {color,opacity}=properties();
-  return new ImageData(removeTranslucent(base.data,mask.data,color,opacity),base.width,base.height);
-}
-function stopPreview(){
-  if(previewFrame!==null)cancelAnimationFrame(previewFrame);
-  previewFrame=null;
-  if(previewBase)context.putImageData(previewBase,0,0);
-  previewBase=previewMask=null;
-}
-function drawPreview(){
-  if(previewFrame!==null)cancelAnimationFrame(previewFrame);
-  previewFrame=requestAnimationFrame(()=>{
-    previewFrame=null;
-    if(previewBase)context.putImageData(resultAlpha(previewBase,previewMask),0,0);
-  });
-}
-$('method').addEventListener('change',()=>{stopPreview();controls();});
-$('preview').addEventListener('click',()=>{
-  if(previewBase){stopPreview();controls();return;}
-  if(!loaded||!hasMask||editing||compare)return;
-  previewBase=context.getImageData(0,0,photo.width,photo.height);
-  previewMask=mark.getImageData(0,0,photo.width,photo.height);
-  drawPreview();controls();
-});
-$('alpha').addEventListener('input',()=>{
-  $('alphaValue').value=$('alpha').value+' %';
-  if(previewBase)drawPreview();
-});
-$('tint').addEventListener('input',()=>{if(previewBase)drawPreview();});
-function applyAlpha(){
-  const before=previewBase||context.getImageData(0,0,photo.width,photo.height);
-  const mask=previewMask||mark.getImageData(0,0,photo.width,photo.height);
-  if(!mask.data.some((value,index)=>index%4===3&&value>0)){
-    stopPreview();clearMask();say('Pinta sobre la marca antes de aplicar el ajuste.',true);return;
-  }
-  const repaired=resultAlpha(before,mask);
-  stopPreview();
-  context.putImageData(repaired,0,0);
-  history.push(before);steps++;if(history.length>3)history.shift();clearMask();
-  say('Ajuste aplicado sin generar rasgos nuevos. Compara con el original.');
-}
 let repairStart=0,inferStart=null,inferTypical=null,repairTimer=null;
 try{const saved=Number(localStorage.getItem('retoque-ia-lama-segundos'));if(saved>0&&saved<180)inferTypical=saved;}catch{}
 function repairClock(){
@@ -475,7 +447,6 @@ function beginRepair(){
 }
 $('apply').addEventListener('click',async ()=>{
   if(editing||!hasMask||compare)return;
-  if($('method').value==='alpha'){applyAlpha();return;}
   if(warming)return;
   editing=true;controls();beginRepair();say('Preparando la foto para la IA del navegador…');
   try{
