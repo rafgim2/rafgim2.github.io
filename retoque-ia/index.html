@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src blob: data:; worker-src blob:; connect-src https://huggingface.co https://*.xethub.hf.co https://*.hf.co https://cdn.jsdelivr.net; base-uri 'none'; form-action 'none'"><meta name="color-scheme" content="dark"><title>Retoque IA</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#11161c;color:#f5f4ec;--muted:#a9b5b4;--line:#354144;--accent:#c5f58a;--panel:#1b2229}
+*{box-sizing:border-box}body{margin:0}button,input{font:inherit}a{color:inherit}.shell{max-width:1220px;margin:auto;padding:clamp(16px,4vw,48px)}
+header{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:20px}.tag{color:var(--accent);text-transform:uppercase;letter-spacing:.18em;font-size:.73rem;font-weight:800}
+h1{font-size:clamp(2rem,6vw,4.2rem);line-height:1;letter-spacing:-.07em;margin:.2em 0;max-width:16ch}.summary{color:var(--muted);max-width:60ch;margin:0}
+.pick{cursor:pointer;position:relative;display:inline-flex;align-items:center;background:var(--accent);color:#182418;border-radius:12px;padding:12px 17px;font-weight:780}.pick:focus-within,:focus-visible{outline:2px solid white;outline-offset:3px}.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px}
+.workspace,.tools{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}.workspace{min-height:320px;display:grid;grid-template-rows:1fr auto;align-content:center;gap:10px}
+.stage{display:grid;place-items:center;position:relative;min-width:0;min-height:290px;background:repeating-conic-gradient(#101920 0% 25%,#151f27 0% 50%) 0 0/24px 24px;border-radius:10px;overflow:hidden}.stage.drag{outline:3px solid var(--accent);outline-offset:-3px}
+.placeholder{text-align:center;padding:24px;color:var(--muted)}.placeholder strong{color:#f5f4ec;font-size:1.15rem}.placeholder p{margin:.4rem 0 0}
+.canvas-area{position:relative;max-width:100%}.canvas-area canvas{display:block;width:100%;height:auto}.canvas-area #overlay{position:absolute;inset:0;touch-action:none;cursor:crosshair}.caption{font-size:.84rem;margin:0;color:var(--muted);overflow-wrap:anywhere}
+.tools h2{font-size:1rem;margin:3px 0 8px}.tools p{font-size:.86rem;color:var(--muted);margin:7px 0 14px}.controls{display:grid;gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+button{color:#f3f5ef;background:#27343a;border:1px solid #425258;border-radius:9px;padding:9px 10px;cursor:pointer;font-size:.89rem;font-weight:650}button:hover:not(:disabled){filter:brightness(1.17)}button:disabled,input:disabled{opacity:.42;cursor:not-allowed}.apply{background:var(--accent);color:#19281a;border-color:transparent}.download{border-color:#9fcd72;color:var(--accent);background:#26332a}.ranges{margin:13px 0}
+.range-row{display:flex;justify-content:space-between;gap:8px;font-size:.86rem}.range-row output{color:var(--accent);font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--accent);margin:10px 0 2px}
+footer{color:var(--muted);font-size:.85rem;margin-top:13px}[hidden]{display:none!important}.issue{color:#ffc49b}.pill{display:inline-block;border:1px solid #516057;color:var(--accent);padding:3px 8px;border-radius:20px;font-size:.72rem;font-weight:650}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.stage,.workspace{min-height:210px}.tools{padding:14px}.controls{grid-template-columns:1fr 1fr}.two{grid-column:span 2}.ranges{margin:9px 0}header{align-items:center}}
+    .method{display:block;width:100%;margin:6px 0 10px;padding:8px;color:#f5f4ec;background:#27343a;border:1px solid #536565;border-radius:8px;font:inherit;font-size:.86rem}
+    .method:disabled{opacity:.42}.alpha-options{padding:9px 10px 11px;margin:6px 0 12px;border:1px solid #516057;border-radius:10px}
+    .alpha-options .range-row{align-items:center}.alpha-options input[type=color]{height:29px;width:47px;padding:1px;border:1px solid #86918d;background:#27343a;border-radius:5px}
+    .alpha-options p{font-size:.77rem;margin:.5rem 0}.alpha-options button{width:100%}.controls .apply{min-height:44px}
+</style></head>
+<body><main class="shell">
+<header><div><div class="tag">En el navegador · dos modos</div><h1>Retoque IA</h1><p class="summary">Marca una imperfección o una marca de agua en una foto que tengas permiso para editar.</p></div><label class="pick">Elegir foto<input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,image/avif"></label></header>
+<div class="grid">
+<section class="workspace" aria-label="Zona de edición"><div class="stage" id="stage"><div class="placeholder" id="placeholder"><strong>Arrastra una foto aquí</strong><p>o pulsa «Elegir foto»</p><p><button id="demo" type="button">Probar con un ejemplo</button></p></div><div class="canvas-area" id="area" hidden><canvas id="photo"></canvas><canvas id="overlay" aria-label="Zona para pintar la selección"></canvas></div></div><p class="caption" id="status" role="status">La foto permanece en tu navegador. No se sube a Internet.</p></section>
+<aside class="tools" aria-label="Herramientas"><span class="pill">Solo en tu equipo</span><p id="engine" aria-live="polite">IA: descarga inicial de unos 106 MB. El modo translúcido no descarga el modelo.</p><h2>1. Elige el modo</h2><label for="method" class="range-row">Tipo de retoque</label><select class="method" id="method" disabled><option value="alpha">Marca translúcida · conservar rasgos</option><option value="ai" selected>Rellenar con IA · marca opaca</option></select><div id="alphaOptions" class="alpha-options"><div class="range-row"><label for="tint">Color de la marca</label><input id="tint" type="color" value="#ffffff" disabled></div><div class="range-row"><label for="alpha">Opacidad estimada</label><output id="alphaValue" for="alpha">25 %</output></div><input id="alpha" type="range" min="0" max="85" step="1" value="25" disabled><p>Empieza por abajo y sube hasta que pierdan fuerza las letras. Si ves un halo, reduce la opacidad o afina la selección.</p><button id="preview" type="button" aria-pressed="false" disabled>Previsualizar</button></div><h2>2. Pinta solo sobre la marca</h2><div class="ranges"><div class="range-row"><label for="size">Tamaño del pincel</label><output id="diameter" for="size">28 px</output></div><input id="size" type="range" min="4" max="120" value="28" disabled></div>
+<div class="controls"><div class="two"><button id="mode" type="button" aria-pressed="false" disabled>Goma</button><button id="clear" type="button" disabled>Borrar selección</button></div><button id="apply" type="button" class="apply" disabled>Reparar con IA</button><button id="compare" type="button" aria-pressed="false" disabled>Ver original</button><div class="two"><button id="undo" type="button" disabled>Deshacer retoque</button><button id="save" type="button" class="download" disabled>Descargar PNG</button></div></div>
+</aside></div><footer>El modo translúcido aprovecha el detalle que sigue visible. Si la marca era opaca, la IA genera un fondo nuevo: no recupera lo que no se veía. Modelo <a href="https://huggingface.co/opencv/inpainting_lama" target="_blank" rel="noopener noreferrer">LaMa de OpenCV</a> (Apache 2.0).</footer>
+</main>
+<script>
+'use strict';
+/* EDITOR */
+const $ = id=>document.getElementById(id);
+const file=$('file'),stage=$('stage'),area=$('area'),photo=$('photo'),overlay=$('overlay');
+const context=photo.getContext('2d',{willReadFrequently:true}),mark=overlay.getContext('2d',{willReadFrequently:true});
+const original=document.createElement('canvas'),source=original.getContext('2d');
+let previewBase=null, previewMask=null, previewFrame=null;
+const history=[];let loaded=false,editing=false,steps=0,hasMask=false,compare=false,erase=false,last=null,active=null,name='foto',loadVersion=0;
+function say(message,issue=false){$('status').textContent=message;$('status').classList.toggle('issue',issue)}
+function controls(){
+  const blocked=!loaded||editing;
+  const preview=previewBase!==null, translucent=$('method').value==='alpha';
+  $('alphaOptions').hidden=!translucent;
+  $('method').disabled=blocked||compare;
+  $('tint').disabled=blocked||compare;$('alpha').disabled=blocked||compare;
+  $('preview').disabled=blocked||compare||!hasMask;$('preview').setAttribute('aria-pressed',String(preview));
+  $('preview').textContent=preview?'Volver a la selección':'Previsualizar';
+  $('size').disabled=blocked||compare||preview;$('mode').disabled=blocked||compare||preview;
+  $('clear').disabled=blocked||compare||preview||!hasMask;$('apply').disabled=blocked||compare||!hasMask;
+  $('apply').textContent=translucent?'Aplicar ajuste':'Reparar con IA';
+  $('undo').disabled=blocked||compare||preview||!history.length;$('compare').disabled=blocked||preview||(!steps&&!compare);
+  $('save').disabled=blocked||compare||preview||!steps;overlay.style.opacity=compare||preview?0:.65;overlay.style.pointerEvents=blocked||compare||preview?'none':'auto';
+}
+function clearMask(){mark.clearRect(0,0,overlay.width,overlay.height);hasMask=false;controls()}
+function fit(){
+  if(!loaded)return;
+  const cap=window.innerWidth<741?Math.min(window.innerHeight*.55,540):Math.max(300,Math.min(window.innerHeight*.71,720));
+  area.style.width=Math.max(1,Math.min(stage.clientWidth,cap*photo.width/photo.height))+'px';
+  $('diameter').value=$('size').value+' px';
+}
+async function load(f){
+  if(!f||editing)return;
+  const version=++loadVersion;
+  if(f.size>35*1024*1024){say('La foto pesa más de 35 MB. Prueba con una copia más ligera.',true);return;}
+  if(f.type==='image/svg+xml'||/\.svgz?$/i.test(f.name)){say('Elige una foto JPG, PNG, WebP u otro archivo de imagen compatible.',true);return;}
+  const url=URL.createObjectURL(f);const bitmap=new Image();
+  try{
+    bitmap.src=url;await bitmap.decode();
+    if(version!==loadVersion)return;
+    stopPreview();
+    const w=bitmap.naturalWidth,h=bitmap.naturalHeight;
+    if(!w||!h)throw Error();
+    const scale=Math.min(1,3000/Math.max(w,h),Math.sqrt(4e6/(w*h)));
+    photo.width=overlay.width=original.width=Math.max(1,Math.round(w*scale));
+    photo.height=overlay.height=original.height=Math.max(1,Math.round(h*scale));
+    context.drawImage(bitmap,0,0,photo.width,photo.height);source.drawImage(photo,0,0);
+    name=f.name.replace(/\.[^.]+$/,'')||'foto';history.length=0;steps=0;loaded=true;compare=false;erase=false;active=last=null;
+    $('mode').setAttribute('aria-pressed','false');$('mode').textContent='Goma';$('compare').setAttribute('aria-pressed','false');$('compare').textContent='Ver original';
+    $('placeholder').hidden=true;area.hidden=false;fit();clearMask();
+    say(name+' · '+photo.width+' × '+photo.height+' px'+(scale<1?' · ajustada para editar con fluidez':''));
+  }catch{if(version===loadVersion)say('No he podido abrir la foto. Prueba con JPG, PNG o WebP.',true);}
+  finally{URL.revokeObjectURL(url);file.value='';}
+}
+function dab(event){
+  const r=overlay.getBoundingClientRect(),s=photo.width/r.width;const x=(event.clientX-r.left)*s,y=(event.clientY-r.top)*s;
+  const diameter=+$('size').value*s;
+  mark.globalCompositeOperation=erase?'destination-out':'source-over';mark.lineCap='round';mark.lineJoin='round';
+  mark.fillStyle=mark.strokeStyle='#f45b9c';mark.lineWidth=diameter;
+  mark.beginPath();
+  if(last){mark.moveTo(last.x,last.y);mark.lineTo(x,y);mark.stroke();}
+  else{mark.arc(x,y,diameter/2,0,Math.PI*2);mark.fill();}
+  last={x,y};hasMask=true;controls();
+}
+overlay.addEventListener('pointerdown',e=>{if(!loaded||compare||previewBase||editing||active!==null||e.button!==0)return;e.preventDefault();active=e.pointerId;last=null;overlay.setPointerCapture(active);dab(e);});
+overlay.addEventListener('pointermove',e=>{if(e.pointerId===active)for(const sample of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])dab(sample);});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])overlay.addEventListener(event,e=>{if(e.pointerId===active)active=last=null;});
+file.addEventListener('change',()=>load(file.files[0]));
+for(const event of ['dragenter','dragover'])stage.addEventListener(event,e=>{e.preventDefault();stage.classList.add('drag');});
+for(const event of ['dragleave','drop'])stage.addEventListener(event,e=>{e.preventDefault();stage.classList.remove('drag');if(event==='drop')load(e.dataTransfer.files[0]);});
+window.addEventListener('resize',fit);
+$('demo').addEventListener('click',()=>{
+  const canvas=document.createElement('canvas');
+  canvas.width=680;canvas.height=420;
+  const art=canvas.getContext('2d');
+  const sky=art.createLinearGradient(0,0,0,420);
+  sky.addColorStop(0,'#1c5f96');sky.addColorStop(1,'#a4d8c0');
+  art.fillStyle=sky;art.fillRect(0,0,680,420);
+  art.fillStyle='#ffdd8e';art.beginPath();art.arc(540,112,54,0,2*Math.PI);art.fill();
+  art.fillStyle='#326960';art.beginPath();art.moveTo(0,344);art.lineTo(160,220);art.lineTo(344,354);art.lineTo(508,220);art.lineTo(680,330);art.lineTo(680,420);art.lineTo(0,420);art.fill();
+  art.fillStyle='#245849';art.beginPath();art.moveTo(0,400);art.bezierCurveTo(180,300,330,430,680,360);art.lineTo(680,420);art.lineTo(0,420);art.fill();
+  art.textAlign='center';art.font='bold 34px system-ui';art.fillStyle='#fff';art.fillText('DEMO',342,169);
+  canvas.toBlob(async blob=>{
+    if(!blob)return;
+    await load(new File([blob],'ejemplo.png',{type:'image/png'}));
+    if(!loaded||name!=='ejemplo')return;
+    mark.globalCompositeOperation='source-over';mark.fillStyle='#f45b9c';mark.fillRect(277,138,130,38);
+    hasMask=true;$('method').value='ai';controls();say('Ejemplo cargado con la marca seleccionada. Pulsa «Reparar con IA».');
+  },'image/png');
+});
+$('size').addEventListener('input',()=>{$('diameter').value=$('size').value+' px';});
+$('mode').addEventListener('click',()=>{erase=!erase;$('mode').setAttribute('aria-pressed',String(erase));$('mode').textContent=erase?'Volver al pincel':'Goma';});
+$('clear').addEventListener('click',clearMask);
+let editedView=null;
+$('compare').addEventListener('click',()=>{
+  compare=!compare;
+  if(compare){editedView=context.getImageData(0,0,photo.width,photo.height);context.clearRect(0,0,photo.width,photo.height);context.drawImage(original,0,0);} 
+  else{context.putImageData(editedView,0,0);editedView=null;}
+  $('compare').textContent=compare?'Ver retoque':'Ver original';$('compare').setAttribute('aria-pressed',String(compare));controls();
+});
+$('undo').addEventListener('click',()=>{const before=history.pop();if(!before)return;context.putImageData(before,0,0);steps--;say('Último retoque deshecho.');controls();});
+function retoqueWorker() {
+  const size=512;
+  const bytes=92591623;
+  const hash='7df918ac3921d3daf0aae1d219776cf0dc4e4935f035af81841b40adcf74fdf2';
+  const base='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.26.0/dist/';
+  const model='https://huggingface.co/opencv/inpainting_lama/resolve/aee6d22f0a13e5e35af1c9a1c3afd62841fc6f3f/inpainting_lama_2025jan.onnx';
+  const stage=(text)=>self.postMessage({kind:'status',text});
+  let runtime,session;
+  async function verifiedModel(){
+    let cache=null;try{cache=await caches.open('retoque-ia-lama-2025jan');}catch{}
+    async function verify(raw){
+      if(raw.byteLength!==bytes)throw Error('La descarga del modelo ha quedado incompleta.');
+      const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',raw));
+      if(Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')!==hash)throw Error('El modelo no pasó la comprobación de integridad.');
+      return raw;
+    }
+    const cached=cache&&await cache.match(model).catch(()=>null);
+    if(cached){
+      stage('Verificando el modelo guardado…');
+      try{return await verify(await cached.arrayBuffer());}
+      catch{await cache.delete(model).catch(()=>{});}
+    }
+    stage('Descargando los 92,6 MB del modelo…');
+    const reply=await fetch(model,{credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!reply.ok)throw Error('No se pudo descargar el modelo. Revisa la conexión y vuelve a probar.');
+    let data;
+    if(reply.body){
+      const read=reply.body.getReader(),buffer=new Uint8Array(bytes);
+      let offset=0,pastPercent=-1;
+      while(true){
+        const {value,done}=await read.read();if(done)break;
+        if(offset+value.length>bytes){await read.cancel();throw Error('El modelo no coincide con la versión esperada.');}
+        buffer.set(value,offset);offset+=value.length;
+        const percent=Math.floor(offset/bytes*100);
+        if(percent>=pastPercent+2){pastPercent=percent;stage('Descargando modelo: '+percent+' %');}
+      }
+      if(offset!==bytes)throw Error('La descarga del modelo ha quedado incompleta.');
+      data=buffer.buffer;
+    }else data=await reply.arrayBuffer();
+    await verify(data);
+    if(cache){try{await cache.put(model,new Response(data,{headers:{'Content-Type':'application/octet-stream'}}));}catch{}}
+    return data;
+  }
+  async function load(){
+    if(session)return;
+    const importing=import(base+'ort.wasm.min.mjs');
+    // Wait together so both rejections are handled.
+    const [ort,weights]=await Promise.all([importing,verifiedModel()]);
+    runtime=ort;
+    ort.env.wasm.numThreads=1; // GitHub Pages does not require cross-origin isolation.
+    ort.env.wasm.wasmPaths=base;
+    ort.env.logLevel='error';
+    stage('Cargando el motor del navegador…');
+    session=await ort.InferenceSession.create(new Uint8Array(weights),{
+      executionProviders:['wasm'],graphOptimizationLevel:'all'
+    });
+  }
+  function prepare(input,sel,w,h){
+    const area=w*h;
+    let x0=w,x1=0,y0=h,y1=0,count=0;
+    for(let i=0;i<area;i++){
+      if(sel[4*i+3]<=28)continue;
+      count++;
+      const x=i%w,y=Math.floor(i/w);
+      x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x+1);y1=Math.max(y1,y+1);
+    }
+    if(!count)throw Error('Pinta sobre la zona que quieras retocar.');
+    if(count>=area*.62)throw Error('Deja más fondo alrededor. Si la marca es grande, repárala por partes.');
+    const span=Math.max(x1-x0,y1-y0);
+    const side=Math.max(256,span+Math.min(192,Math.max(64,Math.floor(span/3))));
+    const left=Math.max(0,Math.min(Math.floor((x0+x1-side)/2),w-side));
+    const top=Math.max(0,Math.min(Math.floor((y0+y1-side)/2),h-side));
+    const edgeX=Math.min(w-1,left+side-1),edgeY=Math.min(h-1,top+side-1);
+    const realSide=Math.max(edgeX-left+1,edgeY-top+1),n=size*size;
+    const image=new Float32Array(n*3),mask=new Float32Array(n);
+    const scale=realSide/size;
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const rx=Math.max(left,Math.min(edgeX,left+(x+.5)*scale-.5));
+      const ry=Math.max(top,Math.min(edgeY,top+(y+.5)*scale-.5));
+      const lx=Math.floor(rx),ly=Math.floor(ry),nx=Math.min(edgeX,lx+1),ny=Math.min(edgeY,ly+1);
+      const fx=rx-lx,fy=ry-ly,j=y*size+x;
+      for(let c=0;c<3;c++){
+        const d=2-c; // model's BGR layout
+        const a=input[4*(ly*w+lx)+d]*(1-fx)+input[4*(ly*w+nx)+d]*fx;
+        const b=input[4*(ny*w+lx)+d]*(1-fx)+input[4*(ny*w+nx)+d]*fx;
+        image[c*n+j]=(a*(1-fy)+b*fy)/255;
+      }
+    }
+    // Project every selected pixel so even thin lettering stays selected downsampled.
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(sel[4*(y*w+x)+3]>28){
+      const ax=Math.min(size-1,Math.floor((x-left)/scale));
+      const ay=Math.min(size-1,Math.floor((y-top)/scale));
+      const bx=Math.min(size,Math.ceil((x+1-left)/scale));
+      const by=Math.min(size,Math.ceil((y+1-top)/scale));
+      for(let sy=ay;sy<by;sy++)for(let sx=ax;sx<bx;sx++)mask[sy*size+sx]=1;
+    }
+    // Give the model a small guard band to avoid letters leaking through
+    // interpolation at the boundary. Only the user's actual mask is exported.
+    const expanded=new Float32Array(n),horizontal=new Uint8Array(n),radius=4;
+    for(let y=0;y<size;y++){
+      let total=0;for(let x=0;x<=radius;x++)total+=mask[y*size+x];
+      for(let x=0;x<size;x++){
+        horizontal[y*size+x]=total>0;
+        if(x>=radius)total-=mask[y*size+x-radius];
+        if(x+radius+1<size)total+=mask[y*size+x+radius+1];
+      }
+    }
+    for(let x=0;x<size;x++){
+      let total=0;for(let y=0;y<=radius;y++)total+=horizontal[y*size+x];
+      for(let y=0;y<size;y++){
+        expanded[y*size+x]=total>0;
+        if(y>=radius)total-=horizontal[(y-radius)*size+x];
+        if(y+radius+1<size)total+=horizontal[(y+radius+1)*size+x];
+      }
+    }
+    return {image,mask:expanded,left,top,scale,x0,x1,y0,y1};
+  }
+  function composite(predicted,input,sel,w,p){
+    const result=new Uint8ClampedArray(input),n=size*size;
+    for(let y=p.y0;y<p.y1;y++)for(let x=p.x0;x<p.x1;x++){
+      const i=4*(y*w+x);
+      if(sel[i+3]<=28)continue;
+      const rx=Math.max(0,Math.min(size-1,(x+.5-p.left)/p.scale-.5));
+      const ry=Math.max(0,Math.min(size-1,(y+.5-p.top)/p.scale-.5));
+      const lx=Math.floor(rx),ly=Math.floor(ry),nx=Math.min(size-1,lx+1),ny=Math.min(size-1,ly+1);
+      const fx=rx-lx,fy=ry-ly;
+      for(let c=0;c<3;c++){
+        const k=(2-c)*n;
+        const a=predicted[k+ly*size+lx]*(1-fx)+predicted[k+ly*size+nx]*fx;
+        const b=predicted[k+ny*size+lx]*(1-fx)+predicted[k+ny*size+nx]*fx;
+        result[i+c]=a*(1-fy)+b*fy;
+      }
+    }
+    return result;
+  }
+  self.onmessage=async({data})=>{
+    try{
+      const {input,sel,w,h}=data;
+      const p=prepare(input,sel,w,h);
+      await load();
+      stage('Rellenando la zona con IA…');
+      const output=await session.run({
+        image:new runtime.Tensor('float32',p.image,[1,3,size,size]),
+        mask:new runtime.Tensor('float32',p.mask,[1,1,size,size])
+      });
+      const predicted=output.output.data;
+      if(predicted.length!==3*size*size)throw Error('El modelo no devolvió una imagen válida.');
+      const pixels=composite(predicted,input,sel,w,p);
+      self.postMessage({kind:'done',pixels},[pixels.buffer]);
+    }catch(error){
+      self.postMessage({kind:'error',text:/memory|allocation|ArrayBuffer/i.test(error.message)?'Este dispositivo no tiene memoria suficiente para ejecutar la IA en el navegador. Prueba en un ordenador.':error.message});
+    }
+  };
+}
+
+let currentWorker=null;
+function runAI(before,selection){
+  if(typeof Worker==='undefined'||typeof WebAssembly==='undefined'||!window.isSecureContext)
+    return Promise.reject(Error('La IA necesita un navegador reciente y una página HTTPS. Puedes usar el modo translúcido sin IA.'));
+  if(!currentWorker){
+    const src=URL.createObjectURL(new Blob(['('+retoqueWorker.toString()+')();'],{type:'text/javascript'}));
+    try{currentWorker=new Worker(src,{type:'module'});}finally{URL.revokeObjectURL(src);}
+  }
+  return new Promise((resolve,reject)=>{
+    const worker=currentWorker;
+    function cleanup(){worker.removeEventListener('message',onMessage);worker.removeEventListener('error',onError);}
+    function onMessage({data}){
+      if(data.kind==='status'){$('engine').textContent=data.text;return;}
+      cleanup();
+      if(data.kind==='done')resolve(data.pixels);
+      else reject(Error(data.text||'No se pudo reparar esta zona.'));
+    }
+    function onError(event){cleanup();worker.terminate();currentWorker=null;reject(Error('El motor no pudo iniciarse en este navegador. Prueba en Chrome, Edge o Firefox actualizado.'));}
+    worker.addEventListener('message',onMessage);worker.addEventListener('error',onError);
+    try{worker.postMessage({input:before.data,sel:selection.data,w:before.width,h:before.height},[selection.data.buffer]);}catch(error){cleanup();reject(error);}
+  });
+}
+/* The normal blend is observed = original*(1-opacity) + tint*opacity. */
+function removeTranslucent(input,selection,color,opacity){
+  const res=new Uint8ClampedArray(input);
+  const inverse=opacity/(1-opacity);
+  for(let i=0;i<res.length;i+=4){
+    const mask=selection[i+3]/255;
+    if(!mask||!input[i+3])continue;
+    for(let c=0;c<3;c++){
+      const p=input[i+c];
+      const estimate=Math.min(255,Math.max(0,p+(p-color[c])*inverse));
+      res[i+c]=p+(estimate-p)*mask;
+    }
+  }
+  return res;
+}
+function properties(){
+  const value=$('tint').value.slice(1);
+  return {color:[0,2,4].map(i=>parseInt(value.slice(i,i+2),16)),opacity:+$('alpha').value/100};
+}
+function resultAlpha(base,mask){
+  const {color,opacity}=properties();
+  return new ImageData(removeTranslucent(base.data,mask.data,color,opacity),base.width,base.height);
+}
+function stopPreview(){
+  if(previewFrame!==null)cancelAnimationFrame(previewFrame);
+  previewFrame=null;
+  if(previewBase)context.putImageData(previewBase,0,0);
+  previewBase=previewMask=null;
+}
+function drawPreview(){
+  if(previewFrame!==null)cancelAnimationFrame(previewFrame);
+  previewFrame=requestAnimationFrame(()=>{
+    previewFrame=null;
+    if(previewBase)context.putImageData(resultAlpha(previewBase,previewMask),0,0);
+  });
+}
+$('method').addEventListener('change',()=>{stopPreview();controls();});
+$('preview').addEventListener('click',()=>{
+  if(previewBase){stopPreview();controls();return;}
+  if(!loaded||!hasMask||editing||compare)return;
+  previewBase=context.getImageData(0,0,photo.width,photo.height);
+  previewMask=mark.getImageData(0,0,photo.width,photo.height);
+  drawPreview();controls();
+});
+$('alpha').addEventListener('input',()=>{
+  $('alphaValue').value=$('alpha').value+' %';
+  if(previewBase)drawPreview();
+});
+$('tint').addEventListener('input',()=>{if(previewBase)drawPreview();});
+function applyAlpha(){
+  const before=previewBase||context.getImageData(0,0,photo.width,photo.height);
+  const mask=previewMask||mark.getImageData(0,0,photo.width,photo.height);
+  if(!mask.data.some((value,index)=>index%4===3&&value>0)){
+    stopPreview();clearMask();say('Pinta sobre la marca antes de aplicar el ajuste.',true);return;
+  }
+  const repaired=resultAlpha(before,mask);
+  stopPreview();
+  context.putImageData(repaired,0,0);
+  history.push(before);steps++;if(history.length>3)history.shift();clearMask();
+  say('Ajuste aplicado sin generar rasgos nuevos. Compara con el original.');
+}
+$('apply').addEventListener('click',async ()=>{
+  if(editing||!hasMask||compare)return;
+  if($('method').value==='alpha'){applyAlpha();return;}
+  editing=true;controls();say('Preparando la foto para la IA del navegador…');
+  try{
+    const w=photo.width,h=photo.height;
+    const before=context.getImageData(0,0,w,h);
+    const selection=mark.getImageData(0,0,w,h);
+    const result=await runAI(before,selection);
+    context.putImageData(new ImageData(result,w,h),0,0);
+    history.push(before);steps++;if(history.length>3)history.shift();clearMask();
+    $('engine').textContent='IA lista · sin subir fotos';
+    say('Retoque aplicado con IA. Puedes compararlo con la foto original.');
+  }catch(error){
+    $('engine').textContent='No se completó el retoque con IA.';
+    say(error instanceof TypeError?'No se pudo descargar o iniciar el motor. Revisa tu conexión y vuelve a probar.':error.message,true);
+  }finally{editing=false;controls();}
+});
+$('save').addEventListener('click',()=>photo.toBlob(blob=>{
+  if(!blob){say('No se pudo descargar la foto.',true);return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'-retocada.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+},'image/png'));
+controls();
+</script></body></html>
