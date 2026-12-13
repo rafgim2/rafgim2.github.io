@@ -1,0 +1,133 @@
+[
+  {
+    "id": "broken-note",
+    "title": "Broken Note",
+    "composer": "Rafael Gimeno",
+    "category": "original",
+    "theme": "broken",
+    "desc": {
+      "es": "La belleza de lo imperfecto.",
+      "en": "The beauty of imperfection.",
+      "zh": "不完美的美。"
+    }
+  },
+  {
+    "id": "the-last-note",
+    "title": "The Last Note",
+    "composer": "Rafael Gimeno",
+    "category": "original",
+    "theme": "moon",
+    "image": "../the-last-note/background.avif",
+    "desc": {
+      "es": "Una reflexión sobre el final y el comienzo.",
+      "en": "A reflection on endings and beginnings.",
+      "zh": "關於終點與起點的思索。"
+    }
+  },
+  {
+    "id": "dream-n14",
+    "title": "Dream nº 14",
+    "composer": "Rafael Gimeno",
+    "category": "original",
+    "theme": "sunset",
+    "image": "../dream-n14/background.avif",
+    "desc": {
+      "es": "El tránsito de la luz a la oscuridad.",
+      "en": "The passage from light to darkness.",
+      "zh": "從光明走向黑暗。"
+    }
+  },
+  {
+    "id": "dream-n7",
+    "title": "Dream nº 7",
+    "composer": "Rafael Gimeno",
+    "category": "original",
+    "theme": "silk",
+    "desc": {
+      "es": "Dos caminos que se entrelazan.",
+      "en": "Two intertwining paths.",
+      "zh": "兩條交織的道路。"
+    }
+  },
+  {
+    "id": "fading-lights",
+    "title": "Fading Lights",
+    "composer": "Rafael Gimeno",
+    "category": "original",
+    "theme": "spirit",
+    "desc": {
+      "es": "Las luces que permanecen en nosotros.",
+      "en": "The lights that remain within us.",
+      "zh": "留在我們心中的光。"
+    }
+  },
+  {
+    "id": "para-elisa",
+    "title": "Para Elisa",
+    "titleEn": "Für Elise",
+    "titleZh": "給愛麗絲",
+    "composer": "Ludwig van Beethoven",
+    "category": "classical",
+    "theme": "letter",
+    "desc": {
+      "es": "El enigma de una melodía inmortal.",
+      "en": "The mystery of an immortal melody.",
+      "zh": "不朽旋律的謎團。"
+    }
+  },
+  {
+    "id": "bach-preludio-1",
+    "title": "Preludio nº 1",
+    "titleEn": "Prelude No. 1",
+    "titleZh": "第一號前奏曲",
+    "composer": "Johann Sebastian Bach",
+    "category": "classical",
+    "theme": "arches",
+    "desc": {
+      "es": "BWV 846 · La arquitectura de la armonía.",
+      "en": "BWV 846 · The architecture of harmony.",
+      "zh": "BWV 846 · 和聲的建築。"
+    }
+  },
+  {
+    "id": "rachmaninov-concierto-2",
+    "title": "Concierto nº 2 · III",
+    "titleEn": "Piano Concerto No. 2 · III",
+    "titleZh": "第二號鋼琴協奏曲 · III",
+    "composer": "Sergei Rachmaninov",
+    "category": "classical",
+    "theme": "concert",
+    "desc": {
+      "es": "Op. 18 · El renacer de la esperanza.",
+      "en": "Op. 18 · The rebirth of hope.",
+      "zh": "作品 18 · 希望重生。"
+    }
+  },
+  {
+    "id": "vuelo-del-moscardon",
+    "title": "El vuelo del moscardón",
+    "titleEn": "Flight of the Bumblebee",
+    "titleZh": "大黃蜂的飛行",
+    "composer": "Nikolai Rimsky-Korsakov",
+    "category": "classical",
+    "theme": "bee",
+    "desc": {
+      "es": "Un viaje eléctrico de nota en nota.",
+      "en": "An electric journey from note to note.",
+      "zh": "音符之間的電光旅程。"
+    }
+  },
+  {
+    "id": "passacaglia",
+    "title": "Passacaglia",
+    "composer": "Händel / Halvorsen",
+    "category": "daily",
+    "theme": "gold",
+    "date": "2026-12-13",
+    "desc": {
+      "es": "Variaciones sobre un tema inolvidable.",
+      "en": "Variations on an unforgettable theme.",
+      "zh": "難忘主題的變奏。"
+    }
+  }
+]
