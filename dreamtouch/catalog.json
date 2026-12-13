@@ -117,5 +117,19 @@
       "en": "Paris, 1888 · Lent et douloureux.",
       "zh": "巴黎，1888 年・緩慢而憂傷。"
     }
+  },
+  {
+    "id": "estrellita-del-lugar",
+    "title": "Estrellita del lugar",
+    "titleEn": "Twinkle, Twinkle, Little Star",
+    "titleZh": "小星星",
+    "composer": "Tradicional",
+    "category": "simple",
+    "theme": "little-star",
+    "desc": {
+      "es": "Una melodía para empezar.",
+      "en": "A familiar melody to get started.",
+      "zh": "耳熟能詳的入門旋律。"
+    }
   }
 ]
