@@ -134,16 +134,16 @@
   },
   {
     "id": "hanschen-klein",
-    "title": "El pequeño Hans",
-    "titleEn": "Lightly Row",
-    "titleZh": "小漢斯",
+    "title": "La abejita",
+    "titleEn": "Little Bee",
+    "titleZh": "小蜜蜂",
     "composer": "Tradicional",
     "category": "simple",
-    "theme": "little-boat",
+    "theme": "little-bee",
     "desc": {
-      "es": "Hänschen klein · Canción popular alemana.",
-      "en": "Hänschen klein · German folk song.",
-      "zh": "Hänschen klein・德國童謠。"
+      "es": "Hänschen klein · En Taiwán, 小蜜蜂.",
+      "en": "Hänschen klein · Little Bee in Taiwan.",
+      "zh": "台灣童謠《小蜜蜂》・德國民間旋律。"
     }
   }
 ]
