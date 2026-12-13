@@ -103,5 +103,19 @@
       "en": "An electric journey from note to note.",
       "zh": "音符之間的電光旅程。"
     }
+  },
+  {
+    "id": "gymnopedie-1",
+    "title": "Gymnopédie nº 1",
+    "titleEn": "Gymnopédie No. 1",
+    "titleZh": "第一號吉姆諾佩迪",
+    "composer": "Erik Satie",
+    "category": "classical",
+    "theme": "satie",
+    "desc": {
+      "es": "París, 1888 · Lent et douloureux.",
+      "en": "Paris, 1888 · Lent et douloureux.",
+      "zh": "巴黎，1888 年・緩慢而憂傷。"
+    }
   }
 ]
