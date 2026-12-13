@@ -121,7 +121,7 @@ $('pedal').onclick=()=>{pedal=!pedal;$('pedal').textContent='Pedal '+(pedal?'ON'
 $('reset').onclick=reset;$('exit').onclick=goHome;$('home').onclick=goHome;$('again').onclick=()=>{requestFull();reset();};
 let pendingVisual=null,visualQueued=false;
 function hit(x,y,id){if(!playing||idx>=score.length||!ac||!ready)return;if(ac.state!=='running'){ensureAudio().catch(()=>{});if(ac.state!=='running'){if($('sound'))$('sound').textContent=startupMessage('unlock');return;}}if($('sound').textContent!==mode)$('sound').textContent=mode;const r=padRect||pad.getBoundingClientRect(),rel=clamp((y-r.top)/Math.max(1,r.height),0,.9999),intensity=1-rel,vel=.12+.88*intensity,band=Math.floor(rel*6),chord=score[idx++],held=!pedal;
-const arr=chord.map(([n,v,track])=>makeVoice(n,clamp(vel*(.76+.24*v/127)/Math.sqrt(Math.max(1,chord.length/2)),.04,1),held,track===1?.5:1)).filter(Boolean);if(held)active.set(id,arr);
+const arr=chord.map(([n,v,track])=>makeVoice(n,clamp(vel*(.76+.24*v/127)/Math.sqrt(Math.max(1,chord.length/2)),.04,1),held,track===1?.9:1)).filter(Boolean);if(held)active.set(id,arr);
 pendingVisual={x,y,intensity,band,n:chord[0][0]};if(!visualQueued){visualQueued=true;requestAnimationFrame(()=>{visualQueued=false;const v=pendingVisual;pendingVisual=null;if(!v||perf.hidden)return;bands.forEach((b,i)=>b.classList.toggle('active',i===v.band));$('dynamic').textContent=labels[v.band];$('hint').classList.add('gone');burst(v.x,v.y,v.intensity,v.n);update();});}if(idx===score.length){playing=false;endTimer=setTimeout(()=>{perf.hidden=true;finish.hidden=false;},1000);}}
 function release(e){const a=active.get(e.pointerId);if(a){a.forEach(v=>v.stop());active.delete(e.pointerId);}}
 if(window.PointerEvent){
