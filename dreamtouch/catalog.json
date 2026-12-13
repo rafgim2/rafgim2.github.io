@@ -12,19 +12,6 @@
     }
   },
   {
-    "id": "the-last-note",
-    "title": "The Last Note",
-    "composer": "Rafael Gimeno",
-    "category": "original",
-    "theme": "moon",
-    "image": "../the-last-note/background.avif",
-    "desc": {
-      "es": "Una reflexión sobre el final y el comienzo.",
-      "en": "A reflection on endings and beginnings.",
-      "zh": "關於終點與起點的思索。"
-    }
-  },
-  {
     "id": "dream-n14",
     "title": "Dream nº 14",
     "composer": "Rafael Gimeno",
@@ -115,19 +102,6 @@
       "es": "Un viaje eléctrico de nota en nota.",
       "en": "An electric journey from note to note.",
       "zh": "音符之間的電光旅程。"
-    }
-  },
-  {
-    "id": "passacaglia",
-    "title": "Passacaglia",
-    "composer": "Händel / Halvorsen",
-    "category": "daily",
-    "theme": "gold",
-    "date": "2026-12-13",
-    "desc": {
-      "es": "Variaciones sobre un tema inolvidable.",
-      "en": "Variations on an unforgettable theme.",
-      "zh": "難忘主題的變奏。"
     }
   }
 ]
