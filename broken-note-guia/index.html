@@ -144,6 +144,7 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',(
 #guideLast[data-perfect="true"]{color:#a1ffdb}
 #guideResult{color:#d4e8ff;font:600 16px system-ui;margin:0 0 12px}
 #pad.guide-enabled .hint{visibility:hidden}
+#pad.guide-enabled #verse{display:none}
 #guideScoreFx{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}
 #guideScoreFx[hidden]{display:none}
 .guideScorePop{position:absolute;display:block;font:750 clamp(14px,4vw,19px)/1 system-ui;font-variant-numeric:tabular-nums;color:#f2faff;text-shadow:0 1px 3px #010613,0 0 5px #010613;white-space:nowrap;transform:translate(-50%,-50%);animation:guide-score-pop .48s ease-out both}
@@ -199,9 +200,12 @@ function buildLayout(phase){
   const prev=list[i-1],gap=i?Math.max(0,times[i]-times[i-1]):1;
   const goalX=(phase+i*.3819660112501051)%1;
   const goalY=range>0 ? 1-clamp01((velocities[i]-quietest)/range) : .5;
-  const xStep=Math.min(.27,.12+gap*.21),yStep=Math.min(.56,.25+gap*.34);
+  // Match the reach to the original interval, not to the extended scoring window.
+  const blend=clamp01((gap-.18)/.14);
+  const xStep=.063+(Math.min(.27,.12+gap*.21)-.063)*blend;
+  const yStep=.083+(Math.min(.56,.25+gap*.34)-.083)*blend;
   const x=prev?Math.max(prev.x-xStep,Math.min(prev.x+xStep,goalX)):goalX;
-  const y=prev&&goalY>0&&goalY<1?Math.max(prev.y-yStep,Math.min(prev.y+yStep,goalY)):goalY;
+  const y=prev&&(blend<1||(goalY>0&&goalY<1))?Math.max(prev.y-yStep,Math.min(prev.y+yStep,goalY)):goalY;
   list.push({x,y});
  }
  return list;
