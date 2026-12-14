@@ -180,6 +180,22 @@
     "image": "./noche-de-paz.svg"
   },
   {
+    "id": "dulce-navidad",
+    "title": "Dulce Navidad",
+    "titleEn": "Jingle Bells",
+    "titleZh": "鈴兒響叮噹",
+    "composer": "James Lord Pierpont",
+    "category": "simple",
+    "theme": "gold-bells",
+    "date": "2026-12-14",
+    "desc": {
+      "es": "El estribillo de Jingle Bells, con un acompañamiento de piano sencillo.",
+      "en": "The chorus of Jingle Bells with a simple piano accompaniment.",
+      "zh": "《鈴兒響叮噹》的副歌，搭配簡單的鋼琴伴奏。"
+    },
+    "image": "./dulce-navidad.svg"
+  },
+  {
     "id": "passacaglia",
     "title": "Passacaglia",
     "titleEn": "Passacaglia",
