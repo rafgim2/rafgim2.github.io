@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-dt-palette="dark" data-dt-mode="competition" data-dt-guided-option><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#070a18"><meta name="apple-mobile-web-app-capable" content="yes"><title>Dream nº14 · DreamTouch</title>
+<html lang="es" data-dt-palette="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#070a18"><meta name="apple-mobile-web-app-capable" content="yes"><title>Dream nº14 · DreamTouch</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#070a18;color:#eaf0ff;font-family:system-ui,-apple-system,sans-serif;user-select:none}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:2px solid #e8c68b;outline-offset:4px} [hidden]{display:none!important}
 #app{position:fixed;inset:0;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#192e50 0,#0e1329 38%,#060814 82%)}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -172,6 +172,6 @@ function setLanguage(lang){if(!translations[lang])return;language=lang;document.
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLanguage(b.dataset.lang)));let initialLanguage='es';try{initialLanguage=localStorage.getItem('dreamtouch-language')||'es'}catch(e){}setLanguage(translations[initialLanguage]?initialLanguage:'es');
 
 
-</script><script src="../dreamtouch/interpret.js?v=5"></script><script src="../dreamtouch/listen.js?v=22"></script>
+</script><script src="../dreamtouch/interpret.js?v=5"></script><script src="../dreamtouch/listen.js?v=23"></script>
 <script>(()=>{const a=document.getElementById('dt-youtube'),start=document.getElementById('start');if(!a||!start)return;const translate=()=>{a.querySelector('span').textContent=({'es':'Ver en YouTube','en':'Watch on YouTube','zh-Hant':'在 YouTube 觀看'})[document.documentElement.lang]||'Ver en YouTube';const row=start.closest('.dt-listen-choices');if(row&&a.parentNode!==row)row.appendChild(a);};translate();new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});window.addEventListener('load',translate,{once:true});})();</script>
 </body></html>
