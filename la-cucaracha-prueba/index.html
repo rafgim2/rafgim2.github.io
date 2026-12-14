@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-dt-palette="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#070a18"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex"><title>La cucaracha · Pulsa en verde</title>
+<html lang="es" data-dt-palette="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#070a18"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex"><title>La cucaracha · Diana original con fundido</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#070a18;color:#eaf0ff;font-family:system-ui,-apple-system,sans-serif;user-select:none}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:2px solid #e8c68b;outline-offset:4px} [hidden]{display:none!important}
 #app{position:fixed;inset:0;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#192e50 0,#0e1329 38%,#060814 82%)}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -242,29 +242,8 @@ listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel
 #guideTargets[hidden]{display:none}
 #intro .dt-guide-copy{margin:8px 0 0;padding:7px 12px;border-radius:12px;background:#121e35;color:#eef6ff;font:500 13px/1.35 system-ui,sans-serif;max-width:320px}
 html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#142744}
-/* Use one continuous wash for the fill and halo; only the centre flashes at the beat. */
-#guideTargets .guideTarget{
- --h:42;
- --cue-glow:0;
- --cue-warning:0;
- --rim:hsl(var(--h) 100% 89%);
- z-index:1;border:4px solid var(--rim);
- background:radial-gradient(circle,hsl(var(--h) 100% 89%) 0%,hsl(var(--h) 100% 75%) 34%,hsl(var(--h) 94% 59%) 68%,hsl(var(--h) 82% 43%) 100%);
- box-shadow:0 0 0 2px #122039,inset 0 0 0 1px #122039,
-  0 0 0 4px hsl(var(--h) 100% 70% / calc(.44 + .45 * var(--cue-glow))),
-  0 0 calc(13px + 12px * var(--cue-glow)) calc(4px + 5px * var(--cue-glow)) hsl(var(--h) 100% 68% / calc(.52 + .42 * var(--cue-glow))),
-  0 0 calc(31px + 19px * var(--cue-glow)) calc(9px + 10px * var(--cue-glow)) hsl(var(--h) 100% 54% / calc(.22 + .48 * var(--cue-glow))),
-  0 0 27px 15px hsl(var(--h) 100% 81% / calc(.74 * var(--cue-warning))),
-  0 0 54px 25px hsl(var(--h) 100% 61% / calc(.56 * var(--cue-warning)));
-}
-#guideTargets .guideTarget::after{width:7px;height:7px;background:#ffe479;box-shadow:0 0 0 2px #223a34}
-#guideTargets .guideTarget[data-ready=true]::after{background:white;width:11px;height:11px;box-shadow:0 0 0 2px #123926,0 0 12px 4px #d4ffe6}
 #guideTargets .guideTarget.dt-cue-exit{z-index:0}
-@media(prefers-reduced-motion:no-preference){
- #guideTargets .guideTarget:not(.dt-cue-exit){animation:dt-guide-appear 72ms ease-out both}
- @keyframes dt-guide-appear{from{opacity:0}to{opacity:1}}
-}
-`;
+#guideTargets .guideTarget:not(.dt-cue-exit){z-index:1}`;
  document.head.append(css);
  const themeCopy=introPanel.querySelector('.copy');
  if(themeCopy)introPanel.style.setProperty('--dt-ink',getComputedStyle(themeCopy).color);
@@ -274,9 +253,9 @@ html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#1427
  startEl.after(button);(startEl.closest('.dt-listen-choices')||button).after(description);
  const layer=document.createElement('div');layer.id='guideTargets';layer.hidden=true;layer.setAttribute('aria-hidden','true');p.append(layer);
  const translations={
-  es:['Probar: pulsa en verde','El halo pasa de dorado a verde. Pulsa cuando se encienda el punto blanco del centro. Si tardas, te espera.'],
-  en:['Try: tap on green','The halo shifts from gold to green. Tap when the centre dot lights up white. If you’re late, it waits.'],
-  zh:['試玩：變綠時輕觸','光暈會從金色漸漸變成綠色。圓心亮起白光時輕觸，慢一點也會等你。']
+  es:['Probar diana original','Pulsa cuando la diana se cierre. Al tocarla se desvanece. Prueba sin puntos ni clasificación.'],
+  en:['Try the original target','Tap when the target shrinks. It fades after you tap. No scores or rankings.'],
+  zh:['試玩原版圓圈','圓圈縮到最小時輕觸，圓圈會慢慢淡出。不計分，也沒有排行榜。']
  };
  function translate(){const [label,copy]=translations[document.documentElement.lang.split('-')[0]]||translations.es;
   button.textContent=label;description.textContent=copy;
@@ -302,7 +281,7 @@ html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#1427
 }
 function cuePosition(i,w,h){
  const pos=layout[i]||{x:.5,y:.5};
- const edgeX=Math.min(30,w*.17),edgeY=Math.min(30,h*.17);
+ const edgeX=Math.min(23,w*.085),edgeY=Math.min(19,h*.065);
  return {x:edgeX+(w-2*edgeX)*pos.x,y:edgeY+(h-2*edgeY)*pos.y};
 }
 
@@ -310,9 +289,14 @@ function cuePosition(i,w,h){
  function fadeCue(){
   const target=currentCue;shown=-1;currentCue=null;
   if(!target)return;
+  layer.querySelector('.dt-cue-exit')?.remove();
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||!target.animate){target.remove();return;}
   target.classList.add('dt-cue-exit');
-  const fade=target.animate([{opacity:1},{opacity:0}],{duration:110,easing:'ease-out',fill:'forwards'});
+  const fade=target.animate([
+   {opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:'blur(0px)'},
+   {opacity:.45,transform:'translate(-50%,-50%) scale(1.13)',filter:'blur(1px)',offset:.47},
+   {opacity:0,transform:'translate(-50%,-50%) scale(1.32)',filter:'blur(4px)'}
+  ],{duration:165,easing:'ease-out',fill:'forwards'});
   fade.onfinish=()=>target.remove();
  }
  function leave(){enabled=false;cancelAnimationFrame(frame);frame=0;layer.hidden=true;clearCue();p.classList.remove('guide-enabled');}
@@ -323,8 +307,7 @@ function cuePosition(i,w,h){
   const remaining=due-performance.now()/1000;
   if(remaining<=2.2){
    const w=p.clientWidth,h=p.clientHeight,pos=cuePosition(idx,w,h);
-   const maxRadius=Math.min(96,w*.24,h*.18);
-   const minRadius=Math.min(26,Math.max(19,Math.min(w,h)*.085),maxRadius*.75);
+   const maxRadius=Math.min(96,w*.24,h*.18),minRadius=Math.min(8,maxRadius);
    let target=currentCue;
    if(shown!==idx||!target){
     shown=idx;initialRemaining=Math.max(.001,remaining);
@@ -333,35 +316,24 @@ function cuePosition(i,w,h){
    const radius=minRadius+(maxRadius-minRadius)*clamp01(remaining/initialRemaining);
    target.style.left=pos.x+'px';target.style.top=pos.y+'px';
    target.style.width=target.style.height=(radius*2)+'px';
-   const progress=1-clamp01(remaining/initialRemaining);
-   const glow=progress*progress*(3-2*progress);
-   target.style.setProperty('--cue-glow',glow.toFixed(3));
-   const colour=clamp01(1-remaining/Math.min(.18,initialRemaining));
-   const hue=42+104*(colour*colour*(3-2*colour));
-   target.style.setProperty('--h',hue.toFixed(2));
-   // Preview the beat without unlocking the input early.
-   target.style.setProperty('--cue-warning',Math.sqrt(clamp01(1-remaining/.16)).toFixed(3));
-   target.dataset.ready=String(remaining<=0);
+   target.style.borderColor=remaining<-.25?'#ffad70':'';
   }
   frame=requestAnimationFrame(step);
  }
  const originalHit=hit,originalReset=reset,originalHome=goHome;
  hit=function(){
-  // In this isolated demo the visible green cue opens the tap window.
-  if(enabled&&currentCue?.dataset.ready!=='true')return;
   const before=idx;
   const outcome=originalHit.apply(this,arguments);
   if(enabled&&idx===before+1){
    fadeCue();
-   // Follow each recorded onset gap; a late tap never skips a note.
-   due=performance.now()/1000+((times[idx]??times[before])-times[before]);
+   due=performance.now()/1000+Math.max(.32,(times[idx]??times[before])-times[before]);
   }
   return outcome;
  };
  reset=function(){
   const outcome=originalReset.apply(this,arguments);
   if(enabled){
-   layout=buildLayout(.42);due=performance.now()/1000+1.7;clearCue();
+   layout=buildLayout(Math.random());due=performance.now()/1000+1.7;clearCue();
    layer.hidden=false;p.classList.add('guide-enabled');
    if(!frame)frame=requestAnimationFrame(step);
   }
