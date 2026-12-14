@@ -79,49 +79,59 @@ let ratingFrame=0,ratingValue=null;
 
 const climbProgress=t=>.22*t+.78*(t*t*(3-2*t));
 let ratingTone=null;
+
 function stopRatingTone(){
  const tone=ratingTone;
  if(!tone)return;
  ratingTone=null;
  const now=ac.currentTime;
- // A quick fade prevents a click if the player leaves or restarts.
  try{
-  tone.level.gain.cancelScheduledValues(now);
-  tone.level.gain.setTargetAtTime(0,now,.009);
+  tone.level.gain.setTargetAtTime(0,now,.008);
   for(const osc of tone.oscillators)osc.stop(now+.035);
  }catch(e){try{tone.level.disconnect();}catch(e){}}
 }
-function playRatingGlide(points,ms){
+function playRatingSparkles(points,ms){
  if(!points||!ms||!ac||!master||ac.state!=='running')return;
  stopRatingTone();
- const t0=ac.currentTime+.018, seconds=ms/1000, end=t0+seconds;
- const level=ac.createGain(), oscillators=[];
+ const t0=ac.currentTime+.018,seconds=ms/1000,end=t0+seconds;
+ const level=ac.createGain(),oscillators=[];
  const tone={level,oscillators};
  ratingTone=tone;
+ let alive=0;
+ // Bright, irregular little pairs: no sliding pitch or sustained tone.
+ const glass=[1046.50,1567.98,1318.51,1760,1174.66];
+ function clockAt(fraction){
+  let lo=0,hi=1;
+  for(let i=0;i<14;i++){const m=(lo+hi)/2;if(climbProgress(m)<fraction)lo=m;else hi=m;}
+  return t0+seconds*(lo+hi)/2;
+ }
+ function fleck(hz,when,peak,tail){
+  const osc=ac.createOscillator(),spark=ac.createGain();
+  const until=Math.min(when+tail,end);
+  if(until<=when+.015){osc.disconnect();spark.disconnect();return;}
+  alive++;oscillators.push(osc);
+  osc.type='sine';osc.frequency.setValueAtTime(hz,when);
+  spark.gain.setValueAtTime(.0001,when);
+  spark.gain.linearRampToValueAtTime(peak,when+.005);
+  spark.gain.exponentialRampToValueAtTime(.0001,until);
+  osc.connect(spark).connect(level);
+  osc.onended=()=>{
+   osc.disconnect();spark.disconnect();
+   if(--alive===0){level.disconnect();if(ratingTone===tone)ratingTone=null;}
+  };
+  osc.start(when);osc.stop(until+.006);
+ }
  try{
-  level.gain.setValueAtTime(0,t0);
-  level.gain.linearRampToValueAtTime(.105,t0+.14);
-  level.gain.linearRampToValueAtTime(.075,end-.23);
-  level.gain.linearRampToValueAtTime(0,end);
-  level.connect(master);
-  // One continuous glissando. Its pitch follows the same progress curve as
-  // the displayed number and the width of the five star fills.
-  for(const [ratio,mix] of [[1,.77],[2,.19],[3,.04]]){
-   const osc=ac.createOscillator(), partial=ac.createGain();
-   oscillators.push(osc);
-   osc.type='sine';partial.gain.value=mix;
-   const curve=Float32Array.from({length:96},(_,i)=>
-     392*ratio*Math.pow(2,(.40+.80*points/100)*climbProgress(i/95)));
-   osc.frequency.setValueCurveAtTime(curve,t0,seconds);
-   osc.connect(partial).connect(level);
-   osc.onended=()=>{
-    osc.disconnect();partial.disconnect();
-    if(osc===oscillators[oscillators.length-1]){
-     level.disconnect();
-     if(ratingTone===tone)ratingTone=null;
-    }
-   };
-   osc.start(t0);osc.stop(end+.008);
+  level.gain.value=1;level.connect(master);
+  for(let i=0;i<Math.ceil(points/20);i++){
+   const achieved=Math.min(points,(i+1)*20);
+   const midpoint=i*20+(achieved-i*20)*.68;
+   const onset=clockAt(midpoint/points);
+   const base=glass[i];
+   fleck(base,onset,.054,.21);
+   fleck(base*2.013,onset+.009,.012,.095);
+   fleck(glass[(i+2)%glass.length]*1.5,onset+.055,.025,.13);
+   if(i===Math.ceil(points/20)-1)fleck(2093,Math.max(onset+.105,end-.145),.025,.16);
   }
   return (t0-ac.currentTime)*1000;
  }catch(e){stopRatingTone();}
@@ -143,7 +153,7 @@ function showRating(){
  for(const k of ratingRows){$('dt-take-'+k+'-row').hidden=r[k]===null;$('dt-take-'+k).textContent=r[k]+'%';$('dt-take-'+k+'-bar').style.width=r[k]+'%';}
  translateRating();$('dt-take-title').focus({preventScroll:true});
  const duration=!r.score||matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.round(1740+7.6*r.score);
- const audioDelay=playRatingGlide(r.score,duration)||0;
+ const audioDelay=playRatingSparkles(r.score,duration)||0;
  const started=performance.now()+audioDelay;
  function render(now){const step=duration?unit((now-started)/duration):1, value=r.score*climbProgress(step);
  $('dt-take-number').textContent=Math.round(value);
