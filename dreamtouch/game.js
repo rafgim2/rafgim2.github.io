@@ -203,8 +203,11 @@ async function readBestRanks(excludeAlias=''){
  return [...best.values()].sort((a,b)=>b.score-a.score).slice(0,20);
 }
 async function loadProvisionalRanks(alias){
- // Read a snapshot of the real, distinct rivals; no network on touches.
- return (await readBestRanks(alias)).map(entry=>entry.score);
+ // Use the same board the player sees, including its existing sample scores.
+ const real=await readBestRanks();
+ const rows=mergeRanks(real,await starterScores());
+ const player=rankAliasKey(alias);
+ return rows.filter(entry=>rankAliasKey(entry.alias)!==player).map(entry=>entry.score);
 }
 async function storeRank(payload){
  const c=await sdk(),user=await account();
