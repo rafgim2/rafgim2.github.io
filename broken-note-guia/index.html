@@ -168,6 +168,7 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',(
 #dtFinalRanksStatus{color:#c0d0e7;font:13px system-ui;margin:8px 0}
 #dtFinalRanks{max-height:min(28dvh,230px);overflow:auto;touch-action:pan-y;margin:6px 0 0;overscroll-behavior:contain}
 #dtFinalRanks:empty,#dtFinalRanksStatus:empty{display:none}
+.dt-rank-reference{display:inline-block;margin-inline-start:6px;color:#c0d0e7;font:11px system-ui}
 #dtRankResult[hidden],#dtRankRetry[hidden]{display:none}
 #guideTargets{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 .guideTarget{position:absolute;box-sizing:border-box;border:2px solid #c5e8ff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 15px #93d8ff88,inset 0 0 13px #9ad4ff33;will-change:width,height,opacity}
@@ -258,17 +259,17 @@ function setMode(){
  hud.hidden=!enabled;layer.hidden=!enabled;fx.hidden=!enabled;if(!enabled)fx.replaceChildren();p.classList.toggle('guide-enabled',enabled);renderHud();
 }
 const rankCollection='dreamtouch_broken_note_game_v1';
- const rankDemo=new URLSearchParams(location.search).get('demo')==='ranking';
- const rankDemoRows=[
+ const referenceScores=[
   ['Pulso Lunar',38742],['Tecla Azul',35218],['Luna de Papel',32695],['Eco Nocturno',30106],['Nube de Cristal',27734],
   ['Siete Lunas',24981],['Piano Nómada',22657],['Nota Fantasma',20148],['Luz de Invierno',17893],['Gato al Compás',15402]
- ].map(([alias,score])=>({alias,score}));
- const rankDemoCopy={
-  es:{title:'Clasificación de ejemplo',label:'10 partidas simuladas. No se guardan en la clasificación real.',notSaved:'Partida de prueba: la puntuación no se guarda.'},
-  en:{title:'Sample leaderboard',label:'10 simulated games. These are not part of the live leaderboard.',notSaved:'Practice game: your score will not be saved.'},
-  zh:{title:'排行榜範例',label:'10 筆模擬成績，不會列入正式排行榜。',notSaved:'這是試玩，你的成績不會儲存。'}
- };
- const demoCopy=()=>rankDemoCopy[document.documentElement.lang.split('-')[0]]||rankDemoCopy.es;
+ ].map(([alias,score])=>({alias,score,reference:true}));
+ const referenceLabel={es:'Referencia',en:'Benchmark',zh:'參考成績'};
+ function mergeRanks(real){
+  const aliasKey=alias=>alias.normalize('NFKC').toLowerCase();
+  const used=new Set(real.map(d=>aliasKey(d.alias)));
+  const fill=referenceScores.filter(d=>!used.has(aliasKey(d.alias))).slice(0,Math.max(0,20-real.length));
+  return real.concat(fill).sort((a,b)=>b.score-a.score||Number(!!a.reference)-Number(!!b.reference)).slice(0,20);
+ }
 const rankConfig={apiKey:'AIzaSyD5EAMg-0p54f8bPq8SVdZ_ePg5Xso3cmg',authDomain:'arm1-acbba.firebaseapp.com',projectId:'arm1-acbba',appId:'1:408825932019:web:10f2079b590b4c9ca3af86'};
 const el=id=>document.getElementById(id);
 const gameButton=el('dtGame'),aliasDialog=el('dtAliasDialog'),ranksDialog=el('dtRanksDialog');
@@ -286,18 +287,16 @@ const fmt=n=>new Intl.NumberFormat(document.documentElement.lang||'es').format(n
 function translateRank(){
  const x=copy();
  gameButton.textContent=el('dtAliasHeading').textContent=x.game;
- const title=rankDemo?demoCopy().title:x.rank;
- for(const b of document.querySelectorAll('[data-dt-ranking]')) b.textContent=title;
- el('dtRanksHeading').textContent=el('dtFinalRanksHeading').textContent=title;
- if(rankDemo){ranksStatus.textContent=finalRanksStatus.textContent=demoCopy().label;}
+ for(const b of document.querySelectorAll('[data-dt-ranking]')) b.textContent=x.rank;
+ el('dtRanksHeading').textContent=el('dtFinalRanksHeading').textContent=x.rank;
   finalRanksRetry.textContent=x.retry;
  el('dtGameForm').querySelector('label').textContent=x.alias;
- el('dtAliasInfo').textContent=rankDemo?demoCopy().notSaved:x.info;
+ el('dtAliasInfo').textContent=x.info;
  el('dtGameGo').textContent=x.go;
  aliasDialog.querySelector('[data-dt-close]').textContent=x.cancel;
  ranksDialog.querySelector('[data-dt-close]').textContent=x.close;
  rankRetry.textContent=x.retry;
- if(rankState)rankStatus.textContent=rankState.key==='demo'?demoCopy().notSaved:rankState.key==='best'?x.best+' '+fmt(rankState.score)+'.':x[rankState.key];
+ if(rankState)rankStatus.textContent=rankState.key==='best'?x.best+' '+fmt(rankState.score)+'.':x[rankState.key];
 }
 function normalizeAlias(raw){
  const s=raw.normalize('NFKC').trim().replace(/\s+/gu,' ').replace(/([\p{L}])\1{2,}/giu,'$1');
@@ -339,7 +338,6 @@ async function storeRank(payload){
 async function saveRank(){
  const payload=pendingRank;
  if(!payload||payload.busy)return;
- if(rankDemo){rankState={key:'demo'};pendingRank=null;rankRetry.hidden=true;translateRank();return refreshFinalRanks();}
  payload.busy=true;rankRetry.hidden=true;rankState={key:'saving'};translateRank();
  try{
   const result=await storeRank(payload);
@@ -349,23 +347,28 @@ async function saveRank(){
  }finally{payload.busy=false;if(payload.run===run&&!rankResult.hidden)refreshFinalRanks();}
 }
 const rankRequests=new WeakMap();
- function addRankRow(list,d){
-  const row=document.createElement('li'),points=document.createElement('b');
-  row.textContent=d.alias;points.textContent=fmt(d.score);row.append(points);list.append(row);
- }
  async function readRanks(list,status,isVisible,retry){
   const request=(rankRequests.get(list)||0)+1;
   rankRequests.set(list,request);
   const current=()=>rankRequests.get(list)===request&&isVisible();
   list.replaceChildren();status.textContent=copy().loading;
   if(retry)retry.hidden=true;
-  if(rankDemo){status.textContent=demoCopy().label;rankDemoRows.forEach(d=>addRankRow(list,d));return;}
   try{
    const c=await sdk(),f=c.f;
    const results=await f.getDocsFromServer(f.query(f.collection(c.db,rankCollection),f.orderBy('score','desc'),f.limit(20)));
    if(!current())return;
-   status.textContent=results.empty?copy().empty:'';
-   for(const entry of results.docs)addRankRow(list,entry.data());
+   const entries=mergeRanks(results.docs.map(entry=>entry.data()));
+   status.textContent=entries.length?'':copy().empty;
+   for(const d of entries){
+    const row=document.createElement('li'),points=document.createElement('b');
+    row.textContent=d.alias;points.textContent=fmt(d.score);row.append(points);
+    if(d.reference){
+     const label=document.createElement('small');label.className='dt-rank-reference';
+     label.textContent=referenceLabel[document.documentElement.lang.split('-')[0]]||referenceLabel.es;
+     row.append(label);
+    }
+    list.append(row);
+   }
   }catch(err){if(current()){status.textContent=copy().loadError;if(retry)retry.hidden=false;}}
  }
  function openRanks(){
@@ -387,12 +390,11 @@ el('dtGameForm').addEventListener('submit',e=>{
  if(!alias){aliasError.textContent=copy().bad;aliasInput.focus();return;}
  aliasInput.value=alias;playerAlias=alias;enabled=true;aliasDialog.close();beginPerformance();
  // Authenticate in background without delaying the native audio gesture.
- if(!rankDemo)sdk().then(account).catch(()=>{});
+ sdk().then(account).catch(()=>{});
 });
 const choiceRow=el('start').closest('.dt-listen-choices');if(choiceRow)choiceRow.insertBefore(gameButton,el('start').nextSibling);
 new MutationObserver(translateRank).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 translateRank();
-if(rankDemo)openRanks();
 new MutationObserver(renderHud).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 guideGame={
  choosePlay(){enabled=false;playerAlias='';},
