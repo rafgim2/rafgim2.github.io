@@ -244,7 +244,7 @@ listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel
 html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#142744}
 #guideTargets .dt-cue-cloud{
  position:absolute;z-index:0;pointer-events:none;border-radius:50%;
- width:clamp(74px,20vw,108px);height:clamp(74px,20vw,108px);
+ width:clamp(88px,23vw,126px);height:clamp(88px,23vw,126px);
  transform-origin:center;
  background:radial-gradient(circle at center,#ffe7ae38 0%,#ffe8b66b 19%,#ffd980aa 35%,#ffcf766f 49%,#ffca602b 61%,transparent 71%);
 }
@@ -301,9 +301,9 @@ function cuePosition(i,w,h){
   layer.prepend(cloud);activeCloud=cloud;
   const drift=cloud.animate([
    {opacity:.94,transform:'translate(-50%,-50%) scale(.82)',filter:'blur(1px)'},
-   {opacity:.67,transform:'translate(-50%,-50%) scale(1.13)',filter:'blur(2px)',offset:.47},
+   {opacity:.76,transform:'translate(-50%,-50%) scale(1.13)',filter:'blur(2px)',offset:.54},
    {opacity:0,transform:'translate(-50%,-50%) scale(1.48)',filter:'blur(6px)'}
-  ],{duration:460,easing:'ease-out',fill:'forwards'});
+  ],{duration:620,easing:'ease-out',fill:'forwards'});
   drift.onfinish=()=>{cloud.remove();if(activeCloud===cloud)activeCloud=null;};
  }
  function leave(){enabled=false;cancelAnimationFrame(frame);frame=0;layer.hidden=true;clearCue();p.classList.remove('guide-enabled');}
