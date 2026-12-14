@@ -71,7 +71,12 @@ function buildLayout(phase){
  for(let i=0;i<groups.length;i++){
   const prev=list[i-1],gap=i?Math.max(0,times[i]-times[i-1]):1;
   const goalX=(phase+i*.3819660112501051)%1;
-  const goalY=range>0 ? 1-clamp01((velocities[i]-quietest)/range) : .5;
+  // Some supplied scores have a single velocity. Sweep the playable area in those
+  // pieces instead of stacking every target at the midpoint. This is a visual
+  // fallback only; the engine's velocities and notes are untouched.
+  const contourLength=Math.max(.001,times.at(-1)-times[0]);
+  const travel=contourLength>.001?(times[i]-times[0])/contourLength:i/Math.max(1,groups.length-1);
+  const goalY=range>0 ? 1-clamp01((velocities[i]-quietest)/range) : .5+.5*Math.cos(2*Math.PI*travel*Math.max(1,Math.min(5,Math.round(contourLength/26))));
   // Match the reach to the original interval, not to the extended scoring window.
   const blend=clamp01((gap-.18)/.14);
   const xStep=.063+(Math.min(.27,.12+gap*.21)-.063)*blend;
