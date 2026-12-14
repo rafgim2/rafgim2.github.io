@@ -227,12 +227,22 @@ const rankRequests=new WeakMap();
  document.querySelectorAll('[data-dt-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.querySelectorAll('[data-dt-ranking]').forEach(b=>b.onclick=openRanks);
 rankRetry.onclick=saveRank;
-gameButton.onclick=()=>{aliasError.textContent='';if(!aliasDialog.open)aliasDialog.showModal();aliasInput.focus();};
+const playerAliasKey='dreamtouch-player-alias';
+gameButton.onclick=()=>{
+ aliasError.textContent='';
+ aliasInput.value=playerAlias;
+ try{aliasInput.value=normalizeAlias(localStorage.getItem(playerAliasKey)||'')||'';}catch(e){}
+ if(!aliasDialog.open)aliasDialog.showModal();
+ if(aliasInput.value)el('dtGameForm').querySelector('[type="submit"]')?.focus();
+ else aliasInput.focus();
+};
 el('dtGameForm').addEventListener('submit',e=>{
  e.preventDefault();
  const alias=normalizeAlias(aliasInput.value);
  if(!alias){aliasError.textContent=copy().bad;aliasInput.focus();return;}
- aliasInput.value=alias;playerAlias=alias;enabled=true;aliasDialog.close();beginPerformance();
+ aliasInput.value=alias;playerAlias=alias;
+ try{localStorage.setItem(playerAliasKey,alias);}catch(e){}
+ enabled=true;aliasDialog.close();beginPerformance();
  // Authenticate in background without delaying the native audio gesture.
  sdk().then(account).catch(()=>{});
 });

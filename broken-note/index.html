@@ -131,7 +131,7 @@ en:{label:'Text language',edition:'DreamTouch · Musical edition',start:'Start',
 };
 function setLanguage(lang){if(!translations[lang])return;language=lang;document.documentElement.lang=lang;const d=translations[lang],u=uiLanguage[lang];$('langLabel').textContent=u.label;document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));intro.querySelector('.eyebrow').textContent=u.edition;intro.querySelector('.copy').textContent=d.copy;start.textContent=score.length?({es:'Tocar',en:'Play', 'zh-Hant':'彈奏'}[lang]||'Tocar'):u.preview;$('load').textContent=score.length?u.load:u.pending;$('hint').querySelector('strong').textContent=d.hint;$('hint').querySelector('strong').nextSibling.textContent=u.hint;finish.querySelector('.eyebrow').textContent=u.complete;finish.querySelector('.finishTitle').textContent=d.finish;finish.querySelector('.copy').textContent=d.ending;$('again').textContent=u.again;$('home').textContent=u.home;bands.forEach((b,j)=>b.querySelector('span').textContent=u.bands[j]);verseIndex=-2;update();try{localStorage.setItem('dreamtouch-language',lang)}catch(e){}}
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLanguage(b.dataset.lang)));let initialLanguage='es';try{initialLanguage=localStorage.getItem('dreamtouch-language')||'es'}catch(e){}setLanguage(translations[initialLanguage]?initialLanguage:'es');requestAnimationFrame(animate);
-</script><script src="../dreamtouch/listen.js?v=8"></script>
+</script><script src="../dreamtouch/listen.js?v=10"></script>
 <script>(()=>{const a=document.getElementById('dt-youtube'),start=document.getElementById('start');if(!a||!start)return;const translate=()=>{a.querySelector('span').textContent=({'es':'Ver en YouTube','en':'Watch on YouTube','zh-Hant':'在 YouTube 觀看'})[document.documentElement.lang]||'Ver en YouTube';const row=start.closest('.dt-listen-choices');if(row&&a.parentNode!==row)row.appendChild(a);};translate();new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});window.addEventListener('load',translate,{once:true});})();</script>
 <style>
 #intro{justify-content:safe center}
@@ -377,12 +377,22 @@ const rankRequests=new WeakMap();
  document.querySelectorAll('[data-dt-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.querySelectorAll('[data-dt-ranking]').forEach(b=>b.onclick=openRanks);
 rankRetry.onclick=saveRank;
-gameButton.onclick=()=>{aliasError.textContent='';if(!aliasDialog.open)aliasDialog.showModal();aliasInput.focus();};
+const playerAliasKey='dreamtouch-player-alias';
+gameButton.onclick=()=>{
+ aliasError.textContent='';
+ aliasInput.value=playerAlias;
+ try{aliasInput.value=normalizeAlias(localStorage.getItem(playerAliasKey)||'')||'';}catch(e){}
+ if(!aliasDialog.open)aliasDialog.showModal();
+ if(aliasInput.value)el('dtGameForm').querySelector('[type="submit"]')?.focus();
+ else aliasInput.focus();
+};
 el('dtGameForm').addEventListener('submit',e=>{
  e.preventDefault();
  const alias=normalizeAlias(aliasInput.value);
  if(!alias){aliasError.textContent=copy().bad;aliasInput.focus();return;}
- aliasInput.value=alias;playerAlias=alias;enabled=true;aliasDialog.close();beginPerformance();
+ aliasInput.value=alias;playerAlias=alias;
+ try{localStorage.setItem(playerAliasKey,alias);}catch(e){}
+ enabled=true;aliasDialog.close();beginPerformance();
  // Authenticate in background without delaying the native audio gesture.
  sdk().then(account).catch(()=>{});
 });

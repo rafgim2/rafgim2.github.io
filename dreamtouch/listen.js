@@ -60,7 +60,7 @@ async function begin(){if(preparing||running||starting)return;preparing=true;con
 listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel();goHome();});for(const id of ['reset','exit','home','again','start'])document.getElementById(id)?.addEventListener('click',()=>{if(running||preparing)cancel();},true);document.addEventListener('visibilitychange',()=>{if(document.hidden&&(running||preparing)){cancel();goHome();}});
 if(!document.getElementById('dtGame')){
  const extension=document.createElement('script');
- extension.src=new URL('game.js?v=5',document.currentScript.src).href;
+ extension.src=new URL('game.js?v=6',document.currentScript.src).href;
  document.head.append(extension);
 }
 })();
