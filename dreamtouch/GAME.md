@@ -28,3 +28,4 @@ Each song reads its own top 20 from Firebase ARM1. Audio, score and translations
 ### Chopsticks (14 December 2026)
 
 - Euphemia Allan, *The Celebrated Chop Waltz* (1877): [popular 16-bar theme, CC0 reference transcription](https://pianinoapp.com/en/blog/chopsticks-piano/), in C at 104 BPM, 3/4. Both pitches of each pair sound on one DreamTouch tap, with stronger first beats and explicit durations. No film audio or imagery.
+- Expanded to A–B–A (48 bars). B uses the contrasting first middle section from the [CC0 transcription of the 1877 solo](https://pianinoapp.com/en/blog/chopsticks-original/), played an octave lower to match the easy theme. A returns verbatim. Length-based leaderboard keys keep the 44-tap and 121-tap arrangements separate.

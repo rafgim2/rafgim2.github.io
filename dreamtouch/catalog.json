@@ -348,9 +348,9 @@
     "theme": "chopsticks",
     "date": "2026-12-14",
     "desc": {
-      "es": "El vals del piano gigante de Big: dos notas por toque, a un ritmo fácil.",
-      "en": "The giant-piano waltz from Big: two notes per tap at an easy tempo.",
-      "zh": "電影《飛越未來》的巨型鋼琴圓舞曲，輕鬆速度，每次點擊奏出兩個音。"
+      "es": "El vals del piano gigante de Big: tema, segunda frase y vuelta al comienzo.",
+      "en": "The giant-piano waltz from Big: opening theme, middle section and return.",
+      "zh": "電影《飛越未來》的巨型鋼琴圓舞曲：主題、中段，再回到主題。"
     },
     "image": "./chopsticks.svg"
   }
