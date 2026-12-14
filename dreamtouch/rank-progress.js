@@ -1,4 +1,10 @@
 const styles=`
+.dt-race-milestone{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:4px;box-sizing:border-box;padding:12px;pointer-events:none;user-select:none;opacity:0;text-align:center;color:#fff4d8;font-family:system-ui,sans-serif;line-height:1;text-shadow:0 2px 8px #11192f}
+.dt-race-milestone[data-show]{animation:dt-race-milestone 1.24s ease-out both}
+.dt-race-milestone small{font-size:clamp(11px,3.8vmin,26px);font-weight:750;letter-spacing:.11em;text-transform:uppercase}
+.dt-race-milestone strong{font-size:clamp(30px,min(11vw,13vh),104px);font-weight:850;letter-spacing:-.04em}
+@keyframes dt-race-milestone{0%{opacity:0;transform:scale(.97)}18%,48%{opacity:.30;transform:scale(1)}100%{opacity:0;transform:scale(1.025)}}
+@media(prefers-reduced-motion:reduce){.dt-race-milestone[data-show]{animation:dt-race-milestone-fade .95s linear both}@keyframes dt-race-milestone-fade{0%,100%{opacity:0}20%,62%{opacity:.30}}}
 #guideStatus.dt-race{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;box-sizing:border-box;width:100%;margin:4px auto 0;padding:5px 9px;border:1px solid #6f9ac05c;border-radius:9px;background:#0d1832;color:#edf6ff;text-align:left;font:600 11px/1.2 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 #guideStatus.dt-race[hidden],#performance.dt-race-active footer>.progress{display:none}
 .dt-race-score{font-size:13px;font-weight:800;white-space:nowrap}
@@ -15,15 +21,16 @@ const styles=`
 @media(prefers-reduced-motion:reduce){.dt-race-fill{transition:none}.dt-race-place.dt-race-pass{animation:none}}
 `;
 const copy={
- es:{points:'Puntos', loading:'Cargando clasificación…',offline:'Clasificación no disponible',empty:'¡Estrena la clasificación!',first:'¡Vas en cabeza! Sigue sumando.',keep:'Sigue sumando. Cada toque cuenta.',go:'Clava el centro cuando se encoja la diana.',outside:'Fuera del top 20',place:n=>'Puesto '+n+' provisional',goal:(n,p)=>'A '+n+' pts del puesto '+p},
- en:{points:'Points', loading:'Loading leaderboard…',offline:'Leaderboard unavailable',empty:'Set the first score!',first:'You’re in the lead! Keep going.',keep:'Keep scoring. Every tap counts.',go:'Tap the center as the target shrinks.',outside:'Outside the top 20',place:n=>'Provisional place '+n,goal:(n,p)=>n+' pts to reach place '+p},
- zh:{points:'分數',loading:'正在載入排行榜…',offline:'排行榜暫時無法使用',empty:'創下第一個成績吧！',first:'目前領先！繼續加油。',keep:'繼續加分，每一下都算數。',go:'圓圈縮小時點擊中心。',outside:'未進前 20 名',place:n=>'暫列第 '+n+' 名',goal:(n,p)=>'距離第 '+p+' 名還差 '+n+' 分'}
+ es:{points:'Puntos', loading:'Cargando clasificación…',offline:'Clasificación no disponible',empty:'¡Estrena la clasificación!',first:'¡Vas en cabeza! Sigue sumando.',keep:'Sigue sumando. Cada toque cuenta.',go:'Clava el centro cuando se encoja la diana.',outside:'Objetivo: top 10', top:n=>'A '+n+' pts del top 10', heads:'Vas en el', big:n=>n+'.º puesto',place:n=>'Puesto '+n+' provisional',goal:(n,p)=>'A '+n+' pts del puesto '+p},
+ en:{points:'Points', loading:'Loading leaderboard…',offline:'Leaderboard unavailable',empty:'Set the first score!',first:'You’re in the lead! Keep going.',keep:'Keep scoring. Every tap counts.',go:'Tap the center as the target shrinks.',outside:'Goal: top 10', top:n=>n+' pts to the top 10',heads:'You’re in',big:n=>n+(['st','nd','rd'][n-1]||'th')+' place',place:n=>'Provisional place '+n,goal:(n,p)=>n+' pts to reach place '+p},
+ zh:{points:'分數',loading:'正在載入排行榜…',offline:'排行榜暫時無法使用',empty:'創下第一個成績吧！',first:'目前領先！繼續加油。',keep:'繼續加分，每一下都算數。',go:'圓圈縮小時點擊中心。',outside:'目標：前 10 名',top:n=>'距離前 10 名還差 '+n+' 分',heads:'你暫時來到',big:n=>'第 '+n+' 名',place:n=>'暫列第 '+n+' 名',goal:(n,p)=>'距離第 '+p+' 名還差 '+n+' 分'}
 };
 export function getStanding(scores,total){
  const ahead=scores.filter(s=>s>=total);
  if(!ahead.length)return {rank:1,target:null,next:0};
- const target=ahead.at(-1)+1;
- return {rank:ahead.length+1,target,next:ahead.filter(s=>s>=target).length+1};
+ const rank=ahead.length+1;
+ const target=(rank>10?ahead[9]:ahead.at(-1))+1;
+ return {rank,target,next:ahead.filter(s=>s>=target).length+1};
 }
 export function attachRankProgress(hud,max,loadScores){
  if(!document.getElementById('dt-race-style')){
@@ -33,10 +40,20 @@ export function attachRankProgress(hud,max,loadScores){
  hud.innerHTML='<strong class="dt-race-score"></strong><span class="dt-race-place" aria-live="polite"></span><div class="dt-race-track" role="progressbar" aria-valuemin="0"><i class="dt-race-fill" aria-hidden="true"></i><i class="dt-race-target" aria-hidden="true" hidden></i></div><div class="dt-race-goal"></div>';
  const [value,place,track,goal]=hud.children,[fill,marker]=track.children;
  track.setAttribute('aria-valuemax',String(max));
+ const pad=hud.closest('#performance')?.querySelector('#pad'),milestone=document.createElement('div');
+ milestone.className='dt-race-milestone';milestone.setAttribute('aria-hidden','true');
+ const milestoneLead=document.createElement('small'),milestonePlace=document.createElement('strong');
+ milestone.append(milestoneLead,milestonePlace);pad?.append(milestone);
+ const clearMilestone=()=>milestone.removeAttribute('data-show');
+ milestone.addEventListener('animationend',clearMilestone);
+ function flashPlace(t,rank){
+  clearMilestone();milestoneLead.textContent=t.heads;milestonePlace.textContent=t.big(rank);
+  void milestone.offsetWidth;milestone.setAttribute('data-show','');
+ }
  place.addEventListener('animationend',()=>place.classList.remove('dt-race-pass'));
  let state='idle',scores=[],current=0,hits=0,generation=0,lastRank=null;
  function paint(total=current,played=hits){
-  if(played<hits){lastRank=null;place.classList.remove('dt-race-pass');}
+  if(played<hits||hud.hidden){lastRank=null;place.classList.remove('dt-race-pass');clearMilestone();}
   current=total;hits=played;
   const lang=document.documentElement.lang||'es',t=copy[lang.split('-')[0]]||copy.es;
   const fmt=new Intl.NumberFormat(lang);
@@ -50,9 +67,9 @@ export function attachRankProgress(hud,max,loadScores){
    if(!scores.length)detail=t.empty;
    else{
     const s=getStanding(scores,total);rank=s.rank;
-    label=rank>20?t.outside:t.place(rank);
+    label=rank>10?t.outside:t.place(rank);
     if(rank===1)detail=t.first;
-    else if(s.target<=total+Math.max(0,max-played*100)){target=s.target;detail=t.goal(fmt.format(s.target-total),s.next);}
+    else if(s.target<=total+Math.max(0,max-played*100)){target=s.target;const remaining=fmt.format(s.target-total);detail=rank>10?t.top(remaining):t.goal(remaining,s.next);}
     else detail=t.keep;
    }
   }
@@ -60,14 +77,14 @@ export function attachRankProgress(hud,max,loadScores){
   if(target!==null)marker.style.left=Math.min(100,target*100/max)+'%';
   if(place.textContent!==label)place.textContent=label;
   place.dataset.leading=String(rank===1);
-  if(lastRank!==null&&rank!==null&&rank<lastRank){
-   place.classList.remove('dt-race-pass');void place.offsetWidth;place.classList.add('dt-race-pass');
+  if(!hud.hidden&&lastRank!==null&&rank!==null&&rank<=10&&rank<lastRank){
+   place.classList.remove('dt-race-pass');void place.offsetWidth;place.classList.add('dt-race-pass');flashPlace(t,rank);
   }
   lastRank=rank;
   if(goal.textContent!==detail)goal.textContent=detail;
  }
  async function refresh(alias){
-  const token=++generation;state='loading';lastRank=null;place.classList.remove('dt-race-pass');paint();
+  const token=++generation;state='loading';lastRank=null;place.classList.remove('dt-race-pass');clearMilestone();paint();
   try{
    const next=await loadScores(alias);
    if(token!==generation)return;

@@ -54,7 +54,7 @@ const hud=document.createElement('div');hud.id='guideStatus';
 const scoreLabel=document.createElement('span'),lastLabel=document.createElement('span');lastLabel.id='guideLast';hud.append(scoreLabel,lastLabel);
 panel.querySelector('footer').append(hud);
 let rankProgress=null;
-import('./rank-progress.js?v=1').then(({attachRankProgress})=>{
+import('./rank-progress.js?v=2').then(({attachRankProgress})=>{
  rankProgress=attachRankProgress(hud,groups.length*100,loadProvisionalRanks);
  if(enabled)rankProgress.refresh(playerAlias);
  renderHud();

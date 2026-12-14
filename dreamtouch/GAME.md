@@ -37,3 +37,7 @@ Each song reads its own top 20 from Firebase ARM1. Audio, score and translations
 ### Duplicate aliases
 
 - A song displays one personal best per nickname (NFKC, case- and whitespace-insensitive). Public and provisional rankings deduplicate older rows across browsers; a new game cannot replace a higher score. Each underlying submission remains attached to its own account for authorization. Queries page past duplicates without changing other apps or collections.
+
+### Top 10 milestones
+
+- Outside the top 10, the single gold target is the tenth real, distinct score plus one. Once inside, it targets the next higher place. With fewer than ten rivals, the next existing position is the goal. The pad briefly shows only the best newly reached place, behind the active target; the persistent footer and final board remain available.
