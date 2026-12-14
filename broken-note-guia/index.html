@@ -80,7 +80,7 @@ function makeVoice(n,vel,held,handGain=1){const data=samples.get(n);if(!data)ret
 function stopAll(){for(const v of voices)v.stop(.1);voices.clear();active.clear();}
 const scoreTimes=JSON.parse($('score-times').textContent),verses=JSON.parse($('verses').textContent);let verseIndex=-2;let language='es';const translations=JSON.parse($('translations').textContent);
 function update(){ $('count').textContent=idx+' / '+score.length;$('bar').style.width=(idx/score.length*100)+'%';const t=idx?scoreTimes[idx-1]:-1;let i=-1;for(let j=0;j<verses.length;j++){if(t>=verses[j][0])i=j;}const visible=i>=0&&(i===verses.length-1||t<verses[i+1][0]-2);const target=visible?i:-1;if(target!==verseIndex){verseIndex=target;const el=$('verse');if(target>=0){el.textContent=translations[language].verses[target].join('\n');el.classList.add('show');}else{el.classList.remove('show');}}}
-function reset(){pendingVisual=null;clearTimeout(endTimer);stopAll();idx=0;update();$('dynamic').textContent='—';$('hint').classList.remove('gone');bands.forEach(b=>b.classList.remove('active'));finish.hidden=true;perf.hidden=false;padRect=pad.getBoundingClientRect();playing=true;}
+function reset(){pendingVisual=null;clearTimeout(endTimer);stopAll();idx=0;update();$('dynamic').textContent='—';$('hint').classList.remove('gone');bands.forEach(b=>b.classList.remove('active'));finish.hidden=true;perf.hidden=false;padRect=pad.getBoundingClientRect();playing=true;guideGame?.reset();}
 function requestFull(){if(appleTouch)return;try{const fn=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;if(fn)Promise.resolve(fn.call(document.documentElement)).catch(()=>{});}catch(e){}}
 function goHome(){clearTimeout(endTimer);playing=false;stopAll();perf.hidden=true;finish.hidden=true;intro.hidden=false;try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}}
 let starting=false,needsUnlock=false;
@@ -102,8 +102,8 @@ start.addEventListener('click',beginPerformance);
 if(appleTouch)start.addEventListener('touchend',()=>{if(ac&&ac.state!=='running')ensureAudio().catch(()=>{});},{passive:true});
 $('pedal').onclick=()=>{pedal=!pedal;$('pedal').textContent='Pedal '+(pedal?'ON':'OFF');$('pedal').setAttribute('aria-pressed',String(pedal));if(!pedal)stopAll();};
 $('reset').onclick=reset;$('exit').onclick=goHome;$('home').onclick=goHome;$('again').onclick=()=>{requestFull();reset();};
-let pendingVisual=null,visualQueued=false;
-function hit(x,y,id){if(!playing||idx>=score.length||!ac||!ready)return;if(ac.state!=='running'){ensureAudio().catch(()=>{});if(ac.state!=='running'){if($('sound'))$('sound').textContent=startupMessage('unlock');return;}}if($('sound').textContent!==mode)$('sound').textContent=mode;const r=padRect||pad.getBoundingClientRect(),rel=clamp((y-r.top)/Math.max(1,r.height),0,.9999),intensity=1-rel,vel=.12+.88*intensity,band=Math.floor(rel*6),chord=score[idx++],held=!pedal;
+let pendingVisual=null,visualQueued=false,guideGame=null;
+function hit(x,y,id){if(!playing||idx>=score.length||!ac||!ready)return;if(ac.state!=='running'){ensureAudio().catch(()=>{});if(ac.state!=='running'){if($('sound'))$('sound').textContent=startupMessage('unlock');return;}}if($('sound').textContent!==mode)$('sound').textContent=mode;guideGame?.hit(idx,x,y);const r=padRect||pad.getBoundingClientRect(),rel=clamp((y-r.top)/Math.max(1,r.height),0,.9999),intensity=1-rel,vel=.12+.88*intensity,band=Math.floor(rel*6),chord=score[idx++],held=!pedal;
 const arr=chord.map(([n,v,track])=>makeVoice(n,clamp(vel*(.76+.24*v/127)/Math.sqrt(Math.max(1,chord.length/2)),.04,1),held,track===1?.5:1)).filter(Boolean);if(held)active.set(id,arr);
 pendingVisual={x,y,intensity,band,n:chord[0][0]};if(!visualQueued){visualQueued=true;requestAnimationFrame(()=>{visualQueued=false;const v=pendingVisual;pendingVisual=null;if(!v||perf.hidden)return;bands.forEach((b,i)=>b.classList.toggle('active',i===v.band));$('dynamic').textContent=labels[v.band];$('hint').classList.add('gone');burst(v.x,v.y,v.intensity,v.n);update();});}if(idx===score.length){playing=false;endTimer=setTimeout(()=>{perf.hidden=true;finish.hidden=false;},1000);}}
 function release(e){const a=active.get(e.pointerId);if(a){a.forEach(v=>v.stop());active.delete(e.pointerId);}}
@@ -139,60 +139,94 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',(
 #guideTargets{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 .guideTarget{position:absolute;box-sizing:border-box;border:2px solid #c5e8ff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 15px #93d8ff88,inset 0 0 13px #9ad4ff33;will-change:width,height,opacity}
 .guideTarget:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:#eafaff;transform:translate(-50%,-50%);box-shadow:0 0 9px #fff}
-#guideStatus{position:absolute;top:12px;left:0;right:0;z-index:3;text-align:center;pointer-events:none;color:#d4e8ff;font:11px system-ui;letter-spacing:.06em;text-shadow:0 1px 5px #000}
+#guideStatus{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:20px;margin-top:3px;color:#d4e8ff;font:600 11px system-ui;font-variant-numeric:tabular-nums}
+#guideStatus[hidden],#guideResult[hidden]{display:none}
+#guideLast[data-perfect="true"]{color:#a1ffdb}
+#guideResult{color:#d4e8ff;font:600 16px system-ui;margin:0 0 12px}
+#pad.guide-enabled .hint{visibility:hidden}
 </style>
 <script>
-/* Modo guía añadido sin modificar el motor de Broken Note. Los tiempos son los
-   score-times originales, y la altura proviene de las velocidades MIDI del score. */
+/* La guía puntúa cada pulsación aceptada por el motor original. El MIDI no cambia. */
 (function(){
 'use strict';
-const p=document.getElementById('pad'),controls=document.querySelector('#performance .controls');
-const btn=document.createElement('button');btn.id='guideModeBtn';btn.className='chip';btn.textContent='Guía ON';btn.setAttribute('aria-pressed','true');controls.prepend(btn);
+const p=document.getElementById('pad'),panel=document.getElementById('performance'),controls=panel.querySelector('.controls');
+const btn=document.createElement('button');btn.id='guideModeBtn';btn.className='chip';controls.prepend(btn);
 const layer=document.createElement('div');layer.id='guideTargets';p.append(layer);
-const status=document.createElement('div');status.id='guideStatus';status.textContent='Sigue la diana: arriba fuerte · abajo suave';p.append(status);
+const hud=document.createElement('div');hud.id='guideStatus';
+const scoreLabel=document.createElement('span'),lastLabel=document.createElement('span');lastLabel.id='guideLast';hud.append(scoreLabel,lastLabel);
+panel.querySelector('footer').append(hud);
+const finish=document.getElementById('finish'),result=document.createElement('p');result.id='guideResult';result.hidden=true;finish.insertBefore(result,document.getElementById('again'));
 const times=JSON.parse(document.getElementById('score-times').textContent);
 const groups=JSON.parse(document.getElementById('score').textContent);
 const velocities=groups.map(g=>g.reduce((sum,n)=>sum+n[1],0)/Math.max(1,g.length));
-const orderedVelocities=velocities.slice().sort((a,b)=>a-b);
-const velocityAt=q=>orderedVelocities[Math.floor(q*(orderedVelocities.length-1))];
-const low=velocityAt(.1),high=velocityAt(.9),quietest=velocityAt(0),loudest=velocityAt(1);
-let enabled=true,previous=-1,anchor=0,lead=2.2,shownIndex=-1,initialRemaining=0;
-btn.addEventListener('click',()=>{enabled=!enabled;btn.textContent=enabled?'Guía ON':'Guía OFF';btn.setAttribute('aria-pressed',String(enabled));layer.style.display=enabled?'':'none';status.style.display=enabled?'':'none';});
-function noteY(i,h,margin){
- const v=velocities[i]??64;
- const strength=loudest===quietest ? .5 : v<low ? .08*(v-quietest)/Math.max(1,low-quietest) : v>high ? .92+.08*(v-high)/Math.max(1,loudest-high) : .08+.84*(v-low)/Math.max(1,high-low);
- return margin+(h-2*margin)*(1-strength);
+const quietest=Math.min(...velocities),loudest=Math.max(...velocities),range=loudest-quietest;
+const lead=2.2,clamp01=v=>Math.max(0,Math.min(1,v));
+let enabled=true,anchor=0,phase=0,total=0,last=null,played=0,shownIndex=-1,initialRemaining=0;
+const words={es:['Guía','Puntos','Toca el centro al encogerse','¡Exacto!','Puntuación final'],en:['Guide','Points','Tap the center as it shrinks','Perfect!','Final score'],zh:['引導','分數','圓圈縮小時點擊中心','完美！','最終分數']};
+function labels(){return words[document.documentElement.lang.split('-')[0]]||words.es;}
+function renderHud(){
+ const [name,points,hint,perfect,final]=labels();
+ btn.textContent=name+(enabled?' ON':' OFF');btn.setAttribute('aria-pressed',String(enabled));
+ scoreLabel.textContent=points+': '+total;
+ lastLabel.textContent=last===null?hint:last===100?'+100 · '+perfect:'+'+last;
+ lastLabel.dataset.perfect=String(last===100);
+ result.hidden=played===0;result.textContent=final+': '+total+' / '+(played*100);
 }
-function resetClock(i){shownIndex=-1;anchor=performance.now()/1000+1.7-(times[i]??times[0]);}
+function cuePosition(i,w,h){
+ // Golden-ratio spacing cycles across the width without adjacent targets stacking.
+ const horizontal=(phase+i*.3819660112501051)%1;
+ const strength=range>0 ? clamp01((velocities[i]-quietest)/range) : .5;
+ const edgeX=Math.min(23,w*.085),edgeY=Math.min(19,h*.065);
+ return {x:edgeX+(w-2*edgeX)*horizontal,y:edgeY+(h-2*edgeY)*(1-strength)};
+}
+function resetClock(i){shownIndex=-1;anchor=performance.now()/1000+1.7-(times[i]??times[0]??0);}
+function precisionScore(error,distance,w,h){
+ const centerSlack=Math.max(9,Math.min(w,h)*.022);
+ const missDistance=Math.max(42,Math.min(w,h)*.19);
+ const timeAccuracy=clamp01(1-Math.max(0,error-.035)/.24);
+ const placeAccuracy=clamp01(1-Math.max(0,distance-centerSlack)/(missDistance-centerSlack));
+ return Math.round(100*timeAccuracy*placeAccuracy);
+}
+function setMode(){
+ hud.hidden=!enabled;layer.hidden=!enabled;p.classList.toggle('guide-enabled',enabled);renderHud();
+}
+btn.addEventListener('click',()=>{enabled=!enabled;layer.replaceChildren();if(enabled)resetClock(idx);setMode();});
+new MutationObserver(renderHud).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+guideGame={
+ reset(){phase=Math.random();total=0;last=null;played=0;layer.replaceChildren();resetClock(0);setMode();},
+ hit(i,x,y){
+  if(!enabled)return;
+  const now=performance.now()/1000;
+  let points=0;
+  if(shownIndex===i && Number.isFinite(times[i])){
+   const rect=p.getBoundingClientRect(),pos=cuePosition(i,p.clientWidth,p.clientHeight);
+   const distance=Math.hypot(x-rect.left-p.clientLeft-pos.x,y-rect.top-p.clientTop-pos.y);
+   points=precisionScore(Math.abs(now-anchor-times[i]),distance,p.clientWidth,p.clientHeight);
+  }
+  total+=points;last=points;played++;renderHud();
+  // Resynchronise to the accepted press while retaining the next interval in the MIDI.
+  anchor=now-(times[i]??0);shownIndex=-1;layer.replaceChildren();
+ }
+};
+setMode();
 function step(){
- // Use the original app's visible performance panel as the source of truth.
- const visible=!document.getElementById('performance').hidden;
- const current=typeof idx==='number'?idx:0;
- if(!visible||!enabled){layer.replaceChildren();previous=visible?current:-1;requestAnimationFrame(step);return;}
- if(previous<0||current<previous){resetClock(current);status.textContent='Toca cuando la diana llegue al punto central';}
- else if(current>previous){const old=Math.max(0,current-1);const now=performance.now()/1000;
-   // Follow the player's pace after each successful touch; preserve MIDI intervals.
-   anchor=now-times[old];
-   status.textContent='Siguiente frase · sigue los matices del MIDI';
- }
- previous=current;
- const now=performance.now()/1000;const until=Math.min(groups.length,current+1);const frag=document.createDocumentFragment();
- const w=p.clientWidth,h=p.clientHeight;
- for(let j=current;j<until;j++){
-  const remaining=times[j]-(now-anchor);if(remaining>lead)continue;
-  if(shownIndex!==j){shownIndex=j;initialRemaining=Math.max(0.001,remaining);}
-  const maxRadius=Math.min(96,w*.24,h*.18);
-  const minRadius=Math.min(8,maxRadius);
-  const margin=maxRadius+Math.min(8,h*.025);
-  const progress=Math.min(1,Math.max(0,remaining/initialRemaining));
-  const radius=minRadius+(maxRadius-minRadius)*progress;
-  const d=document.createElement('div');d.className='guideTarget';
-  d.style.left=(w*.53)+'px';d.style.top=noteY(j,h,margin)+'px';d.style.width=(radius*2)+'px';d.style.height=(radius*2)+'px';
-  d.style.opacity='1';d.style.borderWidth='3px';d.style.boxShadow='0 0 22px #c9edff,inset 0 0 15px #b7e5ff55';
-  if(remaining<-.25&&j===current){d.style.borderColor='#ffd1ad';d.style.opacity='.8';}
-  frag.append(d);
- }
- layer.replaceChildren(frag);requestAnimationFrame(step);
+ if(!panel.hidden&&enabled&&idx<groups.length&&Number.isFinite(times[idx])){
+  const remaining=times[idx]-(performance.now()/1000-anchor);
+  if(remaining<=lead){
+   const w=p.clientWidth,h=p.clientHeight,pos=cuePosition(idx,w,h);
+   const maxRadius=Math.min(96,w*.24,h*.18),minRadius=Math.min(8,maxRadius);
+   let d=layer.firstElementChild;
+   if(shownIndex!==idx||!d){
+    shownIndex=idx;initialRemaining=Math.max(.001,remaining);
+    d=document.createElement('div');d.className='guideTarget';layer.replaceChildren(d);
+   }
+   const radius=minRadius+(maxRadius-minRadius)*clamp01(remaining/initialRemaining);
+   d.style.left=pos.x+'px';d.style.top=pos.y+'px';d.style.width=d.style.height=(radius*2)+'px';
+   d.style.borderColor=remaining<-.25?'#ffd1ad':'';
+   d.style.opacity=remaining<-.25?'.8':'1';
+  }
+ }else if(layer.firstElementChild){layer.replaceChildren();shownIndex=-1;}
+ requestAnimationFrame(step);
 }
 requestAnimationFrame(step);
 })();
