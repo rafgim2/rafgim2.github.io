@@ -150,6 +150,36 @@
     }
   },
   {
+    "id": "cumpleanos-feliz",
+    "title": "Cumpleaños feliz",
+    "titleEn": "Happy Birthday to You",
+    "titleZh": "生日快樂",
+    "composer": "Mildred J. Hill",
+    "category": "simple",
+    "theme": "birthday-candle",
+    "desc": {
+      "es": "Una canción para celebrar, con un pulso de vals.",
+      "en": "A birthday tune with a gentle waltz pulse.",
+      "zh": "帶著圓舞曲節拍的生日歌。"
+    },
+    "image": "./cumpleanos-feliz.svg"
+  },
+  {
+    "id": "noche-de-paz",
+    "title": "Noche de paz",
+    "titleEn": "Silent Night",
+    "titleZh": "平安夜",
+    "composer": "Franz Xaver Gruber",
+    "category": "simple",
+    "theme": "winter-lantern",
+    "desc": {
+      "es": "Una melodía tranquila que se mece en dos pulsos.",
+      "en": "A quiet melody that rocks gently in two.",
+      "zh": "隨著兩個大拍輕輕搖曳的旋律。"
+    },
+    "image": "./noche-de-paz.svg"
+  },
+  {
     "id": "passacaglia",
     "title": "Passacaglia",
     "titleEn": "Passacaglia",
