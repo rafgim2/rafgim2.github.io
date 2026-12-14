@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-dt-palette="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#070a18"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex"><title>La cucaracha · Prueba de diana con halo</title>
+<html lang="es" data-dt-palette="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#070a18"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex"><title>La cucaracha · Pulsa en verde</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#070a18;color:#eaf0ff;font-family:system-ui,-apple-system,sans-serif;user-select:none}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:2px solid #e8c68b;outline-offset:4px} [hidden]{display:none!important}
 #app{position:fixed;inset:0;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#192e50 0,#0e1329 38%,#060814 82%)}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -247,11 +247,14 @@ html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#1427
  border-color:#ffe284;
  box-shadow:0 0 0 2px #122039,inset 0 0 0 1px #122039,0 0 0 4px #ffc96e55,0 0 13px 4px #ffc45eb8,0 0 27px 8px #ffae492e;
 }
+#guideTargets .guideTarget[data-near=true]:not([data-ready=true]){border-color:#fff1b8}
 #guideTargets .guideTarget[data-ready=true]{
- border-color:#fff1b8;
- box-shadow:0 0 0 2px #122039,inset 0 0 0 1px #122039,0 0 0 5px #ffe2a184,0 0 14px 6px #ffd17ad6,0 0 29px 9px #ffaf4055;
+ border-color:#78ffb5;
+ background:#a1ffdb30;
+ box-shadow:0 0 0 2px #122039,inset 0 0 0 1px #122039,0 0 0 4px #78ffb583,0 0 15px 6px #52f69bd6,0 0 28px 8px #46e78e54;
+ transition:none;
 }
-#guideTargets .guideTarget[data-ready=true]::after{background:#fff4cd}
+#guideTargets .guideTarget[data-ready=true]::after{background:#d9ffe9}
 @media(min-width:300px) and (prefers-reduced-motion:no-preference){
  #guideTargets .guideTarget{transition:box-shadow 95ms ease-out,border-color 95ms ease-out}
 }`;
@@ -264,9 +267,9 @@ html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#1427
  startEl.after(button);(startEl.closest('.dt-listen-choices')||button).after(description);
  const layer=document.createElement('div');layer.id='guideTargets';layer.hidden=true;layer.setAttribute('aria-hidden','true');p.append(layer);
  const translations={
-  es:['Probar diana con halo','La diana se mueve como antes. El halo se enciende más cuando toca pulsar. Prueba sin puntos ni clasificación.'],
-  en:['Try the glowing target','The target moves as before. Its glow brightens when it’s time to tap. Demo without scores or rankings.'],
-  zh:['試玩光暈圓圈','圓圈會移動，光暈變亮時就輕觸。此試玩不計分，也沒有排行榜。']
+  es:['Probar: pulsa en verde','La diana se encoge en dorado y se pone verde cuando toca pulsar. Si llegas tarde, sigue verde y te espera.'],
+  en:['Try: tap on green','The gold target shrinks and turns green when it’s time to tap. If you’re late, it stays green and waits.'],
+  zh:['試玩：變綠時輕觸','金色圓圈縮小，變成綠色時就輕觸。慢一點也沒關係，它會維持綠色等你。']
  };
  function translate(){const [label,copy]=translations[document.documentElement.lang.split('-')[0]]||translations.es;
   button.textContent=label;description.textContent=copy;
@@ -313,12 +316,15 @@ function cuePosition(i,w,h){
    const radius=minRadius+(maxRadius-minRadius)*clamp01(remaining/initialRemaining);
    target.style.left=pos.x+'px';target.style.top=pos.y+'px';
    target.style.width=target.style.height=(radius*2)+'px';
+   target.dataset.near=String(remaining<=.14);
    target.dataset.ready=String(remaining<=0);
   }
   frame=requestAnimationFrame(step);
  }
  const originalHit=hit,originalReset=reset,originalHome=goHome;
  hit=function(){
+  // In this isolated demo the visible green cue opens the tap window.
+  if(enabled&&layer.firstElementChild?.dataset.ready!=='true')return;
   const before=idx;
   const outcome=originalHit.apply(this,arguments);
   if(enabled&&idx===before+1){
