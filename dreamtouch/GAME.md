@@ -46,3 +46,7 @@ Each song reads its own top 20 from Firebase ARM1. Audio, score and translations
 ### Target visibility
 
 - Both engines use a gold ring and center point with a dark outline so the target remains legible over light backgrounds (including Little Bee) and dark backgrounds. The outline stays fully visible even after the ideal hit time. Target size, motion and scoring are unchanged.
+
+### Readable text
+
+- Track pages load the shared `readable.css` and declare a `data-dt-palette` of `light` or `dark`. Use the palette for result notices, instructions and lyrics. Small labels over artwork use their own contrast surface. Ranking milestone overlays stay translucent, with a palette-specific outline and the solid rank still shown in the footer.
