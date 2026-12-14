@@ -136,9 +136,9 @@ const ranks=el('dtRanks'),ranksStatus=el('dtRanksStatus');
  const finalRanks=el('dtFinalRanks'),finalRanksStatus=el('dtFinalRanksStatus'),finalRanksRetry=el('dtFinalRanksRetry');
 let playerAlias='',run=0,pendingRank=null,rankState=null,sdkPromise=null,authPromise=null;
 const ui={
- es:{game:'Competir',guided:'Tocar con guía',example:'Ejemplo',rank:'Clasificación',alias:'Nombre o alias',info:'Usa un apodo. Tu resultado será público.',go:'Empezar partida',cancel:'Cancelar',close:'Cerrar',retry:'Reintentar',bad:'Elige un apodo de 2 a 20 caracteres, sin insultos ni símbolos raros.',saving:'Guardando puntuación…',saved:'Puntuación guardada.',best:'Tu mejor marca sigue siendo',saveError:'No se pudo guardar la puntuación.',loading:'Cargando clasificación…',empty:'Todavía no hay puntuaciones.',loadError:'No se pudo cargar la clasificación.'},
- en:{game:'Compete',guided:'Guided play',example:'Example',rank:'Leaderboard',alias:'Name or nickname',info:'Use a nickname. Your result will be public.',go:'Start game',cancel:'Cancel',close:'Close',retry:'Retry',bad:'Choose a nickname with 2 to 20 characters, without offensive words or unusual symbols.',saving:'Saving score…',saved:'Score saved.',best:'Your best score is still',saveError:'Could not save your score.',loading:'Loading leaderboard…',empty:'No scores yet.',loadError:'Could not load the leaderboard.'},
- zh:{game:'競賽',guided:'引導演奏',example:'範例',rank:'排行榜',alias:'名字或暱稱',info:'請使用暱稱。你的成績將公開。',go:'開始遊戲',cancel:'取消',close:'關閉',retry:'重試',bad:'請使用 2 至 20 個字元，不要使用冒犯性詞語或特殊符號。',saving:'正在儲存分數…',saved:'分數已儲存。',best:'你的最佳成績仍是',saveError:'無法儲存分數。',loading:'正在載入排行榜…',empty:'目前還沒有成績。',loadError:'無法載入排行榜。'}
+ es:{game:'Competir',guided:'Tocar con guía',practiceNote:'Algunas marcas son de práctica y no corresponden a partidas reales.',rank:'Clasificación',alias:'Nombre o alias',info:'Usa un apodo. Tu resultado será público.',go:'Empezar partida',cancel:'Cancelar',close:'Cerrar',retry:'Reintentar',bad:'Elige un apodo de 2 a 20 caracteres, sin insultos ni símbolos raros.',saving:'Guardando puntuación…',saved:'Puntuación guardada.',best:'Tu mejor marca sigue siendo',saveError:'No se pudo guardar la puntuación.',loading:'Cargando clasificación…',empty:'Todavía no hay puntuaciones.',loadError:'No se pudo cargar la clasificación.'},
+ en:{game:'Compete',guided:'Guided play',practiceNote:'Some scores are practice benchmarks, not results from real players.',rank:'Leaderboard',alias:'Name or nickname',info:'Use a nickname. Your result will be public.',go:'Start game',cancel:'Cancel',close:'Close',retry:'Retry',bad:'Choose a nickname with 2 to 20 characters, without offensive words or unusual symbols.',saving:'Saving score…',saved:'Score saved.',best:'Your best score is still',saveError:'Could not save your score.',loading:'Loading leaderboard…',empty:'No scores yet.',loadError:'Could not load the leaderboard.'},
+ zh:{game:'競賽',guided:'引導演奏',practiceNote:'部分成績為練習基準，並非玩家實際成績。',rank:'排行榜',alias:'名字或暱稱',info:'請使用暱稱。你的成績將公開。',go:'開始遊戲',cancel:'取消',close:'關閉',retry:'重試',bad:'請使用 2 至 20 個字元，不要使用冒犯性詞語或特殊符號。',saving:'正在儲存分數…',saved:'分數已儲存。',best:'你的最佳成績仍是',saveError:'無法儲存分數。',loading:'正在載入排行榜…',empty:'目前還沒有成績。',loadError:'無法載入排行榜。'}
 };
 const copy=()=>ui[document.documentElement.lang.split('-')[0]]||ui.es;
 const fmt=n=>new Intl.NumberFormat(document.documentElement.lang||'es').format(n);
@@ -155,7 +155,7 @@ function translateRank(){
  aliasDialog.querySelector('[data-dt-close]').textContent=x.cancel;
  ranksDialog.querySelector('[data-dt-close]').textContent=x.close;
  rankRetry.textContent=x.retry;
- for(const badge of document.querySelectorAll('[data-dt-example]')) badge.textContent=x.example;
+ for(const note of rankNotes.values())note.textContent=x.practiceNote;
  if(rankState)rankStatus.textContent=rankState.key==='best'?x.best+' '+fmt(rankState.score)+'.':x[rankState.key];
 }
 function normalizeAlias(raw){
@@ -235,12 +235,21 @@ async function saveRank(){
   if(pendingRank===payload){rankState={key:'saveError'};rankRetry.hidden=false;translateRank();}
  }finally{payload.busy=false;if(payload.run===run&&!rankResult.hidden)refreshFinalRanks();}
 }
+
+const rankNotes=new Map([ranks,finalRanks].map(list=>{
+ const note=document.createElement('p');
+ note.hidden=true;note.dataset.dtPracticeNote='';
+ note.style.cssText='font-size:.76rem;line-height:1.35;color:inherit;opacity:.86;margin:.65rem 0 0';
+ list.after(note);
+ return [list,note];
+}));
 const rankRequests=new WeakMap();
  async function readRanks(list,status,isVisible,retry){
   const request=(rankRequests.get(list)||0)+1;
   rankRequests.set(list,request);
   const current=()=>rankRequests.get(list)===request&&isVisible();
-  list.replaceChildren();status.textContent=copy().loading;
+  const note=rankNotes.get(list);
+  note.hidden=true;list.replaceChildren();status.textContent=copy().loading;
   if(retry)retry.hidden=true;
   try{
    const results=await readBestRanks();
@@ -249,15 +258,11 @@ const rankRequests=new WeakMap();
    if(!current())return;
    const entries=mergeRanks(results,seeds);
    status.textContent=entries.length?'':copy().empty;
+   note.textContent=copy().practiceNote;note.hidden=!entries.some(d=>d.reference);
    for(const d of entries){
     const row=document.createElement('li'),points=document.createElement('b');
     const name=document.createElement('span');
     name.textContent=d.alias;
-    if(d.reference){
-     const badge=document.createElement('small');badge.dataset.dtExample='';badge.textContent=copy().example;
-     badge.style.cssText='display:inline-block;margin-inline-start:.5em;opacity:.8;font-size:.75em;font-weight:600';
-     name.append(' ',badge);
-    }
     points.textContent=fmt(d.score);row.append(name,points);
     list.append(row);
    }
