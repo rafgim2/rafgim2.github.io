@@ -259,8 +259,7 @@ function setMode(){
 }
 const rankCollection='dreamtouch_broken_note_game_v1';
  const referenceScores=[
-  ['Clara M.',38742],['Álvaro R.',35218],['Nuria V.',32695],['Hugo L.',30106],['Elena P.',27734],
-  ['Marcos S.',24981],['Irene D.',22657],['Adrián G.',20148],['Laura B.',17893],['Pablo C.',15402]
+  ['Clara',38742],['Álvaro',35218],['Nuria',32695],['Hugo',30106],['Elena',27734]
  ].map(([alias,score])=>({alias,score,reference:true}));
  function mergeRanks(real){
   const aliasKey=alias=>alias.normalize('NFKC').toLowerCase();
