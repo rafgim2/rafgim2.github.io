@@ -73,7 +73,7 @@ rating.innerHTML='<h2 id="dt-take-title" tabindex="-1"></h2><p id="dt-take-plain
 appFinish.insertBefore(rating,$('again'));
 const ratingRows=['rhythm','accents','phrasing'];
 const starShape='M24 2L30.7 16 46 18.3 35 29.2 37.6 44.6 24 37.4 10.4 44.6 13 29.2 2 18.3 17.3 16Z';
-$('dt-take-stars').innerHTML=Array.from({length:5},(_,i)=>'<svg viewBox="0 0 48 48" class="dt-take-star"><defs><clipPath id="dt-take-clip-'+i+'"><rect width="0" height="48"/></clipPath></defs><path d="'+starShape+'" class="dt-take-shell"/><path d="'+starShape+'" class="dt-take-fill" clip-path="url(#take-clip-'+i+')"/></svg>').join('');
+$('dt-take-stars').innerHTML=Array.from({length:5},(_,i)=>'<svg viewBox="0 0 48 48" class="dt-take-star"><defs><clipPath id="dt-take-clip-'+i+'"><rect width="0" height="48"/></clipPath></defs><path d="'+starShape+'" class="dt-take-shell"/><path d="'+starShape+'" class="dt-take-fill" clip-path="url(#dt-take-clip-'+i+')"/></svg>').join('');
 const fills=[...$('dt-take-stars').querySelectorAll('rect')];
 let ratingFrame=0,ratingValue=null;
 
