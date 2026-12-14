@@ -153,20 +153,26 @@ const status=document.createElement('div');status.id='guideStatus';status.textCo
 const times=JSON.parse(document.getElementById('score-times').textContent);
 const groups=JSON.parse(document.getElementById('score').textContent);
 const velocities=groups.map(g=>g.reduce((sum,n)=>sum+n[1],0)/Math.max(1,g.length));
-let enabled=true,previous=-1,anchor=0,guideIndex=0,lastTouch=0,lead=2.2;
+const orderedVelocities=velocities.slice().sort((a,b)=>a-b);
+const velocityAt=q=>orderedVelocities[Math.floor(q*(orderedVelocities.length-1))];
+const low=velocityAt(.1),high=velocityAt(.9),quietest=velocityAt(0),loudest=velocityAt(1);
+let enabled=true,previous=-1,anchor=0,lead=2.2,shownIndex=-1,initialRemaining=0;
 btn.addEventListener('click',()=>{enabled=!enabled;btn.textContent=enabled?'Guía ON':'Guía OFF';btn.setAttribute('aria-pressed',String(enabled));layer.style.display=enabled?'':'none';status.style.display=enabled?'':'none';});
-function noteY(i){const v=Math.max(0,Math.min(127,velocities[i]||64));return .91-.82*v/127;}
-function resetClock(i){guideIndex=i;anchor=performance.now()/1000+1.7-(times[i]||times[0]);}
+function noteY(i,h,margin){
+ const v=velocities[i]??64;
+ const strength=loudest===quietest ? .5 : v<low ? .08*(v-quietest)/Math.max(1,low-quietest) : v>high ? .92+.08*(v-high)/Math.max(1,loudest-high) : .08+.84*(v-low)/Math.max(1,high-low);
+ return margin+(h-2*margin)*(1-strength);
+}
+function resetClock(i){shownIndex=-1;anchor=performance.now()/1000+1.7-(times[i]??times[0]);}
 function step(){
- const active=!document.getElementById('performance').hidden&&!document.getElementById('finish').hidden===false;
  // Use the original app's visible performance panel as the source of truth.
  const visible=!document.getElementById('performance').hidden;
  const current=typeof idx==='number'?idx:0;
  if(!visible||!enabled){layer.replaceChildren();previous=visible?current:-1;requestAnimationFrame(step);return;}
  if(previous<0||current<previous){resetClock(current);status.textContent='Toca cuando la diana llegue al punto central';}
- else if(current>previous){const old=Math.max(0,current-1);const ideal=times[old]-times[0];const now=performance.now()/1000;
+ else if(current>previous){const old=Math.max(0,current-1);const now=performance.now()/1000;
    // Follow the player's pace after each successful touch; preserve MIDI intervals.
-   anchor=now-times[old];guideIndex=current;lastTouch=now;
+   anchor=now-times[old];
    status.textContent='Siguiente frase · sigue los matices del MIDI';
  }
  previous=current;
@@ -174,9 +180,14 @@ function step(){
  const w=p.clientWidth,h=p.clientHeight;
  for(let j=current;j<until;j++){
   const remaining=times[j]-(now-anchor);if(remaining>lead)continue;
-  const radius=8+Math.max(0,remaining)/lead*47;
+  if(shownIndex!==j){shownIndex=j;initialRemaining=Math.max(0.001,remaining);}
+  const maxRadius=Math.min(96,w*.24,h*.18);
+  const minRadius=Math.min(8,maxRadius);
+  const margin=maxRadius+Math.min(8,h*.025);
+  const progress=Math.min(1,Math.max(0,remaining/initialRemaining));
+  const radius=minRadius+(maxRadius-minRadius)*progress;
   const d=document.createElement('div');d.className='guideTarget';
-  d.style.left=(w*.53)+'px';d.style.top=(h*noteY(j))+'px';d.style.width=(radius*2)+'px';d.style.height=(radius*2)+'px';
+  d.style.left=(w*.53)+'px';d.style.top=noteY(j,h,margin)+'px';d.style.width=(radius*2)+'px';d.style.height=(radius*2)+'px';
   d.style.opacity='1';d.style.borderWidth='3px';d.style.boxShadow='0 0 22px #c9edff,inset 0 0 15px #b7e5ff55';
   if(remaining<-.25&&j===current){d.style.borderColor='#ffd1ad';d.style.opacity='.8';}
   frag.append(d);
