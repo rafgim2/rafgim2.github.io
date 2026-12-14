@@ -9,7 +9,8 @@
       "es": "La belleza de lo imperfecto.",
       "en": "The beauty of imperfection.",
       "zh": "不完美的美。"
-    }
+    },
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/80/a9/36/80a936cf-522e-0f37-347c-99dcdae09d01/198999730258.jpg/632x632bb-60.jpg"
   },
   {
     "id": "dream-n14",
@@ -17,7 +18,7 @@
     "composer": "Rafael Gimeno",
     "category": "original",
     "theme": "sunset",
-    "image": "../dream-n14/background.avif",
+    "image": "https://distrokid.imgix.net/http%3A%2F%2Fgather.fandalism.com%2F12244711--964EBE97-A944-4333-A21D9FF2E7A638BE--0--1309185--Dream14.png?fm=jpg&q=75&w=800&s=d2cc2ae77fe77170444f0052f71e2de7",
     "desc": {
       "es": "El tránsito de la luz a la oscuridad.",
       "en": "The passage from light to darkness.",
@@ -34,7 +35,8 @@
       "es": "Dos caminos que se entrelazan.",
       "en": "Two intertwining paths.",
       "zh": "兩條交織的道路。"
-    }
+    },
+    "image": "https://distrokid.imgix.net/http%3A%2F%2Fgather.fandalism.com%2F12244711--97ABA0D5-9C3B-4E09-85385A8FF08BA1A8--0--1431672--Dreamn7DreamsAR.png?fm=jpg&q=75&w=800&s=d7e3342ecdd00638c017640e85cb2ef6"
   },
   {
     "id": "fading-lights",
@@ -46,7 +48,8 @@
       "es": "Las luces que permanecen en nosotros.",
       "en": "The lights that remain within us.",
       "zh": "留在我們心中的光。"
-    }
+    },
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6f/90/3c/6f903c0f-8221-e6b3-3402-1391d24fc215/198595288719.jpg/632x632bb-60.jpg"
   },
   {
     "id": "para-elisa",
