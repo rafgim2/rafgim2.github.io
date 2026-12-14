@@ -289,5 +289,53 @@
       "zh": "低音模仿風笛持續音的一首舞曲。"
     },
     "image": "./musette-re-mayor.svg"
+  },
+  {
+    "id": "la-cucaracha",
+    "title": "La cucaracha",
+    "titleEn": "La cucaracha",
+    "titleZh": "蟑螂之歌",
+    "composer": "Canción popular mexicana",
+    "category": "simple",
+    "theme": "la-cucaracha",
+    "date": "2026-12-14",
+    "desc": {
+      "es": "El estribillo de las tres notas repetidas, con una estrofa instrumental.",
+      "en": "The familiar three-note pickup and an instrumental verse.",
+      "zh": "三個重複短音帶出熟悉的副歌，另有一段器樂主歌。"
+    },
+    "image": "./la-cucaracha.svg"
+  },
+  {
+    "id": "old-macdonald",
+    "title": "Old MacDonald Had a Farm",
+    "titleEn": "Old MacDonald Had a Farm",
+    "titleZh": "老麥當勞有個農場",
+    "composer": "Canción infantil tradicional",
+    "category": "simple",
+    "theme": "old-macdonald",
+    "date": "2026-12-14",
+    "desc": {
+      "es": "La canción de la granja, con su «ia, ia, oh» y solo cinco notas distintas.",
+      "en": "The farm song with its familiar E-I-E-I-O, using just five notes.",
+      "zh": "熟悉的農場童謠，整首旋律只用五個不同的音。"
+    },
+    "image": "./old-macdonald.svg"
+  },
+  {
+    "id": "bella-ciao",
+    "title": "Bella ciao",
+    "titleEn": "Bella ciao",
+    "titleZh": "Bella ciao",
+    "composer": "Canción popular italiana",
+    "category": "simple",
+    "theme": "bella-ciao",
+    "date": "2026-12-14",
+    "desc": {
+      "es": "La melodía italiana, a un tempo cómodo y sin acompañamiento.",
+      "en": "The Italian folk tune at an easy tempo, melody only.",
+      "zh": "義大利民謠，速度放慢，只保留主旋律。"
+    },
+    "image": "./bella-ciao.svg"
   }
 ]
