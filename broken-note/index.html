@@ -131,7 +131,7 @@ en:{label:'Text language',edition:'DreamTouch · Musical edition',start:'Start',
 };
 function setLanguage(lang){if(!translations[lang])return;language=lang;document.documentElement.lang=lang;const d=translations[lang],u=uiLanguage[lang];$('langLabel').textContent=u.label;document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));intro.querySelector('.eyebrow').textContent=u.edition;intro.querySelector('.copy').textContent=d.copy;start.textContent=score.length?({es:'Tocar',en:'Play', 'zh-Hant':'彈奏'}[lang]||'Tocar'):u.preview;$('load').textContent=score.length?u.load:u.pending;$('hint').querySelector('strong').textContent=d.hint;$('hint').querySelector('strong').nextSibling.textContent=u.hint;finish.querySelector('.eyebrow').textContent=u.complete;finish.querySelector('.finishTitle').textContent=d.finish;finish.querySelector('.copy').textContent=d.ending;$('again').textContent=u.again;$('home').textContent=u.home;bands.forEach((b,j)=>b.querySelector('span').textContent=u.bands[j]);verseIndex=-2;update();try{localStorage.setItem('dreamtouch-language',lang)}catch(e){}}
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLanguage(b.dataset.lang)));let initialLanguage='es';try{initialLanguage=localStorage.getItem('dreamtouch-language')||'es'}catch(e){}setLanguage(translations[initialLanguage]?initialLanguage:'es');requestAnimationFrame(animate);
-</script><script src="../dreamtouch/listen.js?v=15"></script>
+</script><script src="../dreamtouch/listen.js?v=16"></script>
 <script>(()=>{const a=document.getElementById('dt-youtube'),start=document.getElementById('start');if(!a||!start)return;const translate=()=>{a.querySelector('span').textContent=({'es':'Ver en YouTube','en':'Watch on YouTube','zh-Hant':'在 YouTube 觀看'})[document.documentElement.lang]||'Ver en YouTube';const row=start.closest('.dt-listen-choices');if(row&&a.parentNode!==row)row.appendChild(a);};translate();new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});window.addEventListener('load',translate,{once:true});})();</script>
 <style>
 #intro{justify-content:safe center}
@@ -172,8 +172,8 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',(
 #dtFinalRanks:empty,#dtFinalRanksStatus:empty{display:none}
 #dtRankResult[hidden],#dtRankRetry[hidden]{display:none}
 #guideTargets{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
-.guideTarget{position:absolute;box-sizing:border-box;border:2px solid #c5e8ff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 15px #93d8ff88,inset 0 0 13px #9ad4ff33;will-change:width,height,opacity}
-.guideTarget:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:#eafaff;transform:translate(-50%,-50%);box-shadow:0 0 9px #fff}
+.guideTarget{position:absolute;box-sizing:border-box;border:3px solid #ffdc61;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #122039,inset 0 0 0 1px #122039,0 1px 9px #0b15288a;will-change:width,height}
+.guideTarget:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:#ffdf72;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #122039}
 #guideStatus{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:20px;margin-top:3px;color:#d4e8ff;font:600 11px system-ui;font-variant-numeric:tabular-nums}
 #guideStatus[hidden],#guideResult[hidden]{display:none}
 #guideLast[data-perfect="true"]{color:#a1ffdb}
@@ -473,8 +473,7 @@ function step(){
    }
    const radius=minRadius+(maxRadius-minRadius)*clamp01(remaining/initialRemaining);
    d.style.left=pos.x+'px';d.style.top=pos.y+'px';d.style.width=d.style.height=(radius*2)+'px';
-   d.style.borderColor=remaining<-.25?'#ffd1ad':'';
-   d.style.opacity=remaining<-.25?'.8':'1';
+   d.style.borderColor=remaining<-.25?'#ffad70':'';
   }
  }else if(layer.firstElementChild){layer.replaceChildren();shownIndex=-1;}
  requestAnimationFrame(step);

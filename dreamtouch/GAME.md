@@ -42,3 +42,7 @@ Each song reads its own top 20 from Firebase ARM1. Audio, score and translations
 
 - Outside the top 10, the single gold target is the tenth visible, distinct score plus one. Once inside, it targets the next higher place. With fewer than ten rivals, the next existing position is the goal. The pad briefly shows only the best newly reached place, behind the active target; the persistent footer and final board remain available.
 - The current game's points are compared with the whole visible board, including a previous score with the same nickname. The first-place notice appears only after passing the score leading that snapshot.
+
+### Target visibility
+
+- Both engines use a gold ring and center point with a dark outline so the target remains legible over light backgrounds (including Little Bee) and dark backgrounds. The outline stays fully visible even after the ideal hit time. Target size, motion and scoring are unchanged.
