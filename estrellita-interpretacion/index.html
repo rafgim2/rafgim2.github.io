@@ -194,7 +194,59 @@ const starShape='M24 2L30.7 16 46 18.3 35 29.2 37.6 44.6 24 37.4 10.4 44.6 13 29
 $('take-stars').innerHTML=Array.from({length:5},(_,i)=>'<svg viewBox="0 0 48 48" class="take-star"><defs><clipPath id="take-clip-'+i+'"><rect width="0" height="48"/></clipPath></defs><path d="'+starShape+'" class="take-shell"/><path d="'+starShape+'" class="take-fill" clip-path="url(#take-clip-'+i+')"/></svg>').join('');
 const fills=[...$('take-stars').querySelectorAll('rect')];
 let ratingFrame=0,ratingValue=null;
-function hideRating(){cancelAnimationFrame(ratingFrame);rating.hidden=true;ratingValue=null;fills.forEach(e=>e.setAttribute('width','0'));}
+
+const climbProgress=t=>.22*t+.78*(t*t*(3-2*t));
+let ratingTone=null;
+function stopRatingTone(){
+ const tone=ratingTone;
+ if(!tone)return;
+ ratingTone=null;
+ const now=ac.currentTime;
+ // A quick fade prevents a click if the player leaves or restarts.
+ try{
+  tone.level.gain.cancelScheduledValues(now);
+  tone.level.gain.setTargetAtTime(0,now,.009);
+  for(const osc of tone.oscillators)osc.stop(now+.035);
+ }catch(e){try{tone.level.disconnect();}catch(e){}}
+}
+function playRatingGlide(points,ms){
+ if(!points||!ms||!ac||!master||ac.state!=='running')return;
+ stopRatingTone();
+ const t0=ac.currentTime+.018, seconds=ms/1000, end=t0+seconds;
+ const level=ac.createGain(), oscillators=[];
+ const tone={level,oscillators};
+ ratingTone=tone;
+ try{
+  level.gain.setValueAtTime(0,t0);
+  level.gain.linearRampToValueAtTime(.105,t0+.14);
+  level.gain.linearRampToValueAtTime(.075,end-.23);
+  level.gain.linearRampToValueAtTime(0,end);
+  level.connect(master);
+  // One continuous glissando. Its pitch follows the same progress curve as
+  // the displayed number and the width of the five star fills.
+  for(const [ratio,mix] of [[1,.77],[2,.19],[3,.04]]){
+   const osc=ac.createOscillator(), partial=ac.createGain();
+   oscillators.push(osc);
+   osc.type='sine';partial.gain.value=mix;
+   const curve=Float32Array.from({length:96},(_,i)=>
+     392*ratio*Math.pow(2,(.40+.80*points/100)*climbProgress(i/95)));
+   osc.frequency.setValueCurveAtTime(curve,t0,seconds);
+   osc.connect(partial).connect(level);
+   osc.onended=()=>{
+    osc.disconnect();partial.disconnect();
+    if(osc===oscillators[oscillators.length-1]){
+     level.disconnect();
+     if(ratingTone===tone)ratingTone=null;
+    }
+   };
+   osc.start(t0);osc.stop(end+.008);
+  }
+  return (t0-ac.currentTime)*1000;
+ }catch(e){stopRatingTone();}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRatingTone();});
+
+function hideRating(){stopRatingTone();cancelAnimationFrame(ratingFrame);rating.hidden=true;ratingValue=null;fills.forEach(e=>e.setAttribute('width','0'));}
 function translateRating(){
  const l=verdicts[language];$('take-title').textContent=l.title;$('take-plain').textContent=l.plain;
  intro.querySelector('.copy').textContent=l.copy;$('take-intro-tip').textContent=l.tip;
@@ -210,8 +262,10 @@ function showRating(){
  $('take-final-access').textContent=r.score+' / 100';
  for(const k of ratingRows){$('take-'+k).textContent=r[k]+'%';$('take-'+k+'-bar').style.width=r[k]+'%';}
  translateRating();$('take-title').focus({preventScroll:true});
- const started=performance.now(),duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:1050;
- function render(now){const step=duration?unit((now-started)/duration):1, value=r.score*(1-(1-step)**2.4);
+ const duration=!r.score||matchMedia('(prefers-reduced-motion: reduce)').matches?0:Math.round(1740+7.6*r.score);
+ const audioDelay=playRatingGlide(r.score,duration)||0;
+ const started=performance.now()+audioDelay;
+ function render(now){const step=duration?unit((now-started)/duration):1, value=r.score*climbProgress(step);
  $('take-number').textContent=Math.round(value);
  fills.forEach((rect,i)=>rect.setAttribute('width',String(48*unit(value/20-i))));
  if(step<1)ratingFrame=requestAnimationFrame(render);}
