@@ -17,4 +17,4 @@ Each song reads its own top 20 from Firebase ARM1. Audio, score and translations
 
 ## Classical imports from Dream It
 
-- **Minueto en sol mayor, BWV Anh. 114** (Christian Petzold) and **Musette en re mayor, BWV Anh. 126** (anonymous) use the exact MusicXML sources configured in [Dream It](../dreamit.html): `Bach Minuet in G major.musicxml` and `Bach Musette in D major.musicxml`. Tone, tempo, note durations, and voice separation are retained; only exact simultaneous duplicates are grouped. Use the optional `score-durations` JSON array for full note lengths in Escuchar when imported from a score.
+- **Minueto en sol mayor, BWV Anh. 114** and **Musette en re mayor, BWV Anh. 126** (both from the Notebook for Anna Magdalena Bach) use the exact MusicXML sources configured in [Dream It](../dreamit.html): `Bach Minuet in G major.musicxml` and `Bach Musette in D major.musicxml`. Tone, tempo, note durations, and voice separation are retained; only exact simultaneous duplicates are grouped. Use the optional `score-durations` JSON array for full note lengths in Escuchar when imported from a score.
