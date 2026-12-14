@@ -170,14 +170,14 @@ function step(){
    status.textContent='Siguiente frase · sigue los matices del MIDI';
  }
  previous=current;
- const now=performance.now()/1000;const until=Math.min(groups.length,current+5);const frag=document.createDocumentFragment();
+ const now=performance.now()/1000;const until=Math.min(groups.length,current+3);const frag=document.createDocumentFragment();
  const w=p.clientWidth,h=p.clientHeight;
  for(let j=current;j<until;j++){
   const remaining=times[j]-(now-anchor);if(remaining>lead)continue;
   const radius=8+Math.max(0,remaining)/lead*47;
   const d=document.createElement('div');d.className='guideTarget';
   d.style.left=(w*.53)+'px';d.style.top=(h*noteY(j))+'px';d.style.width=(radius*2)+'px';d.style.height=(radius*2)+'px';
-  d.style.opacity=String(j===current?1:Math.max(.22,.65-(j-current)*.1));
+  d.style.opacity=String(j===current?1:j===current+1?.42:.22);d.style.borderWidth=j===current?'3px':'1.5px';d.style.boxShadow=j===current?'0 0 22px #c9edff,inset 0 0 15px #b7e5ff55':'0 0 7px #8cbcff44';
   if(remaining<-.25&&j===current){d.style.borderColor='#ffd1ad';d.style.opacity='.8';}
   frag.append(d);
  }
