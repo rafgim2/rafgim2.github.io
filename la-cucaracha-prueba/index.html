@@ -242,7 +242,16 @@ listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel
 #guideTargets[hidden]{display:none}
 #intro .dt-guide-copy{margin:8px 0 0;padding:7px 12px;border-radius:12px;background:#121e35;color:#eef6ff;font:500 13px/1.35 system-ui,sans-serif;max-width:320px}
 html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#142744}
-#guideTargets .guideTarget.dt-cue-exit{z-index:0}
+#guideTargets .guideTarget.dt-cue-exit{z-index:0;box-shadow:none}
+#guideTargets .guideTarget.dt-cue-exit::before{
+ content:"";position:absolute;left:50%;top:50%;width:clamp(70px,19vw,104px);height:clamp(70px,19vw,104px);
+ transform:translate(-50%,-50%);border-radius:50%;
+ background:
+  radial-gradient(ellipse at 34% 37%,#fff5ceba 0%,#ffda8050 24%,transparent 49%),
+  radial-gradient(ellipse at 61% 57%,#ffe8aca8 0%,#ffd2685a 26%,transparent 53%),
+  radial-gradient(circle,#ffe3a525 22%,#ffd375b3 39%,#ffc5685c 49%,transparent 68%);
+ pointer-events:none;z-index:-1;
+}
 #guideTargets .guideTarget:not(.dt-cue-exit){z-index:1}`;
  document.head.append(css);
  const themeCopy=introPanel.querySelector('.copy');
@@ -294,9 +303,9 @@ function cuePosition(i,w,h){
   target.classList.add('dt-cue-exit');
   const fade=target.animate([
    {opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:'blur(0px)'},
-   {opacity:.45,transform:'translate(-50%,-50%) scale(1.13)',filter:'blur(1px)',offset:.47},
-   {opacity:0,transform:'translate(-50%,-50%) scale(1.32)',filter:'blur(4px)'}
-  ],{duration:165,easing:'ease-out',fill:'forwards'});
+   {opacity:.72,transform:'translate(-50%,-50%) scale(1.32)',filter:'blur(1.7px)',offset:.42},
+   {opacity:0,transform:'translate(-50%,-50%) scale(1.78)',filter:'blur(6px)'}
+  ],{duration:240,easing:'ease-out',fill:'forwards'});
   fade.onfinish=()=>target.remove();
  }
  function leave(){enabled=false;cancelAnimationFrame(frame);frame=0;layer.hidden=true;clearCue();p.classList.remove('guide-enabled');}
