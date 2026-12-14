@@ -149,7 +149,7 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',(
 const p=document.getElementById('pad'),controls=document.querySelector('#performance .controls');
 const btn=document.createElement('button');btn.id='guideModeBtn';btn.className='chip';btn.textContent='Guía ON';btn.setAttribute('aria-pressed','true');controls.prepend(btn);
 const layer=document.createElement('div');layer.id='guideTargets';p.append(layer);
-const status=document.createElement('div');status.id='guideStatus';status.textContent='Sigue las dianas: arriba fuerte · abajo suave';p.append(status);
+const status=document.createElement('div');status.id='guideStatus';status.textContent='Sigue la diana: arriba fuerte · abajo suave';p.append(status);
 const times=JSON.parse(document.getElementById('score-times').textContent);
 const groups=JSON.parse(document.getElementById('score').textContent);
 const velocities=groups.map(g=>g.reduce((sum,n)=>sum+n[1],0)/Math.max(1,g.length));
@@ -170,14 +170,14 @@ function step(){
    status.textContent='Siguiente frase · sigue los matices del MIDI';
  }
  previous=current;
- const now=performance.now()/1000;const until=Math.min(groups.length,current+3);const frag=document.createDocumentFragment();
+ const now=performance.now()/1000;const until=Math.min(groups.length,current+1);const frag=document.createDocumentFragment();
  const w=p.clientWidth,h=p.clientHeight;
  for(let j=current;j<until;j++){
   const remaining=times[j]-(now-anchor);if(remaining>lead)continue;
   const radius=8+Math.max(0,remaining)/lead*47;
   const d=document.createElement('div');d.className='guideTarget';
   d.style.left=(w*.53)+'px';d.style.top=(h*noteY(j))+'px';d.style.width=(radius*2)+'px';d.style.height=(radius*2)+'px';
-  d.style.opacity=String(j===current?1:j===current+1?.42:.22);d.style.borderWidth=j===current?'3px':'1.5px';d.style.boxShadow=j===current?'0 0 22px #c9edff,inset 0 0 15px #b7e5ff55':'0 0 7px #8cbcff44';
+  d.style.opacity='1';d.style.borderWidth='3px';d.style.boxShadow='0 0 22px #c9edff,inset 0 0 15px #b7e5ff55';
   if(remaining<-.25&&j===current){d.style.borderColor='#ffd1ad';d.style.opacity='.8';}
   frag.append(d);
  }
