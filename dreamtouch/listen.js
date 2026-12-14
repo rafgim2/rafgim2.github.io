@@ -2,6 +2,16 @@
    touch performance, effects, notes and existing playback engine are unchanged. */
 (()=>{
 'use strict';
+const intro=document.getElementById('intro');
+if(intro){
+ const css=document.createElement('style');css.textContent='#intro .dt-catalog-back{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:4px 12px;margin:6px auto 0;color:var(--dt-ink,inherit);font:500 14px/1.2 system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}#intro .dt-catalog-back:hover{opacity:.82}#intro .dt-catalog-back:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:5px}@media(max-height:500px){#intro .dt-catalog-back{margin-top:3px;min-height:36px}}';
+ document.head.appendChild(css);
+ if(!intro.querySelector('.dt-catalog-back'))intro.insertAdjacentHTML('beforeend',"<a class=\"dt-catalog-back\" href=\"../dreamtouch/\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 12H5m7-7-7 7 7 7\"/></svg><span>Volver al catálogo</span></a>");
+ const label=intro.querySelector('.dt-catalog-back span');
+ const translateBack=()=>{label.textContent=({es:'Volver al catálogo',en:'Back to catalogue','zh-Hant':'返回樂曲目錄'})[document.documentElement.lang]||'Volver al catálogo';};
+ translateBack();
+ new MutationObserver(translateBack).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+}
 if(typeof score==='undefined'||typeof scoreTimes==='undefined'||!score.length||scoreTimes.length!==score.length)return;
 // For unshaped MIDI, use gentle musical accents rather than a volume sweep.
 const scoreNode=document.getElementById('score');

@@ -241,5 +241,21 @@
       "zh": "熟悉的〈兩隻老虎〉旋律，樂句簡短又重複。"
     },
     "image": "./frere-jacques.svg"
+  },
+  {
+    "id": "himno-de-la-alegria",
+    "title": "Himno de la alegría",
+    "titleEn": "Ode to Joy",
+    "titleZh": "歡樂頌",
+    "composer": "Ludwig van Beethoven",
+    "category": "simple",
+    "theme": "joy-sunrise",
+    "date": "2026-12-14",
+    "desc": {
+      "es": "El tema de la Novena de Beethoven, en una versión fácil de seguir.",
+      "en": "The theme from Beethoven’s Ninth, in an easy arrangement.",
+      "zh": "貝多芬第九號交響曲的熟悉主題，簡易鋼琴版。"
+    },
+    "image": "./himno-de-la-alegria.svg"
   }
 ]
