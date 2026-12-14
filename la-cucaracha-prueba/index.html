@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-dt-palette="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#070a18"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex"><title>La cucaracha · Diana original con fundido</title>
+<html lang="es" data-dt-palette="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#070a18"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex"><title>La cucaracha · Nube en la siguiente diana</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#070a18;color:#eaf0ff;font-family:system-ui,-apple-system,sans-serif;user-select:none}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:2px solid #e8c68b;outline-offset:4px} [hidden]{display:none!important}
 #app{position:fixed;inset:0;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#192e50 0,#0e1329 38%,#060814 82%)}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -218,7 +218,7 @@ listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel
  const pulseDynamics=el('score')?.dataset.dynamics==='pulse';
  const quietest=velocities.reduce((a,b)=>Math.min(a,b),Infinity);
  const loudest=velocities.reduce((a,b)=>Math.max(a,b),-Infinity),range=loudest-quietest;
- let enabled=false,due=0,shown=-1,layout=[],initialRemaining=1,frame=0,currentCue=null;
+ let enabled=false,due=0,shown=-1,layout=[],initialRemaining=1,frame=0,currentCue=null,activeCloud=null,incoming=false;
  const css=document.createElement('style');css.textContent=`
 #intro{justify-content:safe center}
 #intro>*{flex-shrink:0}
@@ -242,14 +242,13 @@ listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel
 #guideTargets[hidden]{display:none}
 #intro .dt-guide-copy{margin:8px 0 0;padding:7px 12px;border-radius:12px;background:#121e35;color:#eef6ff;font:500 13px/1.35 system-ui,sans-serif;max-width:320px}
 html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#142744}
-#guideTargets .guideTarget.dt-cue-exit{z-index:0;box-shadow:none}
 #guideTargets .dt-cue-cloud{
  position:absolute;z-index:0;pointer-events:none;border-radius:50%;
  width:clamp(74px,20vw,108px);height:clamp(74px,20vw,108px);
  transform-origin:center;
  background:radial-gradient(circle at center,#ffe7ae38 0%,#ffe8b66b 19%,#ffd980aa 35%,#ffcf766f 49%,#ffca602b 61%,transparent 71%);
 }
-#guideTargets .guideTarget:not(.dt-cue-exit){z-index:1}`;
+#guideTargets .guideTarget{z-index:1}`;
  document.head.append(css);
  const themeCopy=introPanel.querySelector('.copy');
  if(themeCopy)introPanel.style.setProperty('--dt-ink',getComputedStyle(themeCopy).color);
@@ -259,9 +258,9 @@ html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#1427
  startEl.after(button);(startEl.closest('.dt-listen-choices')||button).after(description);
  const layer=document.createElement('div');layer.id='guideTargets';layer.hidden=true;layer.setAttribute('aria-hidden','true');p.append(layer);
  const translations={
-  es:['Probar diana original','Pulsa cuando la diana se cierre. Al tocarla se desvanece. Prueba sin puntos ni clasificación.'],
-  en:['Try the original target','Tap when the target shrinks. It fades after you tap. No scores or rankings.'],
-  zh:['試玩原版圓圈','圓圈縮到最小時輕觸，圓圈會慢慢淡出。不計分，也沒有排行榜。']
+  es:['Probar diana original','Pulsa cuando la diana se cierre. La nube dorada señala la siguiente. Prueba sin puntos ni clasificación.'],
+  en:['Try the original target','Tap when the target shrinks. The gold cloud highlights the next target. No scores or rankings.'],
+  zh:['試玩原版圓圈','圓圈縮到最小時輕觸，金色光霧會提示下一個圓圈。不計分，也沒有排行榜。']
  };
  function translate(){const [label,copy]=translations[document.documentElement.lang.split('-')[0]]||translations.es;
   button.textContent=label;description.textContent=copy;
@@ -291,30 +290,21 @@ function cuePosition(i,w,h){
  return {x:edgeX+(w-2*edgeX)*pos.x,y:edgeY+(h-2*edgeY)*pos.y};
 }
 
- function clearCue(){shown=-1;currentCue=null;layer.replaceChildren();}
- function fadeCue(){
-  const target=currentCue;shown=-1;currentCue=null;
-  if(!target)return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!target.animate){target.remove();return;}
-  // Take the centre from the just-played ring, never the pointer or next note.
+ function clearCue(){shown=-1;currentCue=null;activeCloud=null;incoming=false;layer.replaceChildren();}
+ function showIncomingCloud(pos){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const cloud=document.createElement('span');
+  if(!cloud.animate)return;
   cloud.className='dt-cue-cloud';
-  cloud.style.left=target.style.left;
-  cloud.style.top=target.style.top;
+  cloud.style.left=pos.x+'px';cloud.style.top=pos.y+'px';
   cloud.setAttribute('aria-hidden','true');
-  layer.prepend(cloud);
-  const lingering=layer.querySelectorAll('.dt-cue-cloud');
-  if(lingering.length>3)lingering[lingering.length-1].remove();
+  layer.prepend(cloud);activeCloud=cloud;
   const drift=cloud.animate([
    {opacity:.94,transform:'translate(-50%,-50%) scale(.82)',filter:'blur(1px)'},
    {opacity:.67,transform:'translate(-50%,-50%) scale(1.13)',filter:'blur(2px)',offset:.47},
    {opacity:0,transform:'translate(-50%,-50%) scale(1.48)',filter:'blur(6px)'}
   ],{duration:460,easing:'ease-out',fill:'forwards'});
-  drift.onfinish=()=>cloud.remove();
-  target.classList.add('dt-cue-exit');
-  const fade=target.animate([{opacity:1,filter:'blur(0px)'},{opacity:0,filter:'blur(3px)'}],
-    {duration:185,easing:'ease-out',fill:'forwards'});
-  fade.onfinish=()=>target.remove();
+  drift.onfinish=()=>{cloud.remove();if(activeCloud===cloud)activeCloud=null;};
  }
  function leave(){enabled=false;cancelAnimationFrame(frame);frame=0;layer.hidden=true;clearCue();p.classList.remove('guide-enabled');}
  function step(){
@@ -334,6 +324,8 @@ function cuePosition(i,w,h){
    target.style.left=pos.x+'px';target.style.top=pos.y+'px';
    target.style.width=target.style.height=(radius*2)+'px';
    target.style.borderColor=remaining<-.25?'#ffad70':'';
+   if(incoming){incoming=false;showIncomingCloud(pos);}
+   if(activeCloud){activeCloud.style.left=target.style.left;activeCloud.style.top=target.style.top;}
   }
   frame=requestAnimationFrame(step);
  }
@@ -342,7 +334,7 @@ function cuePosition(i,w,h){
   const before=idx;
   const outcome=originalHit.apply(this,arguments);
   if(enabled&&idx===before+1){
-   fadeCue();
+   clearCue();incoming=idx<score.length;
    due=performance.now()/1000+Math.max(.32,(times[idx]??times[before])-times[before]);
   }
   return outcome;
