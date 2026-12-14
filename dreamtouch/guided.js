@@ -35,8 +35,10 @@
 #guideTargets[hidden]{display:none}
 #intro .dt-guide-copy{margin:8px 0 0;padding:7px 12px;border-radius:12px;background:#121e35;color:#eef6ff;font:500 13px/1.35 system-ui,sans-serif;max-width:320px}
 html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#142744}
-#guideTargets .guideTarget[data-ready=true]{border-color:#a1ffdb}
-#guideTargets .guideTarget[data-ready=true]::after{background:#a1ffdb}`;
+#guideTargets .guideTarget[data-ready=true]{border-color:#79f5ab}
+#guideTargets .guideTarget[data-ready=true]::after{background:#bdffd0;width:10px;height:10px;box-shadow:0 0 0 1.5px #122039,0 0 11px #79f5ab85}
+#guideTargets .dt-cue-limit{position:absolute;box-sizing:border-box;pointer-events:none;left:50%;top:50%;width:var(--dt-hit-diameter);height:var(--dt-hit-diameter);transform:translate(-50%,-50%);border:2px solid #fff4d2;border-radius:50%;box-shadow:0 0 0 1.5px #122039,inset 0 0 0 1px #122039;background:transparent}
+#guideTargets .dt-cue-aligned .dt-cue-limit{opacity:0}`;
  document.head.append(css);
  const themeCopy=introPanel.querySelector('.copy');
  if(themeCopy)introPanel.style.setProperty('--dt-ink',getComputedStyle(themeCopy).color);
@@ -46,9 +48,9 @@ html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#1427
  startEl.after(button);(startEl.closest('.dt-listen-choices')||button).after(description);
  const layer=document.createElement('div');layer.id='guideTargets';layer.hidden=true;layer.setAttribute('aria-hidden','true');p.append(layer);
  const translations={
-  es:['Tocar con guía','Pulsa cuando la diana se cierre para seguir el ritmo de la obra. Sin puntos ni clasificación.'],
-  en:['Play with guidance','Tap when the target shrinks to follow the piece’s rhythm. No scores or rankings.'],
-  zh:['跟著引導演奏','圓圈縮到最小時輕觸，跟上樂曲的節奏。不計分，也沒有排行榜。']
+  es:['Tocar con guía','El verde te avisa. Toca el centro cuando coincidan los anillos. Sin puntos ni clasificación.'],
+  en:['Play with guidance','Green gives you a heads-up. Tap the center when the rings meet. No scores or rankings.'],
+  zh:['跟著引導演奏','圓圈變綠會先提示，兩個圓圈重合時輕觸中心。不計分，也沒有排行榜。']
  };
  function translate(){const [label,copy]=translations[document.documentElement.lang.split('-')[0]]||translations.es;
   button.textContent=label;description.textContent=copy;
@@ -72,9 +74,9 @@ html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#1427
  }
  return list;
 }
-function cuePosition(i,w,h){
+function cuePosition(i,w,h,finalRadius){
  const pos=layout[i]||{x:.5,y:.5};
- const edgeX=Math.min(23,w*.085),edgeY=Math.min(19,h*.065);
+ const edgeX=Math.min(w/2,Math.max(Math.min(23,w*.085),finalRadius+4)),edgeY=Math.min(h/2,Math.max(Math.min(19,h*.065),finalRadius+4));
  return {x:edgeX+(w-2*edgeX)*pos.x,y:edgeY+(h-2*edgeY)*pos.y};
 }
 
@@ -85,17 +87,22 @@ function cuePosition(i,w,h){
   if(!enabled||panel.hidden||idx>=score.length){clearCue();return;}
   const remaining=due-performance.now()/1000;
   if(remaining<=2.2){
-   const w=p.clientWidth,h=p.clientHeight,pos=cuePosition(idx,w,h);
-   const maxRadius=Math.min(96,w*.24,h*.18),minRadius=Math.min(8,maxRadius);
+   const w=p.clientWidth,h=p.clientHeight;
+   const maxRadius=Math.min(96,w*.24,h*.18),minRadius=Math.min(maxRadius*.62,Math.max(21,Math.min(28,Math.min(w,h)*.068)));
+   const pos=cuePosition(idx,w,h,minRadius);
    let target=layer.firstElementChild;
    if(shown!==idx||!target){
     shown=idx;initialRemaining=Math.max(.001,remaining);
-    target=document.createElement('div');target.className='guideTarget';if(idx>0)target.classList.add('dt-cue-arriving');layer.replaceChildren(target);
+    target=document.createElement('div');target.className='guideTarget';if(idx>0)target.classList.add('dt-cue-arriving');
+    const limit=document.createElement('span');limit.className='dt-cue-limit';target.append(limit);
+    layer.replaceChildren(target);
    }
    const radius=minRadius+(maxRadius-minRadius)*clamp01(remaining/initialRemaining);
    target.style.left=pos.x+'px';target.style.top=pos.y+'px';
    target.style.width=target.style.height=(radius*2)+'px';
-   target.dataset.ready=String(remaining<=0);
+   target.style.setProperty('--dt-hit-diameter',(2*minRadius)+'px');
+   target.classList.toggle('dt-cue-aligned',remaining<=0);
+   target.dataset.ready=String(remaining<=.155&&remaining>=-.085);
   }
   frame=requestAnimationFrame(step);
  }

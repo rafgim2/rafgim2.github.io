@@ -172,6 +172,6 @@ function setLanguage(lang){if(!translations[lang])return;language=lang;document.
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLanguage(b.dataset.lang)));let initialLanguage='es';try{initialLanguage=localStorage.getItem('dreamtouch-language')||'es'}catch(e){}setLanguage(translations[initialLanguage]?initialLanguage:'es');
 
 
-</script><script src="../dreamtouch/interpret.js?v=5"></script><script src="../dreamtouch/listen.js?v=23"></script>
+</script><script src="../dreamtouch/interpret.js?v=5"></script><script src="../dreamtouch/listen.js?v=24"></script>
 <script>(()=>{const a=document.getElementById('dt-youtube'),start=document.getElementById('start');if(!a||!start)return;const translate=()=>{a.querySelector('span').textContent=({'es':'Ver en YouTube','en':'Watch on YouTube','zh-Hant':'在 YouTube 觀看'})[document.documentElement.lang]||'Ver en YouTube';const row=start.closest('.dt-listen-choices');if(row&&a.parentNode!==row)row.appendChild(a);};translate();new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});window.addEventListener('load',translate,{once:true});})();</script>
 </body></html>
