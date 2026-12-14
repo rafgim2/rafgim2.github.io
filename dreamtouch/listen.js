@@ -23,4 +23,9 @@ function draw(){if(!running)return;const now=ac.currentTime-clock;let latest=-1;
 if(visual===score.length&&now>=times.at(-1)+1.8){cancel();playing=false;perf.hidden=true;finish.hidden=false;return;}frame=requestAnimationFrame(draw);}
 async function begin(){if(preparing||running||starting)return;preparing=true;const mine=++token;listen.disabled=true;listen.textContent=words().loading;try{await beginPerformance();if(mine!==token)return;if(!ac||ac.state!=='running'||!ready||perf.hidden){return;}playing=false;stopAll();idx=0;update();document.getElementById('app').classList.add('dt-listening');stop.hidden=false;document.getElementById('hint').classList.add('gone');document.getElementById('dynamic').textContent=words().playing;clock=ac.currentTime+.09;next=0;visual=0;running=true;schedule();timer=setInterval(schedule,25);frame=requestAnimationFrame(draw);}catch(e){console.error('DreamTouch listening:',e);cancel();}finally{if(mine===token){preparing=false;listen.disabled=false;translate();}}}
 listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel();goHome();});for(const id of ['reset','exit','home','again','start'])document.getElementById(id)?.addEventListener('click',()=>{if(running||preparing)cancel();},true);document.addEventListener('visibilitychange',()=>{if(document.hidden&&(running||preparing)){cancel();goHome();}});
+if(!document.getElementById('dtGame')){
+ const extension=document.createElement('script');
+ extension.src=new URL('game.js?v=1',document.currentScript.src).href;
+ document.head.append(extension);
+}
 })();

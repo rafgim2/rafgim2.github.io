@@ -1,0 +1,291 @@
+
+/* La guía puntúa cada pulsación aceptada por el motor original. El MIDI no cambia. */
+(function(){
+'use strict';
+if(document.getElementById('dtGame')||typeof score==='undefined'||typeof scoreTimes==='undefined'||typeof hit!=='function'||typeof reset!=='function'||typeof goHome!=='function')return;
+const track=location.pathname.split('/').filter(Boolean).filter(s=>s!=='index.html').at(-1);
+if(!track||!/^[-a-z0-9]{1,70}$/.test(track)||!score.length||scoreTimes.length!==score.length||score.length>50000||scoreTimes.some((t,i)=>!Number.isFinite(t)||(i&&t<scoreTimes[i-1])))return;
+const catalogUrl=new URL('catalog.json',document.currentScript.src);
+const namesByTrack={"broken-note":["Clara","Álvaro","Nuria","Hugo","Elena"],"dream-n14":["Marta","Javi","Sofía","Bruno","Inés"],"dream-n7":["Lucía","Diego","Paula","Mateo","Eva"],"fading-lights":["Daniela","Álex","Celia","Óscar","Lola"],"para-elisa":["Julia","Sergio","Noa","Nico","Vera"],"bach-preludio-1":["Mónica","Iván","Alicia","Samuel","Sara"],"rachmaninov-concierto-2":["Carla","Andrés","Alba","Pau","Irene"],"vuelo-del-moscardon":["Adrián","Lara","Marc","Ana","Rubén"],"gymnopedie-1":["Nerea","Joel","Esther","David","Rocío"],"estrellita-del-lugar":["Marina","Mario","Violeta","Lucas","Olivia"],"hanschen-klein":["Emma","Leo","Valeria","Gael","Aitana"],"passacaglia":["Candela","Eric","Cristina","Raúl","Teresa"]};
+const futureNamePool=["Adela","Amalia","Andrea","Ariadna","Arlet","Aurora","Belén","Blanca","Berta","Beatriz","Bibiana","Carmen","Casandra","Cecilia","Coral","Dafne","Diana","Edith","Elisa","Elvira","Eloísa","Esmeralda","Gabriela","Gemma","Gloria","Helena","Isabel","Jimena","Joana","Judith","Laia","Leire","Lidia","Lía","Lorena","Maite","Manuela","Mar","Mara","María","Marisa","Mencía","Mireia","Naia","Natalia","Nieves","Ona","Paloma","Patricia","Rita","Sandra","Sonia","Susana","Tania","Tatiana","Vega","Victoria","Zoe","Abel","Abraham","Aitor","Alberto","Alfonso","Alonso","Antonio","Arnau","Asier","Borja","Carlos","César","Damián","Darío","Domingo","Edgar","Eduardo","Eloy","Emilio","Enric","Esteban","Fabián","Felipe","Félix","Fernando","Francisco","Gabriel","Gorka","Guillermo","Héctor","Ignacio","Iker","Iñaki","Ismael","Jaime","Joan","Jordi","Jorge","José","Juan","Julián","Kevin","Lorenzo","Luis","Manu","Martín","Miguel","Moisés","Nelson","Nil","Oliver","Oriol","Pablo","Pedro","Rafael","Ramón","Rodrigo","Roger","Romeo","Teo","Tomás","Toni","Víctor","Xavi"];
+const futureSurnames=['Ferrer','Ribes','Soler','Vidal','Navarro','Martí','Pastor','Campos','Vila','Costa','Serrano','Molina','Torres','Aguilar','Montes','Gil','Ros','Cano','Roca','Díaz','Sanz'];
+let futureNames;
+async function availableNames(){
+ if(namesByTrack[track])return namesByTrack[track];
+ if(!futureNames)futureNames=fetch(catalogUrl).then(r=>r.ok?r.json():[]).then(entries=>{
+  const future=entries.filter(d=>d.id&&!namesByTrack[d.id]).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.id.localeCompare(b.id));
+  const slot=future.findIndex(d=>d.id===track);
+  if(slot<0)return [];
+  return Array.from({length:5},(_,i)=>{
+   const n=slot*5+i, q=Math.floor(n/futureNamePool.length);
+   const name=futureNamePool[n%futureNamePool.length];
+   if(q===0)return name;
+   return q<=futureSurnames.length?name+' '+futureSurnames[q-1]:name+' '+futureSurnames[(q-1)%futureSurnames.length]+' '+q;
+  });
+ }).catch(()=>{futureNames=null;return [];});
+ return futureNames;
+}
+const css=document.createElement('style');css.textContent="\n#intro{justify-content:safe center}\n#intro>*{flex-shrink:0}\n#intro .emblem{width:clamp(64px,17dvh,136px);height:clamp(64px,17dvh,136px)}\n#intro .credit{position:static;margin-top:8px}\n#intro #load{margin-top:12px}\n#intro .dt-listen-choices{gap:9px}\n#intro #start,#intro #dtGame,#intro .dt-ranking-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}\n#intro #start,#intro #dtGame{background:transparent;border:1px solid currentColor;border-radius:22px;color:inherit;box-shadow:none;font:600 14px/1.2 system-ui,sans-serif;padding:12px 19px}\n#intro #start:not(:disabled):hover,#intro #dtGame:hover{background:#ffffff14}\n@media(max-height:500px){#intro #start,#intro #dtGame{padding:9px 16px}}\n#intro #start{--mode-icon:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%2018V5l11-2v13%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%2218%22%20rx%3D%223%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2217%22%20cy%3D%2216%22%20rx%3D%223%22%20ry%3D%222%22%2F%3E%3C%2Fsvg%3E\")}\n#intro #dtGame{--mode-icon:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%221%22%2F%3E%3C%2Fsvg%3E\")}\n#intro .dt-ranking-button{margin:22px 0 0;padding:8px 16px;border:1px solid #91b1d363;border-radius:22px;background:#141e30;color:#dcecff;--mode-icon:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2019h18M4%2019v-7h5v7m0%200V5h6v14m0%200v-9h5v9%22%2F%3E%3C%2Fsvg%3E\")}\n#intro #start::before,#intro #dtGame::before,#intro .dt-ranking-button::before{content:\"\";flex:none;width:17px;height:17px;background:currentColor;mask:var(--mode-icon) center/contain no-repeat}\n@media(max-height:500px){#intro .dt-ranking-button{margin-top:17px}}\n.dt-rank-dialog{box-sizing:border-box;width:min(92vw,410px);max-height:85dvh;margin:auto;padding:21px;border:1px solid #7997bd;border-radius:20px;background:#111b2e;color:#eef6ff;text-align:center;overflow:auto;touch-action:pan-y}\n.dt-rank-dialog::backdrop{background:#030611ba}\n.dt-rank-dialog h2{margin:0 0 12px;color:#e4f0ff;font:25px Georgia,serif}\n.dt-rank-dialog label{display:block;color:#e4f0ff;margin:8px 0}\n.dt-rank-dialog input{box-sizing:border-box;width:100%;border-radius:8px;border:1px solid #859fc2;color:#fff;background:#070e1c;padding:11px;font-size:16px}\n.dt-rank-dialog .primary,.dt-rank-dialog .secondary,#dtRankResult .secondary{min-width:0;margin:5px;padding:8px 14px;min-height:35px}\n#dtAliasInfo,#dtAliasError,#dtRanksStatus,#dtRankStatus{font:13px system-ui;color:#c0d0e7;margin:8px 0}\n#dtAliasError{color:#ffd7b6}\n#dtRanks,#dtFinalRanks{padding:0 4px 0 26px;list-style:decimal;text-align:left;font:14px system-ui}\n#dtRanks li,#dtFinalRanks li{padding:6px 0;border-bottom:1px solid #718aab35}\n#dtRanks li b,#dtFinalRanks li b{float:right;margin-left:12px;font-variant-numeric:tabular-nums}\n#finish.dt-ranked-finish{justify-content:safe center}\n#finish.dt-ranked-finish>*{flex-shrink:0}\n#finish.dt-ranked-finish .finishTitle{margin:8px 0}\n#finish.dt-ranked-finish .copy{margin-bottom:10px}\n#dtRankResult{width:min(100%,390px);margin-bottom:14px}\n.dt-final-board{border:1px solid #7997bd70;border-radius:16px;background:#111b2ed9;padding:12px 14px}\n.dt-final-board h2{margin:0;color:#e4f0ff;font:600 16px system-ui}\n#dtFinalRanksStatus{color:#c0d0e7;font:13px system-ui;margin:8px 0}\n#dtFinalRanks{max-height:min(28dvh,230px);overflow:auto;touch-action:pan-y;margin:6px 0 0;overscroll-behavior:contain}\n#dtFinalRanks:empty,#dtFinalRanksStatus:empty{display:none}\n#dtRankResult[hidden],#dtRankRetry[hidden]{display:none}\n#guideTargets{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}\n.guideTarget{position:absolute;box-sizing:border-box;border:2px solid #c5e8ff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 15px #93d8ff88,inset 0 0 13px #9ad4ff33;will-change:width,height,opacity}\n.guideTarget:after{content:\"\";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:#eafaff;transform:translate(-50%,-50%);box-shadow:0 0 9px #fff}\n#guideStatus{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:20px;margin-top:3px;color:#d4e8ff;font:600 11px system-ui;font-variant-numeric:tabular-nums}\n#guideStatus[hidden],#guideResult[hidden]{display:none}\n#guideLast[data-perfect=\"true\"]{color:#a1ffdb}\n#guideResult{color:#d4e8ff;font:600 16px system-ui;margin:0 0 12px}\n#pad.guide-enabled .hint{visibility:hidden}\n#pad.guide-enabled #verse{display:none}\n#guideScoreFx{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}\n#guideScoreFx[hidden]{display:none}\n.guideScorePop{position:absolute;display:block;font:750 clamp(14px,4vw,19px)/1 system-ui;font-variant-numeric:tabular-nums;color:#f2faff;text-shadow:0 1px 3px #010613,0 0 5px #010613;white-space:nowrap;transform:translate(-50%,-50%);animation:guide-score-pop .48s ease-out both}\n.guideScorePop[data-points=\"100\"]{color:#a1ffdb}\n.guideScorePop[data-points=\"0\"]{color:#ffd7b6}\n@keyframes guide-score-pop{0%{opacity:0;transform:translate(-50%,-50%)}18%{opacity:1}40%{opacity:1}100%{opacity:0;transform:translate(-50%,calc(-50% - 23px))}}\n@media(prefers-reduced-motion:reduce){.guideScorePop{animation-name:guide-score-fade}@keyframes guide-score-fade{0%,100%{opacity:0}18%,40%{opacity:1}}}\n";document.head.append(css);
+const startEl=document.getElementById('start');
+startEl.insertAdjacentHTML('afterend',"<button type=\"button\" class=\"primary dt-game-button\" id=\"dtGame\">Jugar</button>");
+(startEl.closest('.dt-listen-choices')||startEl).insertAdjacentHTML('afterend',"<button type=\"button\" class=\"secondary dt-ranking-button\" data-dt-ranking>Clasificación</button>");
+document.getElementById('again').insertAdjacentHTML('beforebegin',"<div id=\"dtRankResult\" hidden><p id=\"dtRankStatus\" role=\"status\"></p><button class=\"secondary\" type=\"button\" id=\"dtRankRetry\" hidden>Reintentar</button><section class=\"dt-final-board\" aria-labelledby=\"dtFinalRanksHeading\"><h2 id=\"dtFinalRanksHeading\">Clasificación</h2><p id=\"dtFinalRanksStatus\" role=\"status\"></p><ol id=\"dtFinalRanks\"></ol><button type=\"button\" class=\"secondary\" id=\"dtFinalRanksRetry\" hidden>Reintentar</button></section></div>");
+document.body.insertAdjacentHTML('beforeend',"<dialog id=\"dtAliasDialog\" class=\"dt-rank-dialog\" aria-labelledby=\"dtAliasHeading\"><form id=\"dtGameForm\"><h2 id=\"dtAliasHeading\">Jugar</h2><label for=\"dtAlias\">Nombre o alias</label><input id=\"dtAlias\" maxlength=\"24\" autocomplete=\"off\" spellcheck=\"false\" required aria-describedby=\"dtAliasInfo dtAliasError\"><p id=\"dtAliasInfo\">Usa un apodo. Tu resultado será público.</p><p id=\"dtAliasError\" role=\"alert\"></p><button type=\"submit\" class=\"primary\" id=\"dtGameGo\">Empezar partida</button><button type=\"button\" class=\"secondary\" data-dt-close>Cancelar</button></form></dialog><dialog id=\"dtRanksDialog\" class=\"dt-rank-dialog\" aria-labelledby=\"dtRanksHeading\"><h2 id=\"dtRanksHeading\">Clasificación</h2><p id=\"dtRanksStatus\" role=\"status\"></p><ol id=\"dtRanks\"></ol><button type=\"button\" class=\"secondary\" data-dt-close>Cerrar</button></dialog>");
+const p=document.getElementById('pad'),panel=document.getElementById('performance');
+const layer=document.createElement('div');layer.id='guideTargets';p.append(layer);
+const fx=document.createElement('div');fx.id='guideScoreFx';fx.setAttribute('aria-hidden','true');p.append(fx);
+function showScore(points,x,y,rect){
+ const width=p.clientWidth,height=p.clientHeight;
+ const edgeX=Math.min(30,width/2),edgeY=Math.min(27,height/2);
+ const localX=x-rect.left-p.clientLeft,localY=y-rect.top-p.clientTop;
+ // Keep the label above the finger; flip it downward near the top edge.
+ const badgeY=localY>=58?localY-36:localY+35;
+ const pop=document.createElement('span');pop.className='guideScorePop';pop.textContent='+'+points;pop.dataset.points=String(points);
+ pop.style.left=Math.max(edgeX,Math.min(width-edgeX,localX))+'px';
+ pop.style.top=Math.max(edgeY,Math.min(height-edgeY,badgeY))+'px';
+ const expiry=setTimeout(()=>pop.remove(),620);
+ pop.addEventListener('animationend',()=>{clearTimeout(expiry);pop.remove();},{once:true});
+ fx.append(pop);if(fx.childElementCount>12)fx.firstElementChild.remove();
+}
+const hud=document.createElement('div');hud.id='guideStatus';
+const scoreLabel=document.createElement('span'),lastLabel=document.createElement('span');lastLabel.id='guideLast';hud.append(scoreLabel,lastLabel);
+panel.querySelector('footer').append(hud);
+const finish=document.getElementById('finish'),result=document.createElement('p');result.id='guideResult';result.hidden=true;finish.insertBefore(result,document.getElementById('dtRankResult'));
+const times=JSON.parse(document.getElementById('score-times').textContent);
+const groups=JSON.parse(document.getElementById('score').textContent);
+const velocities=groups.map(g=>g.reduce((sum,n)=>sum+n[1],0)/Math.max(1,g.length));
+const quietest=velocities.reduce((a,b)=>Math.min(a,b),Infinity),loudest=velocities.reduce((a,b)=>Math.max(a,b),-Infinity),range=loudest-quietest;
+const lead=2.2,clamp01=v=>Math.max(0,Math.min(1,v));
+let enabled=false,due=0,layout=[],total=0,last=null,played=0,shownIndex=-1,initialRemaining=0;
+const words={es:['Guía','Puntos','Toca el centro al encogerse','¡Exacto!','Puntuación final'],en:['Guide','Points','Tap the center as it shrinks','Perfect!','Final score'],zh:['引導','分數','圓圈縮小時點擊中心','完美！','最終分數']};
+function labels(){return words[document.documentElement.lang.split('-')[0]]||words.es;}
+function renderHud(){
+ const [,points,hint,perfect,final]=labels();
+ scoreLabel.textContent=points+': '+total;
+ lastLabel.textContent=last===null?hint:last===100?'+100 · '+perfect:'+'+last;
+ lastLabel.dataset.perfect=String(last===100);
+ result.hidden=played===0;result.textContent=final+': '+total+' / '+(played*100);
+}
+function buildLayout(phase){
+ const list=[];
+ for(let i=0;i<groups.length;i++){
+  const prev=list[i-1],gap=i?Math.max(0,times[i]-times[i-1]):1;
+  const goalX=(phase+i*.3819660112501051)%1;
+  const goalY=range>0 ? 1-clamp01((velocities[i]-quietest)/range) : .5;
+  // Match the reach to the original interval, not to the extended scoring window.
+  const blend=clamp01((gap-.18)/.14);
+  const xStep=.063+(Math.min(.27,.12+gap*.21)-.063)*blend;
+  const yStep=.083+(Math.min(.56,.25+gap*.34)-.083)*blend;
+  const x=prev?Math.max(prev.x-xStep,Math.min(prev.x+xStep,goalX)):goalX;
+  const y=prev&&(blend<1||(goalY>0&&goalY<1))?Math.max(prev.y-yStep,Math.min(prev.y+yStep,goalY)):goalY;
+  list.push({x,y});
+ }
+ return list;
+}
+function cuePosition(i,w,h){
+ const pos=layout[i]||{x:.5,y:.5};
+ const edgeX=Math.min(23,w*.085),edgeY=Math.min(19,h*.065);
+ return {x:edgeX+(w-2*edgeX)*pos.x,y:edgeY+(h-2*edgeY)*pos.y};
+}
+function resetClock(i){shownIndex=-1;due=performance.now()/1000+1.7;}
+function precisionScore(error,distance,w,h){
+ const centerSlack=Math.max(9,Math.min(w,h)*.034);
+ const missDistance=Math.max(42,Math.min(w,h)*.24);
+ const timeAccuracy=clamp01(1-Math.max(0,error-.075)/.35);
+ const placeAccuracy=clamp01(1-Math.max(0,distance-centerSlack)/(missDistance-centerSlack));
+ return Math.round(100*timeAccuracy*placeAccuracy);
+}
+function setMode(){
+ hud.hidden=!enabled;layer.hidden=!enabled;fx.hidden=!enabled;if(!enabled)fx.replaceChildren();p.classList.toggle('guide-enabled',enabled);renderHud();
+}
+const rankPath=['dreamtouch_game_v1',track+'_n'+groups.length,'scores'];
+ async function starterScores(){
+ const names=await availableNames();
+ const ratios=[.875,.796,.733,.680,.607];
+ return names.map((alias,i)=>({alias,score:Math.round(groups.length*100*ratios[i]),reference:true}));
+}
+ function mergeRanks(real,referenceScores){
+  const aliasKey=alias=>alias.normalize('NFKC').toLowerCase();
+  const used=new Set(real.map(d=>aliasKey(d.alias)));
+  const fill=referenceScores.filter(d=>!used.has(aliasKey(d.alias))).slice(0,Math.max(0,20-real.length));
+  return real.concat(fill).sort((a,b)=>b.score-a.score||Number(!!a.reference)-Number(!!b.reference)).slice(0,20);
+ }
+const rankConfig={apiKey:'AIzaSyD5EAMg-0p54f8bPq8SVdZ_ePg5Xso3cmg',authDomain:'arm1-acbba.firebaseapp.com',projectId:'arm1-acbba',appId:'1:408825932019:web:10f2079b590b4c9ca3af86'};
+const el=id=>document.getElementById(id);
+const gameButton=el('dtGame'),aliasDialog=el('dtAliasDialog'),ranksDialog=el('dtRanksDialog');
+const aliasInput=el('dtAlias'),aliasError=el('dtAliasError'),rankStatus=el('dtRankStatus'),rankResult=el('dtRankResult'),rankRetry=el('dtRankRetry');
+const ranks=el('dtRanks'),ranksStatus=el('dtRanksStatus');
+ const finalRanks=el('dtFinalRanks'),finalRanksStatus=el('dtFinalRanksStatus'),finalRanksRetry=el('dtFinalRanksRetry');
+let playerAlias='',run=0,pendingRank=null,rankState=null,sdkPromise=null,authPromise=null;
+const ui={
+ es:{game:'Jugar',rank:'Clasificación',alias:'Nombre o alias',info:'Usa un apodo. Tu resultado será público.',go:'Empezar partida',cancel:'Cancelar',close:'Cerrar',retry:'Reintentar',bad:'Elige un apodo de 2 a 20 caracteres, sin insultos ni símbolos raros.',saving:'Guardando puntuación…',saved:'Puntuación guardada.',best:'Tu mejor marca sigue siendo',saveError:'No se pudo guardar la puntuación.',loading:'Cargando clasificación…',empty:'Todavía no hay puntuaciones.',loadError:'No se pudo cargar la clasificación.'},
+ en:{game:'Game',rank:'Leaderboard',alias:'Name or nickname',info:'Use a nickname. Your result will be public.',go:'Start game',cancel:'Cancel',close:'Close',retry:'Retry',bad:'Choose a nickname with 2 to 20 characters, without offensive words or unusual symbols.',saving:'Saving score…',saved:'Score saved.',best:'Your best score is still',saveError:'Could not save your score.',loading:'Loading leaderboard…',empty:'No scores yet.',loadError:'Could not load the leaderboard.'},
+ zh:{game:'遊戲',rank:'排行榜',alias:'名字或暱稱',info:'請使用暱稱。你的成績將公開。',go:'開始遊戲',cancel:'取消',close:'關閉',retry:'重試',bad:'請使用 2 至 20 個字元，不要使用冒犯性詞語或特殊符號。',saving:'正在儲存分數…',saved:'分數已儲存。',best:'你的最佳成績仍是',saveError:'無法儲存分數。',loading:'正在載入排行榜…',empty:'目前還沒有成績。',loadError:'無法載入排行榜。'}
+};
+const copy=()=>ui[document.documentElement.lang.split('-')[0]]||ui.es;
+const fmt=n=>new Intl.NumberFormat(document.documentElement.lang||'es').format(n);
+function translateRank(){
+ const x=copy();
+ gameButton.textContent=el('dtAliasHeading').textContent=x.game;
+ for(const b of document.querySelectorAll('[data-dt-ranking]')) b.textContent=x.rank;
+ el('dtRanksHeading').textContent=el('dtFinalRanksHeading').textContent=x.rank;
+  finalRanksRetry.textContent=x.retry;
+ el('dtGameForm').querySelector('label').textContent=x.alias;
+ el('dtAliasInfo').textContent=x.info;
+ el('dtGameGo').textContent=x.go;
+ aliasDialog.querySelector('[data-dt-close]').textContent=x.cancel;
+ ranksDialog.querySelector('[data-dt-close]').textContent=x.close;
+ rankRetry.textContent=x.retry;
+ if(rankState)rankStatus.textContent=rankState.key==='best'?x.best+' '+fmt(rankState.score)+'.':x[rankState.key];
+}
+function normalizeAlias(raw){
+ const s=raw.normalize('NFKC').trim().replace(/\s+/gu,' ').replace(/([\p{L}])\1{2,}/giu,'$1');
+ const folded=s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z]/g,'');
+ if(s.length<2||s.length>20||!/^[\p{L}\p{M}0-9]+(?:[ ._-][\p{L}\p{M}0-9]+)*$/u.test(s)||/(puta|puto|mierda|joder|gilipoll|imbecil|fuck|shit|bitch|cabron|maricon|pendej|faggot|nigger)/.test(folded))return '';
+ return s;
+}
+function sdk(){
+ if(!sdkPromise)sdkPromise=Promise.all([
+  import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
+  import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),
+  import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js')
+ ]).then(([a,f,u])=>{
+  const app=a.initializeApp(rankConfig,'dreamtouch-broken-note');
+  return {db:f.getFirestore(app),f,auth:u.getAuth(app),u};
+ }).catch(error=>{sdkPromise=null;throw error;});
+ return sdkPromise;
+}
+async function account(){
+ const c=await sdk();
+ if(!authPromise)authPromise=(async()=>{
+  await c.auth.authStateReady();
+  return c.auth.currentUser??(await c.u.signInAnonymously(c.auth)).user;
+ })().catch(error=>{authPromise=null;throw error;});
+ return authPromise;
+}
+async function storeRank(payload){
+ const c=await sdk(),user=await account();
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload.alias.toLowerCase()));
+ const key=Array.from(new Uint8Array(hash).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('');
+ const ref=c.f.doc(c.db,...rankPath,user.uid+'_'+key);
+ return c.f.runTransaction(c.db,async tx=>{
+  const previous=(await tx.get(ref)).data();
+  if(previous&&previous.score>=payload.score)return {key:'best',score:previous.score};
+  tx.set(ref,{alias:previous?.alias??payload.alias,score:payload.score,hits:groups.length,updatedAt:c.f.serverTimestamp()});
+  return {key:'saved'};
+ });
+}
+async function saveRank(){
+ const payload=pendingRank;
+ if(!payload||payload.busy)return;
+ payload.busy=true;rankRetry.hidden=true;rankState={key:'saving'};translateRank();
+ try{
+  const result=await storeRank(payload);
+  if(pendingRank===payload){rankState=result;pendingRank=null;translateRank();}
+ }catch(err){
+  if(pendingRank===payload){rankState={key:'saveError'};rankRetry.hidden=false;translateRank();}
+ }finally{payload.busy=false;if(payload.run===run&&!rankResult.hidden)refreshFinalRanks();}
+}
+const rankRequests=new WeakMap();
+ async function readRanks(list,status,isVisible,retry){
+  const request=(rankRequests.get(list)||0)+1;
+  rankRequests.set(list,request);
+  const current=()=>rankRequests.get(list)===request&&isVisible();
+  list.replaceChildren();status.textContent=copy().loading;
+  if(retry)retry.hidden=true;
+  try{
+   const c=await sdk(),f=c.f;
+   const results=await f.getDocsFromServer(f.query(f.collection(c.db,...rankPath),f.orderBy('score','desc'),f.limit(20)));
+   if(!current())return;
+   const seeds=await starterScores();
+   if(!current())return;
+   const entries=mergeRanks(results.docs.map(entry=>entry.data()),seeds);
+   status.textContent=entries.length?'':copy().empty;
+   for(const d of entries){
+    const row=document.createElement('li'),points=document.createElement('b');
+    row.textContent=d.alias;points.textContent=fmt(d.score);row.append(points);
+    list.append(row);
+   }
+  }catch(err){if(current()){status.textContent=copy().loadError;if(retry)retry.hidden=false;}}
+ }
+ function openRanks(){
+  if(!ranksDialog.open)ranksDialog.showModal();
+  return readRanks(ranks,ranksStatus,()=>ranksDialog.open);
+ }
+ function refreshFinalRanks(){
+  const currentRun=run;
+  return readRanks(finalRanks,finalRanksStatus,()=>run===currentRun&&!rankResult.hidden,finalRanksRetry);
+ }
+ finalRanksRetry.onclick=refreshFinalRanks;
+ document.querySelectorAll('[data-dt-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('[data-dt-ranking]').forEach(b=>b.onclick=openRanks);
+rankRetry.onclick=saveRank;
+gameButton.onclick=()=>{aliasError.textContent='';if(!aliasDialog.open)aliasDialog.showModal();aliasInput.focus();};
+el('dtGameForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const alias=normalizeAlias(aliasInput.value);
+ if(!alias){aliasError.textContent=copy().bad;aliasInput.focus();return;}
+ aliasInput.value=alias;playerAlias=alias;enabled=true;aliasDialog.close();beginPerformance();
+ // Authenticate in background without delaying the native audio gesture.
+ sdk().then(account).catch(()=>{});
+});
+const choiceRow=el('start').closest('.dt-listen-choices');if(choiceRow)choiceRow.insertBefore(gameButton,el('start').nextSibling);
+new MutationObserver(translateRank).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+translateRank();
+new MutationObserver(renderHud).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+const guideController={
+ choosePlay(){enabled=false;playerAlias='';},
+ complete(){if(enabled&&played===groups.length){pendingRank={alias:playerAlias,score:total,run};rankResult.hidden=false;finish.classList.add('dt-ranked-finish');finalRanks.replaceChildren();finalRanksStatus.textContent=copy().loading;finalRanksRetry.hidden=true;saveRank();}},
+ reset(){run++;pendingRank=null;rankState=null;rankResult.hidden=true;finish.classList.remove('dt-ranked-finish');rankRetry.hidden=true;layout=buildLayout(Math.random());total=0;last=null;played=0;layer.replaceChildren();fx.replaceChildren();resetClock(0);setMode();},
+ hit(i,x,y){
+  if(!enabled)return;
+  const now=performance.now()/1000;
+  let points=0;const rect=p.getBoundingClientRect();
+  if(shownIndex===i && Number.isFinite(times[i])){
+   const pos=cuePosition(i,p.clientWidth,p.clientHeight);
+   const distance=Math.hypot(x-rect.left-p.clientLeft-pos.x,y-rect.top-p.clientTop-pos.y);
+   points=precisionScore(Math.abs(now-due),distance,p.clientWidth,p.clientHeight);
+  }
+  total+=points;last=points;played++;showScore(points,x,y,rect);renderHud();
+  // Give exceptionally fast notes a short visual grace period; audio still follows the touch.
+  const interval=(times[i+1]??times[i])-times[i];
+  due=now+Math.max(.32,interval);shownIndex=-1;layer.replaceChildren();
+ }
+};
+const originalHit=hit,originalReset=reset,originalHome=goHome;
+hit=function(x,y,id){
+ const before=idx;
+ const outcome=originalHit.apply(this,arguments);
+ if(enabled&&idx===before+1){
+  guideController.hit(before,x,y);
+  if(idx===groups.length)guideController.complete();
+ }
+ return outcome;
+};
+reset=function(){const outcome=originalReset.apply(this,arguments);guideController.reset();return outcome;};
+goHome=function(){guideController.choosePlay();setMode();return originalHome.apply(this,arguments);};
+el('reset').onclick=reset;
+el('home').onclick=el('exit').onclick=goHome;
+for(const id of ['start','dt-listen'])el(id)?.addEventListener('click',()=>{guideController.choosePlay();setMode();},true);
+setMode();
+function step(){
+ if(!panel.hidden&&enabled&&idx<groups.length&&Number.isFinite(times[idx])){
+  const remaining=due-performance.now()/1000;
+  if(remaining<=lead){
+   const w=p.clientWidth,h=p.clientHeight,pos=cuePosition(idx,w,h);
+   const maxRadius=Math.min(96,w*.24,h*.18),minRadius=Math.min(8,maxRadius);
+   let d=layer.firstElementChild;
+   if(shownIndex!==idx||!d){
+    shownIndex=idx;initialRemaining=Math.max(.001,remaining);
+    d=document.createElement('div');d.className='guideTarget';layer.replaceChildren(d);
+   }
+   const radius=minRadius+(maxRadius-minRadius)*clamp01(remaining/initialRemaining);
+   d.style.left=pos.x+'px';d.style.top=pos.y+'px';d.style.width=d.style.height=(radius*2)+'px';
+   d.style.borderColor=remaining<-.25?'#ffd1ad':'';
+   d.style.opacity=remaining<-.25?'.8':'1';
+  }
+ }else if(layer.firstElementChild){layer.replaceChildren();shownIndex=-1;}
+ requestAnimationFrame(step);
+}
+requestAnimationFrame(step);
+})();
