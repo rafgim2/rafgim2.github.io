@@ -2,7 +2,7 @@
 /* La guía puntúa cada pulsación aceptada por el motor original. El MIDI no cambia. */
 (function(){
 'use strict';
-if(document.getElementById('dtGame')||typeof score==='undefined'||typeof scoreTimes==='undefined'||typeof hit!=='function'||typeof reset!=='function'||typeof goHome!=='function')return;
+if(document.documentElement.dataset.dtMode!=='competition'||document.getElementById('dtGame')||typeof score==='undefined'||typeof scoreTimes==='undefined'||typeof hit!=='function'||typeof reset!=='function'||typeof goHome!=='function')return;
 const track=location.pathname.split('/').filter(Boolean).filter(s=>s!=='index.html').at(-1);
 if(!track||!/^[-a-z0-9]{1,70}$/.test(track)||!score.length||scoreTimes.length!==score.length||score.length>50000||scoreTimes.some((t,i)=>!Number.isFinite(t)||(i&&t<scoreTimes[i-1])))return;
 const catalogUrl=new URL('catalog.json',document.currentScript.src);
