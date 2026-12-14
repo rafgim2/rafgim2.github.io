@@ -246,18 +246,30 @@ html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#1427
 #guideTargets .guideTarget{
  --cue-glow:0;
  --cue-anticipation:0;
+ --cue-warning:0;
  border-color:#ffe284;
  box-shadow:0 0 0 2px #122039,inset 0 0 0 1px #122039,
   0 0 calc(7px + 10px * var(--cue-glow)) calc(2px + 4px * var(--cue-glow)) rgba(255,207,118,calc(.19 + .52 * var(--cue-glow))),
   0 0 calc(15px + 16px * var(--cue-glow)) 8px rgba(255,183,76,calc(.05 + .22 * var(--cue-glow))),
-  0 0 22px 4px rgba(134,248,184,calc(.25 * var(--cue-anticipation)));
+  0 0 22px 4px rgba(134,248,184,calc(.25 * var(--cue-anticipation))),
+  0 0 27px 14px rgba(255,235,152,calc(.73 * var(--cue-warning))),
+  0 0 49px 23px rgba(255,190,69,calc(.42 * var(--cue-warning)));
 }
+/* A big, steady burst confined to the target, not a full-screen flash. */
 #guideTargets .guideTarget[data-ready=true]{
- border-color:#78ffb5;
- background:#a1ffdb25;
- box-shadow:0 0 0 2px #122039,inset 0 0 0 1px #122039,0 0 17px 6px #75ffb8ce,0 0 31px 8px #46e78e54;
+ border-color:#eafff1;
+ border-width:4px;
+ background:#40f48c66;
+ box-shadow:0 0 0 2px #0e3027,inset 0 0 0 1px #0e3027,
+  0 0 0 6px #60ffa9,0 0 18px 11px #8affbb,
+  0 0 36px 22px #36ff95e6,0 0 64px 32px #1cff767d;
 }
-#guideTargets .guideTarget[data-ready=true]::after{background:#d9ffe9}`;
+#guideTargets .guideTarget[data-ready=true]::before{
+ content:"";position:absolute;inset:-36px;border-radius:50%;
+ background:radial-gradient(circle,transparent 25%,#72ffb57d 42%,#52ffae35 58%,transparent 73%);
+ pointer-events:none;z-index:-1;
+}
+#guideTargets .guideTarget[data-ready=true]::after{background:#f2fff8;width:10px;height:10px;box-shadow:0 0 0 2px #153626,0 0 13px 3px #a4ffcd}`;
  document.head.append(css);
  const themeCopy=introPanel.querySelector('.copy');
  if(themeCopy)introPanel.style.setProperty('--dt-ink',getComputedStyle(themeCopy).color);
@@ -321,6 +333,8 @@ function cuePosition(i,w,h){
    const glow=progress*progress*(3-2*progress);
    target.style.setProperty('--cue-glow',glow.toFixed(3));
    target.style.setProperty('--cue-anticipation',clamp01((progress-.58)/.42).toFixed(3));
+   // Preview the beat without unlocking the input early.
+   target.style.setProperty('--cue-warning',Math.sqrt(clamp01(1-remaining/.16)).toFixed(3));
    target.dataset.ready=String(remaining<=0);
   }
   frame=requestAnimationFrame(step);
