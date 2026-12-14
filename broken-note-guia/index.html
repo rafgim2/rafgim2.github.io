@@ -144,13 +144,13 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',(
 #guideLast[data-perfect="true"]{color:#a1ffdb}
 #guideResult{color:#d4e8ff;font:600 16px system-ui;margin:0 0 12px}
 #pad.guide-enabled .hint{visibility:hidden}
-#guideScoreFx{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+#guideScoreFx{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}
 #guideScoreFx[hidden]{display:none}
-.guideScorePop{position:absolute;display:block;font:800 clamp(22px,6vw,32px)/1 system-ui;font-variant-numeric:tabular-nums;color:#f2faff;text-shadow:0 1px 5px #020510,0 0 11px #4baaff;white-space:nowrap;transform:translate(-50%,-55%);animation:guide-score-pop .64s ease-out both}
-.guideScorePop[data-points="100"]{color:#a1ffdb;text-shadow:0 1px 5px #020510,0 0 12px #22a889}
-.guideScorePop[data-points="0"]{color:#ffd7b6;text-shadow:0 1px 5px #020510}
-@keyframes guide-score-pop{0%{opacity:1;transform:translate(-50%,-55%) scale(.91)}22%{opacity:1;transform:translate(-50%,-76%) scale(1.05)}53%{opacity:1}100%{opacity:0;transform:translate(-50%,-155%) scale(1)}}
-@media(prefers-reduced-motion:reduce){.guideScorePop{animation-name:guide-score-fade}@keyframes guide-score-fade{0%,55%{opacity:1}100%{opacity:0}}}
+.guideScorePop{position:absolute;display:block;padding:5px 12px;border:1px solid #bce6ff;border-radius:20px;background:#081226;color:#fff;font:800 clamp(24px,6.6vw,34px)/1 system-ui;font-variant-numeric:tabular-nums;box-shadow:0 2px 12px #000b;text-shadow:0 0 8px #61bcff55;white-space:nowrap;transform:translate(-50%,-50%);animation:guide-score-pop 1.15s ease-out both}
+.guideScorePop[data-points="100"]{color:#a1ffdb;border-color:#a1ffdb}
+.guideScorePop[data-points="0"]{color:#ffd7b6;border-color:#ffd7b6}
+@keyframes guide-score-pop{0%,63%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-84%)}}
+@media(prefers-reduced-motion:reduce){.guideScorePop{animation-name:guide-score-fade}@keyframes guide-score-fade{0%,65%{opacity:1}100%{opacity:0}}}
 </style>
 <script>
 /* La guía puntúa cada pulsación aceptada por el motor original. El MIDI no cambia. */
@@ -162,11 +162,15 @@ const layer=document.createElement('div');layer.id='guideTargets';p.append(layer
 const fx=document.createElement('div');fx.id='guideScoreFx';fx.setAttribute('aria-hidden','true');p.append(fx);
 function showScore(points,x,y,rect){
  const width=p.clientWidth,height=p.clientHeight;
- const edgeX=Math.min(38,width/2),edgeTop=Math.min(51,height/2),edgeBottom=Math.min(15,height/2);
+ const edgeX=Math.min(58,width/2),edgeY=Math.min(29,height/2);
+ const localX=x-rect.left-p.clientLeft,localY=y-rect.top-p.clientTop;
+ // Keep the label above the finger; flip it downward near the top edge.
+ const badgeY=localY>=75?localY-55:localY+54;
  const pop=document.createElement('span');pop.className='guideScorePop';pop.textContent='+'+points;pop.dataset.points=String(points);
- pop.style.left=Math.max(edgeX,Math.min(width-edgeX,x-rect.left-p.clientLeft))+'px';
- pop.style.top=Math.max(edgeTop,Math.min(height-edgeBottom,y-rect.top-p.clientTop))+'px';
- pop.addEventListener('animationend',()=>pop.remove(),{once:true});
+ pop.style.left=Math.max(edgeX,Math.min(width-edgeX,localX))+'px';
+ pop.style.top=Math.max(edgeY,Math.min(height-edgeY,badgeY))+'px';
+ const expiry=setTimeout(()=>pop.remove(),1350);
+ pop.addEventListener('animationend',()=>{clearTimeout(expiry);pop.remove();},{once:true});
  fx.append(pop);if(fx.childElementCount>12)fx.firstElementChild.remove();
 }
 const hud=document.createElement('div');hud.id='guideStatus';
@@ -178,7 +182,7 @@ const groups=JSON.parse(document.getElementById('score').textContent);
 const velocities=groups.map(g=>g.reduce((sum,n)=>sum+n[1],0)/Math.max(1,g.length));
 const quietest=Math.min(...velocities),loudest=Math.max(...velocities),range=loudest-quietest;
 const lead=2.2,clamp01=v=>Math.max(0,Math.min(1,v));
-let enabled=true,anchor=0,phase=0,total=0,last=null,played=0,shownIndex=-1,initialRemaining=0;
+let enabled=true,due=0,layout=[],total=0,last=null,played=0,shownIndex=-1,initialRemaining=0;
 const words={es:['Guía','Puntos','Toca el centro al encogerse','¡Exacto!','Puntuación final'],en:['Guide','Points','Tap the center as it shrinks','Perfect!','Final score'],zh:['引導','分數','圓圈縮小時點擊中心','完美！','最終分數']};
 function labels(){return words[document.documentElement.lang.split('-')[0]]||words.es;}
 function renderHud(){
@@ -189,18 +193,29 @@ function renderHud(){
  lastLabel.dataset.perfect=String(last===100);
  result.hidden=played===0;result.textContent=final+': '+total+' / '+(played*100);
 }
-function cuePosition(i,w,h){
- // Golden-ratio spacing cycles across the width without adjacent targets stacking.
- const horizontal=(phase+i*.3819660112501051)%1;
- const strength=range>0 ? clamp01((velocities[i]-quietest)/range) : .5;
- const edgeX=Math.min(23,w*.085),edgeY=Math.min(19,h*.065);
- return {x:edgeX+(w-2*edgeX)*horizontal,y:edgeY+(h-2*edgeY)*(1-strength)};
+function buildLayout(phase){
+ const list=[];
+ for(let i=0;i<groups.length;i++){
+  const prev=list[i-1],gap=i?Math.max(0,times[i]-times[i-1]):1;
+  const goalX=(phase+i*.3819660112501051)%1;
+  const goalY=range>0 ? 1-clamp01((velocities[i]-quietest)/range) : .5;
+  const xStep=Math.min(.27,.12+gap*.21),yStep=Math.min(.56,.25+gap*.34);
+  const x=prev?Math.max(prev.x-xStep,Math.min(prev.x+xStep,goalX)):goalX;
+  const y=prev&&goalY>0&&goalY<1?Math.max(prev.y-yStep,Math.min(prev.y+yStep,goalY)):goalY;
+  list.push({x,y});
+ }
+ return list;
 }
-function resetClock(i){shownIndex=-1;anchor=performance.now()/1000+1.7-(times[i]??times[0]??0);}
+function cuePosition(i,w,h){
+ const pos=layout[i]||{x:.5,y:.5};
+ const edgeX=Math.min(23,w*.085),edgeY=Math.min(19,h*.065);
+ return {x:edgeX+(w-2*edgeX)*pos.x,y:edgeY+(h-2*edgeY)*pos.y};
+}
+function resetClock(i){shownIndex=-1;due=performance.now()/1000+1.7;}
 function precisionScore(error,distance,w,h){
- const centerSlack=Math.max(9,Math.min(w,h)*.022);
- const missDistance=Math.max(42,Math.min(w,h)*.19);
- const timeAccuracy=clamp01(1-Math.max(0,error-.035)/.24);
+ const centerSlack=Math.max(9,Math.min(w,h)*.034);
+ const missDistance=Math.max(42,Math.min(w,h)*.24);
+ const timeAccuracy=clamp01(1-Math.max(0,error-.075)/.35);
  const placeAccuracy=clamp01(1-Math.max(0,distance-centerSlack)/(missDistance-centerSlack));
  return Math.round(100*timeAccuracy*placeAccuracy);
 }
@@ -210,7 +225,7 @@ function setMode(){
 btn.addEventListener('click',()=>{enabled=!enabled;layer.replaceChildren();if(enabled)resetClock(idx);setMode();});
 new MutationObserver(renderHud).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 guideGame={
- reset(){phase=Math.random();total=0;last=null;played=0;layer.replaceChildren();fx.replaceChildren();resetClock(0);setMode();},
+ reset(){layout=buildLayout(Math.random());total=0;last=null;played=0;layer.replaceChildren();fx.replaceChildren();resetClock(0);setMode();},
  hit(i,x,y){
   if(!enabled)return;
   const now=performance.now()/1000;
@@ -218,17 +233,18 @@ guideGame={
   if(shownIndex===i && Number.isFinite(times[i])){
    const pos=cuePosition(i,p.clientWidth,p.clientHeight);
    const distance=Math.hypot(x-rect.left-p.clientLeft-pos.x,y-rect.top-p.clientTop-pos.y);
-   points=precisionScore(Math.abs(now-anchor-times[i]),distance,p.clientWidth,p.clientHeight);
+   points=precisionScore(Math.abs(now-due),distance,p.clientWidth,p.clientHeight);
   }
   total+=points;last=points;played++;showScore(points,x,y,rect);renderHud();
-  // Resynchronise to the accepted press while retaining the next interval in the MIDI.
-  anchor=now-(times[i]??0);shownIndex=-1;layer.replaceChildren();
+  // Give exceptionally fast notes a short visual grace period; audio still follows the touch.
+  const interval=(times[i+1]??times[i])-times[i];
+  due=now+Math.max(.32,interval);shownIndex=-1;layer.replaceChildren();
  }
 };
 setMode();
 function step(){
  if(!panel.hidden&&enabled&&idx<groups.length&&Number.isFinite(times[idx])){
-  const remaining=times[idx]-(performance.now()/1000-anchor);
+  const remaining=due-performance.now()/1000;
   if(remaining<=lead){
    const w=p.clientWidth,h=p.clientHeight,pos=cuePosition(idx,w,h);
    const maxRadius=Math.min(96,w*.24,h*.18),minRadius=Math.min(8,maxRadius);
