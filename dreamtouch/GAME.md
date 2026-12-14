@@ -24,3 +24,7 @@ Each song reads its own top 20 from Firebase ARM1. Audio, score and translations
 - [La cucaracha](https://en.wikipedia.org/wiki/La_Cucaracha#Melody): traditional melody, 3/4 at 92 BPM, one-note piano arrangement with pulsed accents.
 - [Old MacDonald Had a Farm](https://pianoonline.app/songs/old-macdonald/): traditional melody, 4/4 at 96 BPM, one-note piano arrangement with pulsed accents.
 - [Bella ciao](https://en.wikipedia.org/wiki/Bella_ciao#Melody): traditional melody, 4/4 at 82 BPM, one-note piano arrangement with pulsed accents.
+
+### Chopsticks (14 December 2026)
+
+- Euphemia Allan, *The Celebrated Chop Waltz* (1877): [popular 16-bar theme, CC0 reference transcription](https://pianinoapp.com/en/blog/chopsticks-piano/), in C at 104 BPM, 3/4. Both pitches of each pair sound on one DreamTouch tap, with stronger first beats and explicit durations. No film audio or imagery.

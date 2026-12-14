@@ -337,5 +337,21 @@
       "zh": "義大利民謠，速度放慢，只保留主旋律。"
     },
     "image": "./bella-ciao.svg"
+  },
+  {
+    "id": "chopsticks",
+    "title": "Chopsticks",
+    "titleEn": "Chopsticks",
+    "titleZh": "筷子圓舞曲",
+    "composer": "Euphemia Allan",
+    "category": "simple",
+    "theme": "chopsticks",
+    "date": "2026-12-14",
+    "desc": {
+      "es": "El vals del piano gigante de Big: dos notas por toque, a un ritmo fácil.",
+      "en": "The giant-piano waltz from Big: two notes per tap at an easy tempo.",
+      "zh": "電影《飛越未來》的巨型鋼琴圓舞曲，輕鬆速度，每次點擊奏出兩個音。"
+    },
+    "image": "./chopsticks.svg"
   }
 ]
