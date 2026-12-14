@@ -146,11 +146,11 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',(
 #pad.guide-enabled .hint{visibility:hidden}
 #guideScoreFx{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}
 #guideScoreFx[hidden]{display:none}
-.guideScorePop{position:absolute;display:block;padding:5px 12px;border:1px solid #bce6ff;border-radius:20px;background:#081226;color:#fff;font:800 clamp(24px,6.6vw,34px)/1 system-ui;font-variant-numeric:tabular-nums;box-shadow:0 2px 12px #000b;text-shadow:0 0 8px #61bcff55;white-space:nowrap;transform:translate(-50%,-50%);animation:guide-score-pop 1.15s ease-out both}
-.guideScorePop[data-points="100"]{color:#a1ffdb;border-color:#a1ffdb}
-.guideScorePop[data-points="0"]{color:#ffd7b6;border-color:#ffd7b6}
-@keyframes guide-score-pop{0%,63%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-84%)}}
-@media(prefers-reduced-motion:reduce){.guideScorePop{animation-name:guide-score-fade}@keyframes guide-score-fade{0%,65%{opacity:1}100%{opacity:0}}}
+.guideScorePop{position:absolute;display:block;font:750 clamp(14px,4vw,19px)/1 system-ui;font-variant-numeric:tabular-nums;color:#f2faff;text-shadow:0 1px 3px #010613,0 0 5px #010613;white-space:nowrap;transform:translate(-50%,-50%);animation:guide-score-pop .48s ease-out both}
+.guideScorePop[data-points="100"]{color:#a1ffdb}
+.guideScorePop[data-points="0"]{color:#ffd7b6}
+@keyframes guide-score-pop{0%{opacity:0;transform:translate(-50%,-50%)}18%{opacity:1}40%{opacity:1}100%{opacity:0;transform:translate(-50%,calc(-50% - 23px))}}
+@media(prefers-reduced-motion:reduce){.guideScorePop{animation-name:guide-score-fade}@keyframes guide-score-fade{0%,100%{opacity:0}18%,40%{opacity:1}}}
 </style>
 <script>
 /* La guía puntúa cada pulsación aceptada por el motor original. El MIDI no cambia. */
@@ -162,14 +162,14 @@ const layer=document.createElement('div');layer.id='guideTargets';p.append(layer
 const fx=document.createElement('div');fx.id='guideScoreFx';fx.setAttribute('aria-hidden','true');p.append(fx);
 function showScore(points,x,y,rect){
  const width=p.clientWidth,height=p.clientHeight;
- const edgeX=Math.min(58,width/2),edgeY=Math.min(29,height/2);
+ const edgeX=Math.min(30,width/2),edgeY=Math.min(27,height/2);
  const localX=x-rect.left-p.clientLeft,localY=y-rect.top-p.clientTop;
  // Keep the label above the finger; flip it downward near the top edge.
- const badgeY=localY>=75?localY-55:localY+54;
+ const badgeY=localY>=58?localY-36:localY+35;
  const pop=document.createElement('span');pop.className='guideScorePop';pop.textContent='+'+points;pop.dataset.points=String(points);
  pop.style.left=Math.max(edgeX,Math.min(width-edgeX,localX))+'px';
  pop.style.top=Math.max(edgeY,Math.min(height-edgeY,badgeY))+'px';
- const expiry=setTimeout(()=>pop.remove(),1350);
+ const expiry=setTimeout(()=>pop.remove(),620);
  pop.addEventListener('animationend',()=>{clearTimeout(expiry);pop.remove();},{once:true});
  fx.append(pop);if(fx.childElementCount>12)fx.firstElementChild.remove();
 }
