@@ -144,6 +144,13 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',(
 #guideLast[data-perfect="true"]{color:#a1ffdb}
 #guideResult{color:#d4e8ff;font:600 16px system-ui;margin:0 0 12px}
 #pad.guide-enabled .hint{visibility:hidden}
+#guideScoreFx{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+#guideScoreFx[hidden]{display:none}
+.guideScorePop{position:absolute;display:block;font:800 clamp(22px,6vw,32px)/1 system-ui;font-variant-numeric:tabular-nums;color:#f2faff;text-shadow:0 1px 5px #020510,0 0 11px #4baaff;white-space:nowrap;transform:translate(-50%,-55%);animation:guide-score-pop .64s ease-out both}
+.guideScorePop[data-points="100"]{color:#a1ffdb;text-shadow:0 1px 5px #020510,0 0 12px #22a889}
+.guideScorePop[data-points="0"]{color:#ffd7b6;text-shadow:0 1px 5px #020510}
+@keyframes guide-score-pop{0%{opacity:1;transform:translate(-50%,-55%) scale(.91)}22%{opacity:1;transform:translate(-50%,-76%) scale(1.05)}53%{opacity:1}100%{opacity:0;transform:translate(-50%,-155%) scale(1)}}
+@media(prefers-reduced-motion:reduce){.guideScorePop{animation-name:guide-score-fade}@keyframes guide-score-fade{0%,55%{opacity:1}100%{opacity:0}}}
 </style>
 <script>
 /* La guía puntúa cada pulsación aceptada por el motor original. El MIDI no cambia. */
@@ -152,6 +159,16 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',(
 const p=document.getElementById('pad'),panel=document.getElementById('performance'),controls=panel.querySelector('.controls');
 const btn=document.createElement('button');btn.id='guideModeBtn';btn.className='chip';controls.prepend(btn);
 const layer=document.createElement('div');layer.id='guideTargets';p.append(layer);
+const fx=document.createElement('div');fx.id='guideScoreFx';fx.setAttribute('aria-hidden','true');p.append(fx);
+function showScore(points,x,y,rect){
+ const width=p.clientWidth,height=p.clientHeight;
+ const edgeX=Math.min(38,width/2),edgeTop=Math.min(51,height/2),edgeBottom=Math.min(15,height/2);
+ const pop=document.createElement('span');pop.className='guideScorePop';pop.textContent='+'+points;pop.dataset.points=String(points);
+ pop.style.left=Math.max(edgeX,Math.min(width-edgeX,x-rect.left-p.clientLeft))+'px';
+ pop.style.top=Math.max(edgeTop,Math.min(height-edgeBottom,y-rect.top-p.clientTop))+'px';
+ pop.addEventListener('animationend',()=>pop.remove(),{once:true});
+ fx.append(pop);if(fx.childElementCount>12)fx.firstElementChild.remove();
+}
 const hud=document.createElement('div');hud.id='guideStatus';
 const scoreLabel=document.createElement('span'),lastLabel=document.createElement('span');lastLabel.id='guideLast';hud.append(scoreLabel,lastLabel);
 panel.querySelector('footer').append(hud);
@@ -188,22 +205,22 @@ function precisionScore(error,distance,w,h){
  return Math.round(100*timeAccuracy*placeAccuracy);
 }
 function setMode(){
- hud.hidden=!enabled;layer.hidden=!enabled;p.classList.toggle('guide-enabled',enabled);renderHud();
+ hud.hidden=!enabled;layer.hidden=!enabled;fx.hidden=!enabled;if(!enabled)fx.replaceChildren();p.classList.toggle('guide-enabled',enabled);renderHud();
 }
 btn.addEventListener('click',()=>{enabled=!enabled;layer.replaceChildren();if(enabled)resetClock(idx);setMode();});
 new MutationObserver(renderHud).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 guideGame={
- reset(){phase=Math.random();total=0;last=null;played=0;layer.replaceChildren();resetClock(0);setMode();},
+ reset(){phase=Math.random();total=0;last=null;played=0;layer.replaceChildren();fx.replaceChildren();resetClock(0);setMode();},
  hit(i,x,y){
   if(!enabled)return;
   const now=performance.now()/1000;
-  let points=0;
+  let points=0;const rect=p.getBoundingClientRect();
   if(shownIndex===i && Number.isFinite(times[i])){
-   const rect=p.getBoundingClientRect(),pos=cuePosition(i,p.clientWidth,p.clientHeight);
+   const pos=cuePosition(i,p.clientWidth,p.clientHeight);
    const distance=Math.hypot(x-rect.left-p.clientLeft-pos.x,y-rect.top-p.clientTop-pos.y);
    points=precisionScore(Math.abs(now-anchor-times[i]),distance,p.clientWidth,p.clientHeight);
   }
-  total+=points;last=points;played++;renderHud();
+  total+=points;last=points;played++;showScore(points,x,y,rect);renderHud();
   // Resynchronise to the accepted press while retaining the next interval in the MIDI.
   anchor=now-(times[i]??0);shownIndex=-1;layer.replaceChildren();
  }
