@@ -209,5 +209,37 @@
       "en": "Variations on an unforgettable theme.",
       "zh": "難忘主題的變奏。"
     }
+  },
+  {
+    "id": "campana-sobre-campana",
+    "title": "Campana sobre campana",
+    "titleEn": "Campana sobre campana",
+    "titleZh": "鐘聲響又響",
+    "composer": "Tradicional andaluz",
+    "category": "simple",
+    "theme": "campana-sobre-campana",
+    "date": "2026-12-14",
+    "desc": {
+      "es": "El villancico andaluz, con una estrofa y su estribillo.",
+      "en": "One verse and the chorus of the traditional Andalusian carol.",
+      "zh": "安達盧西亞傳統聖誕歌，包含一段主歌與副歌。"
+    },
+    "image": "./campana-sobre-campana.svg"
+  },
+  {
+    "id": "frere-jacques",
+    "title": "Frère Jacques",
+    "titleEn": "Frère Jacques",
+    "titleZh": "兩隻老虎",
+    "composer": "Tradicional francesa",
+    "category": "simple",
+    "theme": "frere-jacques",
+    "date": "2026-12-14",
+    "desc": {
+      "es": "La melodía de Fray Santiago, con frases que se repiten.",
+      "en": "The familiar French round, with short, repeated phrases.",
+      "zh": "熟悉的〈兩隻老虎〉旋律，樂句簡短又重複。"
+    },
+    "image": "./frere-jacques.svg"
   }
 ]

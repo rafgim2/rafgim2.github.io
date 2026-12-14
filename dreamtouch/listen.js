@@ -3,6 +3,24 @@
 (()=>{
 'use strict';
 if(typeof score==='undefined'||typeof scoreTimes==='undefined'||!score.length||scoreTimes.length!==score.length)return;
+// For unshaped MIDI, use gentle musical accents rather than a volume sweep.
+const scoreNode=document.getElementById('score');
+if(scoreNode&&!scoreNode.dataset.dynamics&&new Set(score.flat().map(n=>n[1])).size===1){
+ const explicitBeat=Number(scoreNode.dataset.beatSeconds), beats=Number(scoreNode.dataset.beatsPerBar)||4;
+ const origin=Number(scoreNode.dataset.downbeatSeconds??scoreTimes[0]);
+ const intervals=scoreTimes.slice(1).map((t,i)=>t-scoreTimes[i]).filter(t=>t>.08&&t<1.6).sort((a,b)=>a-b);
+ const median=intervals[Math.floor(intervals.length/2)]||.5;
+ const beat=explicitBeat>0?explicitBeat:median<.36?2*median:median;
+ const phase=t=>(t-origin)/beat, near=q=>Math.abs(q-Math.round(q))<=.16;
+ const grid=explicitBeat>0||scoreTimes.filter(t=>near(phase(t))||near(phase(t)*2)).length>=.86*scoreTimes.length;
+ score.forEach((g,i)=>{
+  const q=phase(scoreTimes[i]), bar=((Math.round(q)%beats)+beats)%beats;
+  const v=grid&&near(q)?bar===0?96:beats===4&&bar===2?85:77:grid?70:78;
+  g.forEach(n=>{n[1]=v-(n[2]===1?4:0);});
+ });
+ scoreNode.dataset.dynamics='pulse';
+ scoreNode.textContent=JSON.stringify(score);
+}
 const langs={es:{listen:'Escuchar',stop:'Detener',loading:'Preparando audio…',playing:'Escuchando',hint:'Escucha el ritmo de la obra',touch:'Tocar',again:'Volver a escuchar'},en:{listen:'Listen',stop:'Stop',loading:'Preparing audio…',playing:'Listening',hint:'Listen to the rhythm of the piece',touch:'Play',again:'Listen again'},'zh-Hant':{listen:'聆聽',stop:'停止',loading:'正在準備音訊…',playing:'聆聽中',hint:'聆聽樂曲的節奏',touch:'演奏',again:'再次聆聽'}};
 const words=()=>langs[document.documentElement.lang]||langs.es;
 const css=document.createElement('style');css.textContent='.dt-listen-choices{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;max-width:100%}.dt-listen-choices .primary{min-width:0;margin:0;padding:13px 22px}.dt-listen-button{font:600 14px system-ui,sans-serif;padding:12px 19px;border-radius:22px;border:1px solid currentColor;background:transparent;color:inherit;min-height:44px}.dt-listen-button:disabled{opacity:.55}.dt-listening #pad{cursor:default}.dt-listening #pedal{display:none}.dt-listen-stop{min-height:38px}.dt-listen-stop[hidden]{display:none!important}@media(max-height:500px){.dt-listen-choices .primary,.dt-listen-button{padding:9px 16px;min-height:36px}}';document.head.appendChild(css);
@@ -25,7 +43,7 @@ async function begin(){if(preparing||running||starting)return;preparing=true;con
 listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel();goHome();});for(const id of ['reset','exit','home','again','start'])document.getElementById(id)?.addEventListener('click',()=>{if(running||preparing)cancel();},true);document.addEventListener('visibilitychange',()=>{if(document.hidden&&(running||preparing)){cancel();goHome();}});
 if(!document.getElementById('dtGame')){
  const extension=document.createElement('script');
- extension.src=new URL('game.js?v=4',document.currentScript.src).href;
+ extension.src=new URL('game.js?v=5',document.currentScript.src).href;
  document.head.append(extension);
 }
 })();
