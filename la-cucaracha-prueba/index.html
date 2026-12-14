@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-dt-palette="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#070a18"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex"><title>La cucaracha · Prueba de diana fija</title>
+<html lang="es" data-dt-palette="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#070a18"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="robots" content="noindex"><title>La cucaracha · Prueba de diana con halo</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:#070a18;color:#eaf0ff;font-family:system-ui,-apple-system,sans-serif;user-select:none}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:2px solid #e8c68b;outline-offset:4px} [hidden]{display:none!important}
 #app{position:fixed;inset:0;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#192e50 0,#0e1329 38%,#060814 82%)}canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -214,16 +214,6 @@ listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel
  const introPanel=el('intro'),startEl=el('start'),p=el('pad'),panel=el('performance');
  if(!introPanel||!startEl||!p||!panel||el('dtGuide'))return;
  const times=scoreTimes,clamp01=v=>Math.max(0,Math.min(1,v));
- // Hold the guide in one place for each run of at least three closely spaced notes.
- const fast=new Set();
- for(let first=0;first<times.length;){
-  let end=first;
-  while(end+1<times.length && times[end+1]-times[end]<=.36)end++;
-  if(end-first>=2)for(let i=first;i<=end;i++)fast.add(i);
-  first=end+1;
- }
- const minimal=matchMedia('(prefers-reduced-motion: reduce)');
-
  const velocities=score.map(g=>g.reduce((sum,n)=>sum+n[1],0)/Math.max(1,g.length));
  const pulseDynamics=el('score')?.dataset.dynamics==='pulse';
  const quietest=velocities.reduce((a,b)=>Math.min(a,b),Infinity);
@@ -252,10 +242,19 @@ listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel
 #guideTargets[hidden]{display:none}
 #intro .dt-guide-copy{margin:8px 0 0;padding:7px 12px;border-radius:12px;background:#121e35;color:#eef6ff;font:500 13px/1.35 system-ui,sans-serif;max-width:320px}
 html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#142744}
-#guideTargets .guideTarget[data-ready=true]{border-color:#a1ffdb}
-#guideTargets .guideTarget[data-ready=true]::after{background:#a1ffdb}
-#guideTargets .guideTarget[data-fixed=true]{box-shadow:0 0 0 2px #122039,inset 0 0 0 1px #122039,0 0 12px #0b1528b8}
-#guideTargets .guideTarget[data-fixed=true][data-ready=true]{background:#a1ffdb28}`;
+/* Preview: keep the dark outline, add light outside the rim, not over the notes. */
+#guideTargets .guideTarget{
+ border-color:#ffe284;
+ box-shadow:0 0 0 2px #122039,inset 0 0 0 1px #122039,0 0 0 4px #ffc96e55,0 0 13px 4px #ffc45eb8,0 0 27px 8px #ffae492e;
+}
+#guideTargets .guideTarget[data-ready=true]{
+ border-color:#fff1b8;
+ box-shadow:0 0 0 2px #122039,inset 0 0 0 1px #122039,0 0 0 5px #ffe2a184,0 0 14px 6px #ffd17ad6,0 0 29px 9px #ffaf4055;
+}
+#guideTargets .guideTarget[data-ready=true]::after{background:#fff4cd}
+@media(min-width:300px) and (prefers-reduced-motion:no-preference){
+ #guideTargets .guideTarget{transition:box-shadow 95ms ease-out,border-color 95ms ease-out}
+}`;
  document.head.append(css);
  const themeCopy=introPanel.querySelector('.copy');
  if(themeCopy)introPanel.style.setProperty('--dt-ink',getComputedStyle(themeCopy).color);
@@ -265,9 +264,9 @@ html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#1427
  startEl.after(button);(startEl.closest('.dt-listen-choices')||button).after(description);
  const layer=document.createElement('div');layer.id='guideTargets';layer.hidden=true;layer.setAttribute('aria-hidden','true');p.append(layer);
  const translations={
-  es:['Probar diana fija','En las notas rápidas, pulsa cuando se ilumine el mismo círculo. En las lentas, sigue la diana. Puedes tomarte tu tiempo: esta prueba no da puntos.'],
-  en:['Try the fixed target','For fast notes, tap when the same circle lights up. For slower notes, follow the target. Take your time: there’s no scoring in this demo.'],
-  zh:['試玩固定圓圈','快速音符出現時，等同一個圓圈亮起就輕觸。慢速音符則跟著移動的圓圈。可以慢慢來，試玩不計分。']
+  es:['Probar diana con halo','La diana se mueve como antes. El halo se enciende más cuando toca pulsar. Prueba sin puntos ni clasificación.'],
+  en:['Try the glowing target','The target moves as before. Its glow brightens when it’s time to tap. Demo without scores or rankings.'],
+  zh:['試玩光暈圓圈','圓圈會移動，光暈變亮時就輕觸。此試玩不計分，也沒有排行榜。']
  };
  function translate(){const [label,copy]=translations[document.documentElement.lang.split('-')[0]]||translations.es;
   button.textContent=label;description.textContent=copy;
@@ -304,30 +303,26 @@ function cuePosition(i,w,h){
   if(!enabled||panel.hidden||idx>=score.length){clearCue();return;}
   const remaining=due-performance.now()/1000;
   if(remaining<=2.2){
-   const w=p.clientWidth,h=p.clientHeight,fixed=fast.has(idx),pos=fixed?{x:w*.5,y:h*.47}:cuePosition(idx,w,h);
+   const w=p.clientWidth,h=p.clientHeight,pos=cuePosition(idx,w,h);
    const maxRadius=Math.min(96,w*.24,h*.18),minRadius=Math.min(8,maxRadius);
    let target=layer.firstElementChild;
    if(shown!==idx||!target){
     shown=idx;initialRemaining=Math.max(.001,remaining);
-    if(!target){target=document.createElement('div');target.className='guideTarget';layer.replaceChildren(target);}
+    target=document.createElement('div');target.className='guideTarget';layer.replaceChildren(target);
    }
-   const radius=fixed?Math.min(29,w*.14,h*.15)+(minimal.matches?0:4*clamp01(1-remaining/.16)):minRadius+(maxRadius-minRadius)*clamp01(remaining/initialRemaining);
+   const radius=minRadius+(maxRadius-minRadius)*clamp01(remaining/initialRemaining);
    target.style.left=pos.x+'px';target.style.top=pos.y+'px';
    target.style.width=target.style.height=(radius*2)+'px';
-   target.dataset.fixed=String(fixed);target.dataset.ready=String(remaining<=0);
+   target.dataset.ready=String(remaining<=0);
   }
   frame=requestAnimationFrame(step);
  }
  const originalHit=hit,originalReset=reset,originalHome=goHome;
- hit=function(x,y,id){
+ hit=function(){
   const before=idx;
-  // A fixed touch location should not flatten the phrasing. Use the original
-  // guide's musical height for sound, not the fixed ring's screen position.
-  const rect=enabled&&fast.has(before)?p.getBoundingClientRect():null;
-  const outcome=originalHit.call(this,x,rect?rect.top+rect.height*(.08+.84*layout[before].y):y,id);
+  const outcome=originalHit.apply(this,arguments);
   if(enabled&&idx===before+1){
-   if(!fast.has(before)||!fast.has(idx))clearCue();
-   else if(layer.firstElementChild)layer.firstElementChild.dataset.ready='false';
+   clearCue();
    // Follow each recorded onset gap; a late tap never skips a note.
    due=performance.now()/1000+((times[idx]??times[before])-times[before]);
   }
