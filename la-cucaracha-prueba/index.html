@@ -245,16 +245,15 @@ html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#1427
 /* The halo builds smoothly from the same clock that shrinks the ring. */
 #guideTargets .guideTarget{
  --cue-glow:0;
- --cue-anticipation:0;
  --cue-warning:0;
- border-color:#ffe284;
+ border-color:#fff0ac;
  background:radial-gradient(circle,rgba(255,244,197,calc(.14 + .60 * var(--cue-warning))) 0%,rgba(255,204,115,calc(.08 + .52 * var(--cue-warning))) 67%,rgba(190,111,21,calc(.09 + .24 * var(--cue-warning))) 100%);
  box-shadow:0 0 0 2px #122039,inset 0 0 0 1px #122039,
-  0 0 calc(7px + 10px * var(--cue-glow)) calc(2px + 4px * var(--cue-glow)) rgba(255,207,118,calc(.19 + .52 * var(--cue-glow))),
-  0 0 calc(15px + 16px * var(--cue-glow)) 8px rgba(255,183,76,calc(.05 + .22 * var(--cue-glow))),
-  0 0 22px 4px rgba(134,248,184,calc(.25 * var(--cue-anticipation))),
-  0 0 27px 14px rgba(255,235,152,calc(.73 * var(--cue-warning))),
-  0 0 49px 23px rgba(255,190,69,calc(.42 * var(--cue-warning)));
+  0 0 0 4px rgba(255,219,107,calc(.44 + .45 * var(--cue-glow))),
+  0 0 calc(13px + 12px * var(--cue-glow)) calc(4px + 5px * var(--cue-glow)) rgba(255,210,101,calc(.52 + .42 * var(--cue-glow))),
+  0 0 calc(31px + 19px * var(--cue-glow)) calc(9px + 10px * var(--cue-glow)) rgba(255,164,45,calc(.22 + .48 * var(--cue-glow))),
+  0 0 27px 15px rgba(255,235,152,calc(.74 * var(--cue-warning))),
+  0 0 54px 25px rgba(255,185,55,calc(.56 * var(--cue-warning)));
 }
 /* A big, steady burst confined to the target, not a full-screen flash. */
 #guideTargets .guideTarget[data-ready=true]{
@@ -333,7 +332,6 @@ function cuePosition(i,w,h){
    const progress=1-clamp01(remaining/initialRemaining);
    const glow=progress*progress*(3-2*progress);
    target.style.setProperty('--cue-glow',glow.toFixed(3));
-   target.style.setProperty('--cue-anticipation',clamp01((progress-.58)/.42).toFixed(3));
    // Preview the beat without unlocking the input early.
    target.style.setProperty('--cue-warning',Math.sqrt(clamp01(1-remaining/.16)).toFixed(3));
    target.dataset.ready=String(remaining<=0);
