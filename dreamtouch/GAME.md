@@ -52,3 +52,7 @@ Competir uses the existing per-song ARM1 leaderboard, saves completed best score
 ### Readable text
 
 - Track pages load the shared `readable.css` and declare a `data-dt-palette` of `light` or `dark`. Use the palette for result notices, instructions and lyrics. Small labels over artwork use their own contrast surface. Ranking milestone overlays stay translucent, with a palette-specific outline and the solid rank still shown in the footer.
+
+### Playback text by category
+
+In Música sencilla, leave the verses array and each localized verses array empty, and hide the verse container. This applies to listening as well as playing. Keep controls, song title, instructions, scores, and translations for those controls. In original compositions and classics, retain the existing poetic or explanatory playback text.
