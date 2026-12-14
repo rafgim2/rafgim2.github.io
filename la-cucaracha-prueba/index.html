@@ -295,7 +295,7 @@ html[data-dt-palette=light] #intro .dt-guide-copy{background:#fffaf0;color:#1427
 }
 function cuePosition(i,w,h){
  const pos=layout[i]||{x:.5,y:.5};
- const edgeX=Math.min(23,w*.085),edgeY=Math.min(19,h*.065);
+ const edgeX=Math.min(30,w*.17),edgeY=Math.min(30,h*.17);
  return {x:edgeX+(w-2*edgeX)*pos.x,y:edgeY+(h-2*edgeY)*pos.y};
 }
 
@@ -307,7 +307,8 @@ function cuePosition(i,w,h){
   const remaining=due-performance.now()/1000;
   if(remaining<=2.2){
    const w=p.clientWidth,h=p.clientHeight,pos=cuePosition(idx,w,h);
-   const maxRadius=Math.min(96,w*.24,h*.18),minRadius=Math.min(8,maxRadius);
+   const maxRadius=Math.min(96,w*.24,h*.18);
+   const minRadius=Math.min(26,Math.max(19,Math.min(w,h)*.085),maxRadius*.75);
    let target=layer.firstElementChild;
    if(shown!==idx||!target){
     shown=idx;initialRemaining=Math.max(.001,remaining);
