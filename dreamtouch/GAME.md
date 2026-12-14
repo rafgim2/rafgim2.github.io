@@ -6,6 +6,8 @@ Both modes draw targets from the score’s dynamics and bring adjacent targets t
 
 Competition saves only a completed personal best, reads its own top 20, and uses the existing local benchmark entries without writing them to Firebase. Existing Firebase data is not deleted when a piece switches to the guided mode.
 
+Both modes show a golden arrival cloud on each new target after the first. Keep the current shared `readable.css` (v2 or later) on every track. This effect decorates the new target for up to 800 ms; it never replaces the target, changes timing or scoring, persists after a tap, or runs with reduced motion.
+
 ## Easy repertoire
 
 - **Cumpleaños feliz**: original simplified accompaniment in C major, 3/4. The anacrusis is light; bar downbeats have the primary accent. Public-domain melody after [Mildred J. Hill](https://imslp.org/wiki/Happy_Birthday_to_You_(Hill,_Mildred)). The listening and game timing are set to half the original DreamTouch tempo (48 quarter-note beats per minute).

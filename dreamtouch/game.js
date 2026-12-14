@@ -333,7 +333,7 @@ function step(){
    let d=layer.firstElementChild;
    if(shownIndex!==idx||!d){
     shownIndex=idx;initialRemaining=Math.max(.001,remaining);
-    d=document.createElement('div');d.className='guideTarget';layer.replaceChildren(d);
+    d=document.createElement('div');d.className='guideTarget';if(idx>0)d.classList.add('dt-cue-arriving');layer.replaceChildren(d);
    }
    const radius=minRadius+(maxRadius-minRadius)*clamp01(remaining/initialRemaining);
    d.style.left=pos.x+'px';d.style.top=pos.y+'px';d.style.width=d.style.height=(radius*2)+'px';

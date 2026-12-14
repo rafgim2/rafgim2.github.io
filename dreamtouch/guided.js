@@ -90,7 +90,7 @@ function cuePosition(i,w,h){
    let target=layer.firstElementChild;
    if(shown!==idx||!target){
     shown=idx;initialRemaining=Math.max(.001,remaining);
-    target=document.createElement('div');target.className='guideTarget';layer.replaceChildren(target);
+    target=document.createElement('div');target.className='guideTarget';if(idx>0)target.classList.add('dt-cue-arriving');layer.replaceChildren(target);
    }
    const radius=minRadius+(maxRadius-minRadius)*clamp01(remaining/initialRemaining);
    target.style.left=pos.x+'px';target.style.top=pos.y+'px';
