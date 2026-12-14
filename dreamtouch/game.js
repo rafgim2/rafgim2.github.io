@@ -30,10 +30,10 @@ const startEl=document.getElementById('start');
  const introPanel=document.getElementById('intro');
  const themeCopy=introPanel?.querySelector('.copy');
  if(themeCopy)introPanel.style.setProperty('--dt-ink',getComputedStyle(themeCopy).color);
-startEl.insertAdjacentHTML('afterend',"<button type=\"button\" class=\"primary dt-game-button\" id=\"dtGame\">Jugar</button>");
+startEl.insertAdjacentHTML('afterend',"<button type=\"button\" class=\"primary dt-game-button\" id=\"dtGame\">Competir</button>");
 (startEl.closest('.dt-listen-choices')||startEl).insertAdjacentHTML('afterend',"<button type=\"button\" class=\"secondary dt-ranking-button\" data-dt-ranking>Clasificación</button>");
 document.getElementById('again').insertAdjacentHTML('beforebegin',"<div id=\"dtRankResult\" hidden><p id=\"dtRankStatus\" role=\"status\"></p><button class=\"secondary\" type=\"button\" id=\"dtRankRetry\" hidden>Reintentar</button><section class=\"dt-final-board\" aria-labelledby=\"dtFinalRanksHeading\"><h2 id=\"dtFinalRanksHeading\">Clasificación</h2><p id=\"dtFinalRanksStatus\" role=\"status\"></p><ol id=\"dtFinalRanks\"></ol><button type=\"button\" class=\"secondary\" id=\"dtFinalRanksRetry\" hidden>Reintentar</button></section></div>");
-document.body.insertAdjacentHTML('beforeend',"<dialog id=\"dtAliasDialog\" class=\"dt-rank-dialog\" aria-labelledby=\"dtAliasHeading\"><form id=\"dtGameForm\"><h2 id=\"dtAliasHeading\">Jugar</h2><label for=\"dtAlias\">Nombre o alias</label><input id=\"dtAlias\" maxlength=\"24\" autocomplete=\"off\" spellcheck=\"false\" required aria-describedby=\"dtAliasInfo dtAliasError\"><p id=\"dtAliasInfo\">Usa un apodo. Tu resultado será público.</p><p id=\"dtAliasError\" role=\"alert\"></p><button type=\"submit\" class=\"primary\" id=\"dtGameGo\">Empezar partida</button><button type=\"button\" class=\"secondary\" data-dt-close>Cancelar</button></form></dialog><dialog id=\"dtRanksDialog\" class=\"dt-rank-dialog\" aria-labelledby=\"dtRanksHeading\"><h2 id=\"dtRanksHeading\">Clasificación</h2><p id=\"dtRanksStatus\" role=\"status\"></p><ol id=\"dtRanks\"></ol><button type=\"button\" class=\"secondary\" data-dt-close>Cerrar</button></dialog>");
+document.body.insertAdjacentHTML('beforeend',"<dialog id=\"dtAliasDialog\" class=\"dt-rank-dialog\" aria-labelledby=\"dtAliasHeading\"><form id=\"dtGameForm\"><h2 id=\"dtAliasHeading\">Competir</h2><label for=\"dtAlias\">Nombre o alias</label><input id=\"dtAlias\" maxlength=\"24\" autocomplete=\"off\" spellcheck=\"false\" required aria-describedby=\"dtAliasInfo dtAliasError\"><p id=\"dtAliasInfo\">Usa un apodo. Tu resultado será público.</p><p id=\"dtAliasError\" role=\"alert\"></p><button type=\"submit\" class=\"primary\" id=\"dtGameGo\">Empezar partida</button><button type=\"button\" class=\"secondary\" data-dt-close>Cancelar</button></form></dialog><dialog id=\"dtRanksDialog\" class=\"dt-rank-dialog\" aria-labelledby=\"dtRanksHeading\"><h2 id=\"dtRanksHeading\">Clasificación</h2><p id=\"dtRanksStatus\" role=\"status\"></p><ol id=\"dtRanks\"></ol><button type=\"button\" class=\"secondary\" data-dt-close>Cerrar</button></dialog>");
 const p=document.getElementById('pad'),panel=document.getElementById('performance');
 const layer=document.createElement('div');layer.id='guideTargets';p.append(layer);
 const fx=document.createElement('div');fx.id='guideScoreFx';fx.setAttribute('aria-hidden','true');p.append(fx);
@@ -56,7 +56,7 @@ panel.querySelector('footer').append(hud);
 let rankProgress=null;
 import('./rank-progress.js?v=2').then(({attachRankProgress})=>{
  rankProgress=attachRankProgress(hud,groups.length*100,loadProvisionalRanks);
- if(enabled)rankProgress.refresh(playerAlias);
+ if(enabled&&!guidedOnly)rankProgress.refresh(playerAlias);
  renderHud();
 }).catch(()=>{});
 const finish=document.getElementById('finish'),result=document.createElement('p');result.id='guideResult';result.hidden=true;finish.insertBefore(result,document.getElementById('dtRankResult'));
@@ -67,11 +67,12 @@ const velocities=groups.map(g=>g.reduce((sum,n)=>sum+n[1],0)/Math.max(1,g.length
 const pulseDynamics=scoreNode.dataset.dynamics==='pulse'||new Set(groups.flat().map(n=>n[1])).size===1;
 const quietest=velocities.reduce((a,b)=>Math.min(a,b),Infinity),loudest=velocities.reduce((a,b)=>Math.max(a,b),-Infinity),range=loudest-quietest;
 const lead=2.2,clamp01=v=>Math.max(0,Math.min(1,v));
-let enabled=false,due=0,layout=[],total=0,last=null,played=0,shownIndex=-1,initialRemaining=0;
+let enabled=false,guidedOnly=false,due=0,layout=[],total=0,last=null,played=0,shownIndex=-1,initialRemaining=0;
 const words={es:['Guía','Puntos','Toca el centro al encogerse','¡Exacto!','Puntuación final'],en:['Guide','Points','Tap the center as it shrinks','Perfect!','Final score'],zh:['引導','分數','圓圈縮小時點擊中心','完美！','最終分數']};
 function labels(){return words[document.documentElement.lang.split('-')[0]]||words.es;}
 function renderHud(){
  const [,points,hint,perfect,final]=labels();
+ if(guidedOnly){panel.classList.remove('dt-race-active');result.hidden=true;return;}
  panel.classList.toggle('dt-race-active',Boolean(rankProgress&&enabled));
  if(rankProgress)rankProgress.paint(total,played);
  else{
@@ -113,7 +114,7 @@ function precisionScore(error,distance,w,h){
  return Math.round(100*timeAccuracy*placeAccuracy);
 }
 function setMode(){
- hud.hidden=!enabled;layer.hidden=!enabled;fx.hidden=!enabled;if(!enabled)fx.replaceChildren();p.classList.toggle('guide-enabled',enabled);renderHud();
+ hud.hidden=!enabled||guidedOnly;layer.hidden=!enabled;fx.hidden=!enabled||guidedOnly;if(!enabled)fx.replaceChildren();p.classList.toggle('guide-enabled',enabled);renderHud();
 }
 const rankPath=['dreamtouch_game_v1',track+'_n'+groups.length,'scores'];
  async function starterScores(){
@@ -135,14 +136,15 @@ const ranks=el('dtRanks'),ranksStatus=el('dtRanksStatus');
  const finalRanks=el('dtFinalRanks'),finalRanksStatus=el('dtFinalRanksStatus'),finalRanksRetry=el('dtFinalRanksRetry');
 let playerAlias='',run=0,pendingRank=null,rankState=null,sdkPromise=null,authPromise=null;
 const ui={
- es:{game:'Jugar',rank:'Clasificación',alias:'Nombre o alias',info:'Usa un apodo. Tu resultado será público.',go:'Empezar partida',cancel:'Cancelar',close:'Cerrar',retry:'Reintentar',bad:'Elige un apodo de 2 a 20 caracteres, sin insultos ni símbolos raros.',saving:'Guardando puntuación…',saved:'Puntuación guardada.',best:'Tu mejor marca sigue siendo',saveError:'No se pudo guardar la puntuación.',loading:'Cargando clasificación…',empty:'Todavía no hay puntuaciones.',loadError:'No se pudo cargar la clasificación.'},
- en:{game:'Game',rank:'Leaderboard',alias:'Name or nickname',info:'Use a nickname. Your result will be public.',go:'Start game',cancel:'Cancel',close:'Close',retry:'Retry',bad:'Choose a nickname with 2 to 20 characters, without offensive words or unusual symbols.',saving:'Saving score…',saved:'Score saved.',best:'Your best score is still',saveError:'Could not save your score.',loading:'Loading leaderboard…',empty:'No scores yet.',loadError:'Could not load the leaderboard.'},
- zh:{game:'遊戲',rank:'排行榜',alias:'名字或暱稱',info:'請使用暱稱。你的成績將公開。',go:'開始遊戲',cancel:'取消',close:'關閉',retry:'重試',bad:'請使用 2 至 20 個字元，不要使用冒犯性詞語或特殊符號。',saving:'正在儲存分數…',saved:'分數已儲存。',best:'你的最佳成績仍是',saveError:'無法儲存分數。',loading:'正在載入排行榜…',empty:'目前還沒有成績。',loadError:'無法載入排行榜。'}
+ es:{game:'Competir',guided:'Tocar con guía',example:'Ejemplo',rank:'Clasificación',alias:'Nombre o alias',info:'Usa un apodo. Tu resultado será público.',go:'Empezar partida',cancel:'Cancelar',close:'Cerrar',retry:'Reintentar',bad:'Elige un apodo de 2 a 20 caracteres, sin insultos ni símbolos raros.',saving:'Guardando puntuación…',saved:'Puntuación guardada.',best:'Tu mejor marca sigue siendo',saveError:'No se pudo guardar la puntuación.',loading:'Cargando clasificación…',empty:'Todavía no hay puntuaciones.',loadError:'No se pudo cargar la clasificación.'},
+ en:{game:'Compete',guided:'Guided play',example:'Example',rank:'Leaderboard',alias:'Name or nickname',info:'Use a nickname. Your result will be public.',go:'Start game',cancel:'Cancel',close:'Close',retry:'Retry',bad:'Choose a nickname with 2 to 20 characters, without offensive words or unusual symbols.',saving:'Saving score…',saved:'Score saved.',best:'Your best score is still',saveError:'Could not save your score.',loading:'Loading leaderboard…',empty:'No scores yet.',loadError:'Could not load the leaderboard.'},
+ zh:{game:'競賽',guided:'引導演奏',example:'範例',rank:'排行榜',alias:'名字或暱稱',info:'請使用暱稱。你的成績將公開。',go:'開始遊戲',cancel:'取消',close:'關閉',retry:'重試',bad:'請使用 2 至 20 個字元，不要使用冒犯性詞語或特殊符號。',saving:'正在儲存分數…',saved:'分數已儲存。',best:'你的最佳成績仍是',saveError:'無法儲存分數。',loading:'正在載入排行榜…',empty:'目前還沒有成績。',loadError:'無法載入排行榜。'}
 };
 const copy=()=>ui[document.documentElement.lang.split('-')[0]]||ui.es;
 const fmt=n=>new Intl.NumberFormat(document.documentElement.lang||'es').format(n);
 function translateRank(){
  const x=copy();
+ if(guidedButton)guidedButton.textContent=x.guided;
  gameButton.textContent=el('dtAliasHeading').textContent=x.game;
  for(const b of document.querySelectorAll('[data-dt-ranking]')) b.textContent=x.rank;
  el('dtRanksHeading').textContent=el('dtFinalRanksHeading').textContent=x.rank;
@@ -153,6 +155,7 @@ function translateRank(){
  aliasDialog.querySelector('[data-dt-close]').textContent=x.cancel;
  ranksDialog.querySelector('[data-dt-close]').textContent=x.close;
  rankRetry.textContent=x.retry;
+ for(const badge of document.querySelectorAll('[data-dt-example]')) badge.textContent=x.example;
  if(rankState)rankStatus.textContent=rankState.key==='best'?x.best+' '+fmt(rankState.score)+'.':x[rankState.key];
 }
 function normalizeAlias(raw){
@@ -248,7 +251,14 @@ const rankRequests=new WeakMap();
    status.textContent=entries.length?'':copy().empty;
    for(const d of entries){
     const row=document.createElement('li'),points=document.createElement('b');
-    row.textContent=d.alias;points.textContent=fmt(d.score);row.append(points);
+    const name=document.createElement('span');
+    name.textContent=d.alias;
+    if(d.reference){
+     const badge=document.createElement('small');badge.dataset.dtExample='';badge.textContent=copy().example;
+     badge.style.cssText='display:inline-block;margin-inline-start:.5em;opacity:.8;font-size:.75em;font-weight:600';
+     name.append(' ',badge);
+    }
+    points.textContent=fmt(d.score);row.append(name,points);
     list.append(row);
    }
   }catch(err){if(current()){status.textContent=copy().loadError;if(retry)retry.hidden=false;}}
@@ -280,22 +290,37 @@ el('dtGameForm').addEventListener('submit',e=>{
  if(!alias){aliasError.textContent=copy().bad;aliasInput.focus();return;}
  aliasInput.value=alias;playerAlias=alias;
  try{localStorage.setItem(playerAliasKey,alias);}catch(e){}
- enabled=true;aliasDialog.close();beginPerformance();
+ enabled=true;guidedOnly=false;aliasDialog.close();beginPerformance();
  rankProgress?.refresh(alias);
  // Authenticate in background without delaying the native audio gesture.
  sdk().then(account).catch(()=>{});
 });
 const choiceRow=el('start').closest('.dt-listen-choices');if(choiceRow)choiceRow.insertBefore(gameButton,el('start').nextSibling);
+let guidedButton=null;
+if(document.documentElement.hasAttribute('data-dt-guided-option')){
+ guidedButton=document.createElement('button');guidedButton.type='button';guidedButton.className='secondary dt-ranking-button';guidedButton.id='dtPracticeGuide';
+ const rankButton=introPanel.querySelector('[data-dt-ranking]');
+ if(rankButton){
+  const secondaryRow=document.createElement('div');secondaryRow.style.cssText='display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap';
+  rankButton.before(secondaryRow);secondaryRow.append(guidedButton,rankButton);
+ }else (choiceRow||gameButton).after(guidedButton);
+ guidedButton.onclick=()=>{enabled=true;guidedOnly=true;playerAlias='';beginPerformance();};
+}
+
 new MutationObserver(translateRank).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 translateRank();
 new MutationObserver(renderHud).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 const guideController={
- choosePlay(){enabled=false;playerAlias='';},
- complete(){if(enabled&&played===groups.length){pendingRank={alias:playerAlias,score:total,run};rankResult.hidden=false;finish.classList.add('dt-ranked-finish');finalRanks.replaceChildren();finalRanksStatus.textContent=copy().loading;finalRanksRetry.hidden=true;saveRank();}},
+ choosePlay(){enabled=false;guidedOnly=false;playerAlias='';},
+ complete(){if(enabled&&!guidedOnly&&played===groups.length){pendingRank={alias:playerAlias,score:total,run};rankResult.hidden=false;finish.classList.add('dt-ranked-finish');finalRanks.replaceChildren();finalRanksStatus.textContent=copy().loading;finalRanksRetry.hidden=true;saveRank();}},
  reset(){run++;pendingRank=null;rankState=null;rankResult.hidden=true;finish.classList.remove('dt-ranked-finish');rankRetry.hidden=true;layout=buildLayout(Math.random());total=0;last=null;played=0;layer.replaceChildren();fx.replaceChildren();resetClock(0);setMode();},
  hit(i,x,y){
   if(!enabled)return;
   const now=performance.now()/1000;
+  if(guidedOnly){
+   const interval=(times[i+1]??times[i])-times[i];
+   due=now+interval;shownIndex=-1;layer.replaceChildren();return;
+  }
   let points=0;const rect=p.getBoundingClientRect();
   if(shownIndex===i && Number.isFinite(times[i])){
    const pos=cuePosition(i,p.clientWidth,p.clientHeight);

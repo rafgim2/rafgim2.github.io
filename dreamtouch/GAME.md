@@ -1,12 +1,10 @@
 # DreamTouch performance modes
 
-Each track uses the current shared `../dreamtouch/listen.js` and keeps the standard page elements and playback functions (`hit`, `reset`, `goHome`, `beginPerformance`). Set `data-dt-mode="competition"` on the root HTML element **only** for tracks in Música sencilla (`category: "simple"`). Only these load Jugar and its per-track ARM1 leaderboard. The default for originals, classics, and premieres is Tocar con guía, which does not load Firebase, ask for an alias, or score taps. Mark only catalogued, published easy pieces as competitive. Do not publish unreleased pieces early.
+Each published song offers Escuchar, Tocar and Competir. Originals, classics and their premieres also have an optional unscored Tocar con guía. Enable competition with data-dt-mode="competition" and add data-dt-guided-option where appropriate. Do not list or announce unreleased songs early.
 
-Both modes draw targets from the score’s dynamics and bring adjacent targets together in quick passages. The guided mode uses the recorded onset gaps; it waits for the next tap without penalties, and preserves the original notes. For a score without recorded expression, prefer explicit meter-based accents (downbeats 96, secondary beats 85, regular beats 77, subdivisions 70) and set `data-dynamics="pulse"` on the `score` script. If imported MIDI is flat, the listener can generate the same accents using `data-beat-seconds`, `data-beats-per-bar` and optional absolute `data-downbeat-seconds`. Keep genuine performed expression unchanged.
+Use listen.js?v=19 (which loads game.js?v=15), readable.css?v=2, and interpret.js?v=1 with interpret.css?v=1 or later. For future track templates, copy the free-play assessment hooks from an existing track: capture each accepted note group with index and vertical intensity, clear on reset/home, show after the last group. Escuchar and guide modes never receive free-play ratings. Tocar uses a local assessment (relative rhythm 55%, accent contrasts 25%, phrasing timing 20%; neutral reweight if no dynamic contrast in the reference), with a 0–100 count-up, five partial-fill stars, and synchronized audio glide. No alias, score persistence or ranking in Tocar.
 
-Competition saves only a completed personal best, reads its own top 20, and uses the existing local benchmark entries without writing them to Firebase. Existing Firebase data is not deleted when a piece switches to the guided mode.
-
-Both modes show a golden arrival cloud on each new target after the first. Keep the current shared `readable.css` (v2 or later) on every track. This effect decorates the new target for up to 800 ms; it never replaces the target, changes timing or scoring, persists after a tap, or runs with reduced motion.
+Competir uses the existing per-song ARM1 leaderboard, saves completed best scores, and keeps the existing example names and scores clearly marked. Benchmarks are local, not Firebase submissions. Optional guided play shows the targets without registering, saving, or scoring. Both target modes use the approved golden arrival cloud, with no change to music and no cloud on the old target.
 
 ## Easy repertoire
 

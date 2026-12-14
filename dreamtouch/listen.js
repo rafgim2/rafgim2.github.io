@@ -42,7 +42,9 @@ const times=scoreTimes.map(t=>t-scoreTimes[0]);if(times.some((t,i)=>!Number.isFi
 // DreamTouch attack groups contain no MIDI note-off data.
 const nextHand=[Infinity,Infinity],durations=Array(score.length);
 for(let i=score.length-1;i>=0;i--){durations[i]=score[i].map(n=>Math.max(.09,Math.min(4.5,Number.isFinite(nextHand[n[2]])?nextHand[n[2]]-times[i]:1.4)));for(const n of score[i])nextHand[n[2]]=times[i];}
-function translate(){listen.textContent='♪ '+words().listen;stop.textContent=words().stop;startEl.textContent=words().touch;}
+function translate(){listen.textContent='♪ '+words().listen;stop.textContent=words().stop;startEl.textContent=words().touch;
+ const descriptions={es:'Escucha primero. Toca a tu ritmo para ver tu valoración al final, o compite en la clasificación online.',en:'Listen first. Play at your own pace for a personal rating, or compete on the online leaderboard.','zh-Hant':'先聽，再自由演奏並在結束後查看評分，或參加線上競賽。'};
+ const hint=document.getElementById('dt-mode-summary');if(hint)hint.textContent=descriptions[document.documentElement.lang]||descriptions.es;}
 translate();new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 function cancel(){token++;running=false;preparing=false;clearInterval(timer);cancelAnimationFrame(frame);timer=frame=0;for(const src of scheduled){try{src.stop();}catch(e){}}scheduled.clear();stop.hidden=true;listen.disabled=false;document.getElementById('app').classList.remove('dt-listening');}
 const durationData=document.getElementById('score-durations');
@@ -61,7 +63,7 @@ listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel
 if(!document.getElementById('dtGame')){
  const extension=document.createElement('script');
  const mode=document.documentElement.dataset.dtMode;
- extension.src=new URL(mode==='competition'?'game.js?v=14':'guided.js?v=2',document.currentScript.src).href;
+ extension.src=new URL(mode==='competition'?'game.js?v=15':'guided.js?v=2',document.currentScript.src).href;
  document.head.append(extension);
 }
 })();
