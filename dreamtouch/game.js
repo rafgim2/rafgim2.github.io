@@ -53,6 +53,12 @@ function showScore(points,x,y,rect){
 const hud=document.createElement('div');hud.id='guideStatus';
 const scoreLabel=document.createElement('span'),lastLabel=document.createElement('span');lastLabel.id='guideLast';hud.append(scoreLabel,lastLabel);
 panel.querySelector('footer').append(hud);
+let rankProgress=null;
+import('./rank-progress.js?v=1').then(({attachRankProgress})=>{
+ rankProgress=attachRankProgress(hud,groups.length*100,loadProvisionalRanks);
+ if(enabled)rankProgress.refresh(playerAlias);
+ renderHud();
+}).catch(()=>{});
 const finish=document.getElementById('finish'),result=document.createElement('p');result.id='guideResult';result.hidden=true;finish.insertBefore(result,document.getElementById('dtRankResult'));
 const times=JSON.parse(document.getElementById('score-times').textContent);
 const scoreNode=document.getElementById('score');
@@ -66,9 +72,13 @@ const words={es:['Guía','Puntos','Toca el centro al encogerse','¡Exacto!','Pun
 function labels(){return words[document.documentElement.lang.split('-')[0]]||words.es;}
 function renderHud(){
  const [,points,hint,perfect,final]=labels();
+ panel.classList.toggle('dt-race-active',Boolean(rankProgress&&enabled));
+ if(rankProgress)rankProgress.paint(total,played);
+ else{
  scoreLabel.textContent=points+': '+total;
  lastLabel.textContent=last===null?hint:last===100?'+100 · '+perfect:'+'+last;
  lastLabel.dataset.perfect=String(last===100);
+ }
  result.hidden=played===0;result.textContent=final+': '+total+' / '+(played*100);
 }
 function buildLayout(phase){
@@ -170,6 +180,18 @@ async function account(){
  })().catch(error=>{authPromise=null;throw error;});
  return authPromise;
 }
+async function loadProvisionalRanks(alias){
+ // Compare with real scores only. Read once per game; no network on touches.
+ const c=await sdk(),f=c.f;
+ const [board,own]=await Promise.all([
+  f.getDocsFromServer(f.query(f.collection(c.db,...rankPath),f.orderBy('score','desc'),f.limit(21))),
+  account().then(async user=>{
+   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(alias.toLowerCase()));
+   return user.uid+'_'+Array.from(new Uint8Array(hash).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('');
+  }).catch(()=>null)
+ ]);
+ return board.docs.filter(doc=>doc.id!==own).map(doc=>doc.data().score);
+}
 async function storeRank(payload){
  const c=await sdk(),user=await account();
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload.alias.toLowerCase()));
@@ -243,6 +265,7 @@ el('dtGameForm').addEventListener('submit',e=>{
  aliasInput.value=alias;playerAlias=alias;
  try{localStorage.setItem(playerAliasKey,alias);}catch(e){}
  enabled=true;aliasDialog.close();beginPerformance();
+ rankProgress?.refresh(alias);
  // Authenticate in background without delaying the native audio gesture.
  sdk().then(account).catch(()=>{});
 });
