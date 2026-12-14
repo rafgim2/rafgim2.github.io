@@ -32,4 +32,8 @@ Each song reads its own top 20 from Firebase ARM1. Audio, score and translations
 
 ### Score bar during a game
 
-- The horizontal meter below the pad fills against the attainable perfect score. The gold marker is the next reachable rank threshold. Positions are provisional: they compare this run to a one-time snapshot of real results at entry, excluding the player's prior entry for that alias. Tied scores count as not yet overtaken. Example entries are never used. The existing final leaderboard and save behavior are unchanged.
+- The horizontal meter below the pad fills against the attainable perfect score. The gold marker is the next reachable rank threshold. Positions are provisional: they compare this run to a one-time snapshot of real results, one best score per alias at entry, excluding the player's alias. Tied scores count as not yet overtaken. Example entries are never used. The existing final leaderboard and save behavior are unchanged.
+
+### Duplicate aliases
+
+- A song displays one personal best per nickname (NFKC, case- and whitespace-insensitive). Public and provisional rankings deduplicate older rows across browsers; a new game cannot replace a higher score. Each underlying submission remains attached to its own account for authorization. Queries page past duplicates without changing other apps or collections.

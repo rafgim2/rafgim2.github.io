@@ -122,7 +122,7 @@ const rankPath=['dreamtouch_game_v1',track+'_n'+groups.length,'scores'];
  return names.map((alias,i)=>({alias,score:Math.round(groups.length*100*ratios[i]),reference:true}));
 }
  function mergeRanks(real,referenceScores){
-  const aliasKey=alias=>alias.normalize('NFKC').toLowerCase();
+  const aliasKey=rankAliasKey;
   const used=new Set(real.map(d=>aliasKey(d.alias)));
   const fill=referenceScores.filter(d=>!used.has(aliasKey(d.alias))).slice(0,Math.max(0,20-real.length));
   return real.concat(fill).sort((a,b)=>b.score-a.score||Number(!!a.reference)-Number(!!b.reference)).slice(0,20);
@@ -180,17 +180,31 @@ async function account(){
  })().catch(error=>{authPromise=null;throw error;});
  return authPromise;
 }
+// Collapse cross-browser duplicates in each song, without changing row ownership.
+const rankAliasKey=alias=>alias.normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase();
+async function readBestRanks(excludeAlias=''){
+ const c=await sdk(),f=c.f,block=f.collection(c.db,...rankPath);
+ const best=new Map(),skip=rankAliasKey(excludeAlias);
+ let cursor;
+ for(let page=0;page<6&&best.size<20;page++){
+  const order=[f.orderBy('score','desc'),f.limit(30)];
+  if(cursor)order.push(f.startAfter(cursor));
+  const result=await f.getDocsFromServer(f.query(block,...order));
+  for(const entry of result.docs){
+   const d=entry.data();
+   if(typeof d.alias!=='string'||!Number.isSafeInteger(d.score)||d.score<0||d.score>groups.length*100)continue;
+   const key=rankAliasKey(d.alias);
+   if(!key||key===skip)continue;
+   if(!best.has(key)||d.score>best.get(key).score)best.set(key,d);
+  }
+  if(result.docs.length<30)break;
+  cursor=result.docs.at(-1);
+ }
+ return [...best.values()].sort((a,b)=>b.score-a.score).slice(0,20);
+}
 async function loadProvisionalRanks(alias){
- // Compare with real scores only. Read once per game; no network on touches.
- const c=await sdk(),f=c.f;
- const [board,own]=await Promise.all([
-  f.getDocsFromServer(f.query(f.collection(c.db,...rankPath),f.orderBy('score','desc'),f.limit(21))),
-  account().then(async user=>{
-   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(alias.toLowerCase()));
-   return user.uid+'_'+Array.from(new Uint8Array(hash).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('');
-  }).catch(()=>null)
- ]);
- return board.docs.filter(doc=>doc.id!==own).map(doc=>doc.data().score);
+ // Read a snapshot of the real, distinct rivals; no network on touches.
+ return (await readBestRanks(alias)).map(entry=>entry.score);
 }
 async function storeRank(payload){
  const c=await sdk(),user=await account();
@@ -223,12 +237,11 @@ const rankRequests=new WeakMap();
   list.replaceChildren();status.textContent=copy().loading;
   if(retry)retry.hidden=true;
   try{
-   const c=await sdk(),f=c.f;
-   const results=await f.getDocsFromServer(f.query(f.collection(c.db,...rankPath),f.orderBy('score','desc'),f.limit(20)));
+   const results=await readBestRanks();
    if(!current())return;
    const seeds=await starterScores();
    if(!current())return;
-   const entries=mergeRanks(results.docs.map(entry=>entry.data()),seeds);
+   const entries=mergeRanks(results,seeds);
    status.textContent=entries.length?'':copy().empty;
    for(const d of entries){
     const row=document.createElement('li'),points=document.createElement('b');
