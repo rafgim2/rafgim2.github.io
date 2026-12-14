@@ -168,7 +168,6 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',(
 #dtFinalRanksStatus{color:#c0d0e7;font:13px system-ui;margin:8px 0}
 #dtFinalRanks{max-height:min(28dvh,230px);overflow:auto;touch-action:pan-y;margin:6px 0 0;overscroll-behavior:contain}
 #dtFinalRanks:empty,#dtFinalRanksStatus:empty{display:none}
-.dt-rank-reference{display:inline-block;margin-inline-start:6px;color:#c0d0e7;font:11px system-ui}
 #dtRankResult[hidden],#dtRankRetry[hidden]{display:none}
 #guideTargets{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 .guideTarget{position:absolute;box-sizing:border-box;border:2px solid #c5e8ff;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 15px #93d8ff88,inset 0 0 13px #9ad4ff33;will-change:width,height,opacity}
@@ -260,10 +259,9 @@ function setMode(){
 }
 const rankCollection='dreamtouch_broken_note_game_v1';
  const referenceScores=[
-  ['Pulso Lunar',38742],['Tecla Azul',35218],['Luna de Papel',32695],['Eco Nocturno',30106],['Nube de Cristal',27734],
-  ['Siete Lunas',24981],['Piano Nómada',22657],['Nota Fantasma',20148],['Luz de Invierno',17893],['Gato al Compás',15402]
+  ['Clara M.',38742],['Álvaro R.',35218],['Nuria V.',32695],['Hugo L.',30106],['Elena P.',27734],
+  ['Marcos S.',24981],['Irene D.',22657],['Adrián G.',20148],['Laura B.',17893],['Pablo C.',15402]
  ].map(([alias,score])=>({alias,score,reference:true}));
- const referenceLabel={es:'Referencia',en:'Benchmark',zh:'參考成績'};
  function mergeRanks(real){
   const aliasKey=alias=>alias.normalize('NFKC').toLowerCase();
   const used=new Set(real.map(d=>aliasKey(d.alias)));
@@ -362,11 +360,6 @@ const rankRequests=new WeakMap();
    for(const d of entries){
     const row=document.createElement('li'),points=document.createElement('b');
     row.textContent=d.alias;points.textContent=fmt(d.score);row.append(points);
-    if(d.reference){
-     const label=document.createElement('small');label.className='dt-rank-reference';
-     label.textContent=referenceLabel[document.documentElement.lang.split('-')[0]]||referenceLabel.es;
-     row.append(label);
-    }
     list.append(row);
    }
   }catch(err){if(current()){status.textContent=copy().loadError;if(retry)retry.hidden=false;}}
