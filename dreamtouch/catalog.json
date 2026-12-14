@@ -145,5 +145,20 @@
       "en": "Hänschen klein · Little Bee in Taiwan.",
       "zh": "台灣童謠《小蜜蜂》・德國民間旋律。"
     }
+  },
+  {
+    "id": "passacaglia",
+    "title": "Passacaglia",
+    "titleEn": "Passacaglia",
+    "titleZh": "帕薩卡利亞舞曲",
+    "composer": "Händel / Halvorsen",
+    "category": "daily",
+    "theme": "passacaglia",
+    "date": "2026-12-14",
+    "desc": {
+      "es": "Variaciones sobre un tema inolvidable.",
+      "en": "Variations on an unforgettable theme.",
+      "zh": "難忘主題的變奏。"
+    }
   }
 ]
