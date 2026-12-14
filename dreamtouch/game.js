@@ -182,9 +182,9 @@ async function account(){
 }
 // Collapse cross-browser duplicates in each song, without changing row ownership.
 const rankAliasKey=alias=>alias.normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase();
-async function readBestRanks(excludeAlias=''){
+async function readBestRanks(){
  const c=await sdk(),f=c.f,block=f.collection(c.db,...rankPath);
- const best=new Map(),skip=rankAliasKey(excludeAlias);
+ const best=new Map();
  let cursor;
  for(let page=0;page<6&&best.size<20;page++){
   const order=[f.orderBy('score','desc'),f.limit(30)];
@@ -194,7 +194,7 @@ async function readBestRanks(excludeAlias=''){
    const d=entry.data();
    if(typeof d.alias!=='string'||!Number.isSafeInteger(d.score)||d.score<0||d.score>groups.length*100)continue;
    const key=rankAliasKey(d.alias);
-   if(!key||key===skip)continue;
+   if(!key)continue;
    if(!best.has(key)||d.score>best.get(key).score)best.set(key,d);
   }
   if(result.docs.length<30)break;
@@ -202,12 +202,12 @@ async function readBestRanks(excludeAlias=''){
  }
  return [...best.values()].sort((a,b)=>b.score-a.score).slice(0,20);
 }
-async function loadProvisionalRanks(alias){
+async function loadProvisionalRanks(){
  // Use the same board the player sees, including its existing sample scores.
  const real=await readBestRanks();
  const rows=mergeRanks(real,await starterScores());
- const player=rankAliasKey(alias);
- return rows.filter(entry=>rankAliasKey(entry.alias)!==player).map(entry=>entry.score);
+ // The player's previous best remains a benchmark until the current run beats it.
+ return rows.map(entry=>entry.score);
 }
 async function storeRank(payload){
  const c=await sdk(),user=await account();

@@ -32,7 +32,7 @@ Each song reads its own top 20 from Firebase ARM1. Audio, score and translations
 
 ### Score bar during a game
 
-- The horizontal meter below the pad fills against the attainable perfect score. The gold marker is the next reachable rank threshold. Positions are provisional: they compare this run to a one-time snapshot of the visible leaderboard, one best score per alias at entry, excluding the player's alias. Tied scores count as not yet overtaken. The existing example entries count when visible in that snapshot, but are not stored as real submissions. The existing final leaderboard and save behavior are unchanged.
+- The horizontal meter below the pad fills against the attainable perfect score. The gold marker is the next reachable rank threshold. Positions are provisional: they compare this run to a one-time snapshot of the visible leaderboard, one best score per alias at entry, including the player's previous best as a benchmark. Tied scores count as not yet overtaken. The existing example entries count when visible in that snapshot, but are not stored as real submissions. The existing final leaderboard and save behavior are unchanged.
 
 ### Duplicate aliases
 
@@ -41,3 +41,4 @@ Each song reads its own top 20 from Firebase ARM1. Audio, score and translations
 ### Top 10 milestones
 
 - Outside the top 10, the single gold target is the tenth visible, distinct score plus one. Once inside, it targets the next higher place. With fewer than ten rivals, the next existing position is the goal. The pad briefly shows only the best newly reached place, behind the active target; the persistent footer and final board remain available.
+- The current game's points are compared with the whole visible board, including a previous score with the same nickname. The first-place notice appears only after passing the score leading that snapshot.
