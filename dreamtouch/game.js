@@ -81,7 +81,7 @@ function buildLayout(phase){
   const travel=contourLength>.001?(times[i]-times[0])/contourLength:i/Math.max(1,groups.length-1);
   const goalY=range>0 ? 1-clamp01((velocities[i]-quietest)/range) : .5+.5*Math.cos(2*Math.PI*travel*Math.max(1,Math.min(5,Math.round(contourLength/26))));
   // Match the reach to the original interval, not to the extended scoring window.
-  const blend=clamp01((gap-.18)/.14);
+  const blend=clamp01((gap-.34)/.14);
   const xStep=.063+(Math.min(.27,.12+gap*.21)-.063)*blend;
   const yStep=.083+(Math.min(.56,.25+gap*.34)-.083)*blend;
   const x=prev?Math.max(prev.x-xStep,Math.min(prev.x+xStep,goalX)):goalX;

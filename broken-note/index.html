@@ -131,7 +131,7 @@ en:{label:'Text language',edition:'DreamTouch · Musical edition',start:'Start',
 };
 function setLanguage(lang){if(!translations[lang])return;language=lang;document.documentElement.lang=lang;const d=translations[lang],u=uiLanguage[lang];$('langLabel').textContent=u.label;document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));intro.querySelector('.eyebrow').textContent=u.edition;intro.querySelector('.copy').textContent=d.copy;start.textContent=score.length?({es:'Tocar',en:'Play', 'zh-Hant':'彈奏'}[lang]||'Tocar'):u.preview;$('load').textContent=score.length?u.load:u.pending;$('hint').querySelector('strong').textContent=d.hint;$('hint').querySelector('strong').nextSibling.textContent=u.hint;finish.querySelector('.eyebrow').textContent=u.complete;finish.querySelector('.finishTitle').textContent=d.finish;finish.querySelector('.copy').textContent=d.ending;$('again').textContent=u.again;$('home').textContent=u.home;bands.forEach((b,j)=>b.querySelector('span').textContent=u.bands[j]);verseIndex=-2;update();try{localStorage.setItem('dreamtouch-language',lang)}catch(e){}}
 document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>setLanguage(b.dataset.lang)));let initialLanguage='es';try{initialLanguage=localStorage.getItem('dreamtouch-language')||'es'}catch(e){}setLanguage(translations[initialLanguage]?initialLanguage:'es');requestAnimationFrame(animate);
-</script><script src="../dreamtouch/listen.js?v=5"></script>
+</script><script src="../dreamtouch/listen.js?v=6"></script>
 <script>(()=>{const a=document.getElementById('dt-youtube'),start=document.getElementById('start');if(!a||!start)return;const translate=()=>{a.querySelector('span').textContent=({'es':'Ver en YouTube','en':'Watch on YouTube','zh-Hant':'在 YouTube 觀看'})[document.documentElement.lang]||'Ver en YouTube';const row=start.closest('.dt-listen-choices');if(row&&a.parentNode!==row)row.appendChild(a);};translate();new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});window.addEventListener('load',translate,{once:true});})();</script>
 <style>
 #intro{justify-content:safe center}
@@ -234,7 +234,7 @@ function buildLayout(phase){
   const goalX=(phase+i*.3819660112501051)%1;
   const goalY=range>0 ? 1-clamp01((velocities[i]-quietest)/range) : .5;
   // Match the reach to the original interval, not to the extended scoring window.
-  const blend=clamp01((gap-.18)/.14);
+  const blend=clamp01((gap-.34)/.14);
   const xStep=.063+(Math.min(.27,.12+gap*.21)-.063)*blend;
   const yStep=.083+(Math.min(.56,.25+gap*.34)-.083)*blend;
   const x=prev?Math.max(prev.x-xStep,Math.min(prev.x+xStep,goalX)):goalX;
