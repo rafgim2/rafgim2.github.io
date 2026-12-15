@@ -5,10 +5,12 @@ const doc=document, scoreNode=doc.getElementById('score'), panel=doc.getElementB
 if(doc.documentElement.dataset.dtMode!=='competition'||!scoreNode||!panel||!pedalBtn||typeof scoreTimes==='undefined')return;
 const beat=Number(scoreNode.dataset.metBeat), beats=Number(scoreNode.dataset.metBar), offset=Number(scoreNode.dataset.metOffset||0);
 if(!(beat>=.2&&beat<=3&&Number.isInteger(beats)&&beats>=2&&beats<=8&&Number.isFinite(offset)))return;
+const bolero=scoreNode.dataset.metSound==='bolero-snare'&&beats===3;
+const snareCopy={es:['Caja','Apagada','Encendida'],en:['Snare drum','Off','On'],'zh-Hant':['小鼓','關閉','開啟']};
 const copy={es:['Metrónomo','Apagado','Encendido'],en:['Metronome','Off','On'],'zh-Hant':['節拍器','關閉','開啟']};
 const button=doc.createElement('button'),introButton=doc.createElement('button'),app=doc.getElementById('app');
 button.type='button';button.id='dt-metronome';button.className='chip';button.setAttribute('aria-pressed','false');
-const icon='<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2h3.2l2.8 11H3.6L6.4 2Zm1.7 8.3 4.7-6.1M7.2 10.3h1.3"/></svg>';
+const icon=bolero?'<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="6.4" rx="6" ry="2.5"/><path d="M2 6.4v4.7c0 3.3 12 3.3 12 0V6.4M6 9v3.2m4-3.2v3.2M3 2l4 2m6-2-4 2"/></svg>':'<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.4 2h3.2l2.8 11H3.6L6.4 2Zm1.7 8.3 4.7-6.1M7.2 10.3h1.3"/></svg>';
 button.innerHTML=icon+'<span></span>';pedalBtn.after(button);
 introButton.type='button';introButton.id='dt-intro-metronome';introButton.innerHTML=icon+'<span></span>';
 (doc.getElementById('dt-mode-summary')||doc.getElementById('start')).after(introButton);
@@ -31,7 +33,8 @@ const queue=new Map();
 const mod=(n,m)=>((n%m)+m)%m;
 const visible=()=>!panel.hidden&&!doc.hidden&&!listeningIntent&&!app.classList.contains('dt-listening');
 function label(){
- const [name,off,yes]=copy[doc.documentElement.lang]||copy.es;
+ const words=bolero?snareCopy:copy;
+ const [name,off,yes]=words[doc.documentElement.lang]||words.es;
  button.querySelector('span').textContent=name;
  introButton.querySelector('span').textContent=name+': '+(wanted?yes:off);
  for(const b of [button,introButton]){
@@ -71,11 +74,58 @@ function tick(at,strong){
   clearTimeout(flash);flash=setTimeout(()=>button.classList.remove('dt-met-accent','dt-met-beat'),95);
  },Math.max(0,(at-ac.currentTime)*1000));
 }
+// Boléro: two bars in 3/4, using six slots per quarter-note to place the triplets.
+const boleroHits=new Set([0,3,4,5,6,9,10,11,12,15,18,21,22,23,24,27,28,29,30,31,32,33,34,35]);
+let snareContext=null,snareSample=null;
+function snareBuffer(){
+ if(snareSample&&snareContext===ac)return snareSample;
+ snareContext=ac;
+ const duration=.13, rate=ac.sampleRate;
+ snareSample=ac.createBuffer(1,Math.ceil(duration*rate),rate);
+ const samples=snareSample.getChannelData(0);
+ let body=0,previous=0;
+ for(let i=0;i<samples.length;i++){
+  const t=i/rate,white=Math.random()*2-1;
+  body+=(white-body)*.17;
+  const wire=.52*(white-body)+.23*(white-previous)+.44*body;
+  previous=white;
+  const head=.26*Math.sin(2*Math.PI*181*t)+.12*Math.sin(2*Math.PI*327*t);
+  const tail=Math.min(1,(duration-t)/.025);
+  samples[i]=Math.min(1,t/.0013)*tail*(wire*Math.exp(-t*40)+head*Math.exp(-t*72));
+ }
+ return snareSample;
+}
+function snare(at,slot){
+ const source=ac.createBufferSource(),gain=ac.createGain(),downbeat=slot%18===0;
+ const onBeat=slot%6===0;
+ source.buffer=snareBuffer();
+ gain.gain.value=(downbeat?.22:onBeat?.177:slot%6===3?.15:.12)*(1+(Math.random()-.5)*.09);
+ source.connect(gain);gain.connect(master);
+ queue.set(source,at);
+ source.onended=()=>{queue.delete(source);source.disconnect();gain.disconnect();};
+ source.start(at);
+ const generation=epoch;
+ setTimeout(()=>{
+  if(!on||generation!==epoch||!visible()||!queue.has(source))return;
+  lastFire=at;
+  if(!onBeat)return;
+  button.classList.add(downbeat?'dt-met-accent':'dt-met-beat');
+  clearTimeout(flash);flash=setTimeout(()=>button.classList.remove('dt-met-accent','dt-met-beat'),95);
+ },Math.max(0,(at-ac.currentTime)*1000));
+}
 function plan(){
  if(!on)return;
  if(!visible()){stop();return;}
  if(!ac||ac.state!=='running'||anchor===null)return;
  const now=ac.currentTime, look=.09;
+ if(bolero){
+  const step=beat/6,first=Math.ceil((now+.009-anchor)/step);
+  for(let k=first;anchor+k*step<=now+look;k++){
+   const at=anchor+k*step,slot=mod(k,36);
+   if(boleroHits.has(slot)&&at-lastFire>.025&&![...queue.values()].some(t=>Math.abs(t-at)<.025))snare(at,slot);
+  }
+  return;
+ }
  const k=Math.ceil((now+.009-anchor)/beat);
  const at=anchor+k*beat;
  if(at>now+look||at-lastFire<beat*.43||[...queue.values()].some(t=>Math.abs(t-at)<beat*.43))return;
