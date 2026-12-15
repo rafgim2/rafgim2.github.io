@@ -25,7 +25,7 @@ Competir uses the existing per-song ARM1 leaderboard, saves completed best score
 
 - **El lago de los cisnes**: The Swan theme from the Act II Scène, Op. 20 No. 10: first eight bars of the [public-domain PDMX melody](https://playablenotes.com/library/tchaikovsky-swan-lake-theme-op-20), B minor, 4/4 at 72 BPM; light bass on the downbeat.
 - **En la gruta del rey de la montaña**: A–B–A from measures 2–25 of [Grieg’s public-domain arrangement](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1888), B minor, 86 BPM; original themes moved up two octaves, simplified bass and a tonic close. New length-based score key preserves the old board in storage.
-- **Boléro**: first A–A–B–B cycle of both themes from [Nicolas Sceaux’s CC0 transcription](https://github.com/nsceaux/Ravel_Bolero/blob/master/common.ily), 3/4, 68 BPM, ties and tuplets preserved, light bass. The per-score 0.20 s minimum spacing keeps the intended subdivisions without changing other songs.
+- **Boléro**: A–B–A using both full themes from [Nicolas Sceaux’s CC0 transcription](https://github.com/nsceaux/Ravel_Bolero/blob/master/common.ily), 3/4, 68 BPM, ties and tuplets preserved, light bass. The per-score 0.20 s minimum spacing preserves subdivisions. The new 289-attack board remains separate from the prior A–A–B–B board.
 - **Can-can (Galop infernal)**: Jacques Offenbach, familiar dance theme in G, 2/4 at 88 BPM. Melody adapted from measures 46–62 of the [CC0 Noctave transcription of the Heugel 1862 edition](https://noctavepiano.com/partitions/offenbach-galop-infernal/); light original bass on the downbeats, simplified pickup and ending. The easy version is in Música sencilla.
 - [La cucaracha](https://en.wikipedia.org/wiki/La_Cucaracha#Melody): traditional melody, 3/4 at 92 BPM, one-note piano arrangement with pulsed accents.
 - [Old MacDonald Had a Farm](https://pianoonline.app/songs/old-macdonald/): traditional melody, 4/4 at 96 BPM, one-note piano arrangement with pulsed accents.
@@ -60,3 +60,7 @@ Competir uses the existing per-song ARM1 leaderboard, saves completed best score
 ### Playback text by category
 
 In Música sencilla, leave the verses array and each localized verses array empty, and hide the verse container. This applies to listening as well as playing. Keep controls, song title, instructions, scores, and translations for those controls. In original compositions and classics, retain the existing poetic or explanatory playback text.
+
+## Optional metronome for Música sencilla
+
+Every simple track loads metronome.js?v=1 before listen.js?v=26. Declare data-met-beat (seconds per audible tick), data-met-bar (ticks per bar), and data-met-offset (first downbeat in the score, for pickups) on the score script. These do not modify interpretation scoring. Tocar has a steady, accented pulse; Competir follows the cue’s clock without changing scoring. Noche de paz marks the six eighth-note subdivisions softly, with a second interior accent. The metronome is off when a song opens and stops when leaving a take, listening, or switching away. Do not add it to classical or original tracks unless requested.

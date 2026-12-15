@@ -409,9 +409,9 @@
     "theme": "generic",
     "image": "./bolero-de-ravel-cover.svg",
     "desc": {
-      "es": "Las dos melodías completas de Ravel, con una repetición de cada una.",
-      "en": "Both of Ravel’s melodies, each played twice.",
-      "zh": "拉威爾的兩段完整旋律，各演奏兩次。"
+      "es": "Las dos melodías de Ravel: tema inicial, segunda melodía y vuelta al inicio.",
+      "en": "Ravel’s first theme, the contrasting theme, and a return to the opening.",
+      "zh": "拉威爾的第一主題、對比主題，再回到開頭。"
     }
   }
 ]

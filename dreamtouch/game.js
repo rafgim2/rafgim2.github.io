@@ -107,7 +107,7 @@ function cuePosition(i,w,h){
  const edgeX=Math.min(23,w*.085),edgeY=Math.min(19,h*.065);
  return {x:edgeX+(w-2*edgeX)*pos.x,y:edgeY+(h-2*edgeY)*pos.y};
 }
-function resetClock(i){shownIndex=-1;due=performance.now()/1000+1.7;}
+function resetClock(i){shownIndex=-1;due=performance.now()/1000+1.7;if(enabled&&!guidedOnly)window.dtMetronome?.gameAnchor(due,times[i]);}
 function precisionScore(error,distance,w,h){
  const centerSlack=Math.max(9,Math.min(w,h)*.034);
  const missDistance=Math.max(42,Math.min(w,h)*.24);
@@ -318,7 +318,7 @@ new MutationObserver(translateRank).observe(document.documentElement,{attributes
 translateRank();
 new MutationObserver(renderHud).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 const guideController={
- choosePlay(){enabled=false;guidedOnly=false;playerAlias='';},
+ choosePlay(){enabled=false;guidedOnly=false;playerAlias='';window.dtMetronome?.clearGame();},
  complete(){if(enabled&&!guidedOnly&&played===groups.length){pendingRank={alias:playerAlias,score:total,run};rankResult.hidden=false;finish.classList.add('dt-ranked-finish');finalRanks.replaceChildren();finalRanksStatus.textContent=copy().loading;finalRanksRetry.hidden=true;saveRank();}},
  reset(){run++;pendingRank=null;rankState=null;rankResult.hidden=true;finish.classList.remove('dt-ranked-finish');rankRetry.hidden=true;layout=buildLayout(Math.random());total=0;last=null;played=0;layer.replaceChildren();fx.replaceChildren();resetClock(0);setMode();},
  hit(i,x,y){
@@ -337,7 +337,7 @@ const guideController={
   total+=points;last=points;played++;showScore(points,x,y,rect);renderHud();
   // Give exceptionally fast notes a short visual grace period; audio still follows the touch.
   const interval=(times[i+1]??times[i])-times[i];
-  due=now+Math.max(minGameGap,interval);shownIndex=-1;layer.replaceChildren();
+  due=now+Math.max(minGameGap,interval);if(i+1<times.length)window.dtMetronome?.gameAnchor(due,times[i+1]);shownIndex=-1;layer.replaceChildren();
  }
 };
 const originalHit=hit,originalReset=reset,originalHome=goHome;
