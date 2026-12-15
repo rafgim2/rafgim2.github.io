@@ -392,6 +392,8 @@ el('reset').onclick=reset;
 el('home').onclick=el('exit').onclick=goHome;
 for(const id of ['start','dt-listen'])el(id)?.addEventListener('click',()=>{guideController.choosePlay();setMode();},true);
 setMode();
+// The score follows the very same due time as the target and scoring.
+if(document.documentElement.hasAttribute('data-dt-notation'))window.dtNotationGameClock=()=>enabled&&!panel.hidden?due:null;
 function step(){
  if(!panel.hidden&&enabled&&idx<groups.length&&Number.isFinite(times[idx])){
   const remaining=due-performance.now()/1000;
