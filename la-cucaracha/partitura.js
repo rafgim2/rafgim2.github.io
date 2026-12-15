@@ -68,8 +68,13 @@ const line=(parent,x1,y1,x2,y2,stroke='currentColor',width=1.15)=>el('line',{x1,
 function svgText(parent,txt,x,y,size,weight=500){
  const t=el('text',{x,y,fill:'currentColor','font-size':size,'font-weight':weight,'font-family':'Georgia,serif'},parent);t.textContent=txt;
 }
-let rendered=-1,highlight=null,nodes=new Map(),cursor,unit,pageTick;
-const left=64,right=346;
+let rendered=-1,highlight=null,nodes=new Map(),cursor,pageTick,pageStop;
+const left=77,right=346,gutter=9;
+const unit=(right-left)/(2*measure);
+const barOf=t=>Math.max(0,Math.min(bars.length-1,Math.floor((t-pickup)/measure)+1));
+const pageOf=t=>2*Math.floor(barOf(t)/2);
+const startOf=page=>page===0?0:pickup+(page-1)*measure;
+const position=t=>left+(t-pageTick)*unit;
 function updateToggle(){
  const t=translations[document.documentElement.lang]||translations.es;
  toggle.querySelector('span').textContent=t[enabled?4:5];
@@ -82,18 +87,20 @@ function render(page){
  rendered=page;highlight=null;nodes=new Map();svg.replaceChildren();
  const marks=el('g',{'aria-hidden':'true'},svg);
  const selected=bars.slice(page,page+2).map((notes,j)=>({notes,index:page+j}));
- unit=(right-left)/selected.reduce((sum,b)=>sum+(b.index===0?3:6),0);
- pageTick=page===0?0:pickup+(page-1)*measure;
- for(let y=36;y<=68;y+=8)line(svg,9,y,right,y,'#806d68',.9);
+ pageTick=startOf(page);
+ const lengthOf=i=>i===0?pickup:measure;
+ pageStop=pageTick+selected.reduce((s,b)=>s+lengthOf(b.index),0);
+ const staffEnd=position(pageStop)-gutter;
+ for(let y=36;y<=68;y+=8)line(svg,9,y,staffEnd,y,'#806d68',.9);
  // Vector treble clef and B-flat key signature, independent of installed fonts.
  el('path',{d:'M24 79C17 78 17 70 23 71C29 72 26 79 21 78M24 80C34 79 31 66 29 55L24 36C21 23 24 11 30 9C34 17 32 25 26 33L16 47C7 59 12 70 23 70C33 70 38 60 32 53C26 46 16 54 20 61C21 63 23 64 25 63',fill:'none',stroke:'currentColor','stroke-width':2.35,'stroke-linecap':'round','stroke-linejoin':'round'},svg);
  el('path',{d:'M41 38V59C51 55 49 48 41 52',stroke:'currentColor','stroke-width':1.65,fill:'none','stroke-linecap':'round'},svg);
  svgText(svg,'3',51,51,17,700);svgText(svg,'4',51,67,17,700);
  let x0=left;
  for(const {notes,index} of selected){
-  const length=index===0?3:6, end=x0+length*unit;
-  if(index)svgText(svg,String(index),x0+7,27,10);
-  const items=notes.map(n=>({...n,x:x0+(n.slot+.56)*unit,y:yFor(n.p)}));
+  const length=lengthOf(index),end=x0+length*unit;
+  if(index)svgText(svg,String(index),x0-4,27,10);
+  const items=notes.map(n=>({...n,x:x0+n.slot*unit,y:yFor(n.p)}));
   for(let n=0;n<items.length;n++){
    const a=items[n], b=items[n+1];
    const aligned=(index===0?(a.slot-1+2)%2:a.slot%2)===0;
@@ -106,7 +113,7 @@ function render(page){
   for(const n of items){
    const {x,y,p,duration,beam}=n, up=beam?.up??p<8;
    const g=el('g',{'data-note':n.i},svg);
-   const areaX=x-10, areaW=Math.min(end-areaX-1,Math.max(20,duration*unit-2));
+   const areaX=x-gutter,areaW=duration*unit;
    const mark=el('rect',{x:areaX,y:6,width:areaW,height:79,rx:6,fill:'#f9d991',class:'dt-note-mark'},marks);nodes.set(n.i,[g,mark]);
    if(p<=0)for(let l=0;l>=p;l-=2)line(g,x-8,yFor(l),x+8,yFor(l));
    if(p>=12)for(let l=12;l<=p;l+=2)line(g,x-8,yFor(l),x+8,yFor(l));
@@ -120,8 +127,8 @@ function render(page){
    }
    if(duration===3||duration===6)el('circle',{cx:x+9.5,cy:y-(p%2===0?4:0),r:1.55,fill:'currentColor'},g);
   }
-  line(svg,end,36,end,68,'#614a49',1.1);
-  if(index===bars.length-1)line(svg,end-3,36,end-3,68,'#614a49',1.1);
+  line(svg,end-gutter,36,end-gutter,68,'#614a49',1.1);
+  if(index===bars.length-1)line(svg,end-gutter-3,36,end-gutter-3,68,'#614a49',1.1);
   x0=end;
  }
  // Draw above the stave, with a pointer at its top and a translucent thin stroke.
@@ -157,18 +164,21 @@ function paint(now){
  }else time=nominal(i);
  if(!listening&&idx>=times.length)time=nominal(i);
  lastIdx=idx;
- const bar=Math.floor((times[i]-pickup)/measure)+1;
- const page=2*Math.floor(bar/2);
+ const scoreTick=time/tick;
+ let page=pageOf(scoreTick);
+ if(!listening){
+  const upcoming=pageOf(times[i]);
+  if(upcoming>page&&startOf(upcoming)-scoreTick<=20/unit)page=upcoming;
+ }
  if(page!==rendered){render(page);lastX=null;}
  const next=nodes.get(i);
  if(highlight!==next){
   highlight?.forEach(n=>n.classList.remove('dt-note-current'));next?.forEach(n=>n.classList.add('dt-note-current'));highlight=next;
  }
- const firstLead=listening?.09:game?1.7:beatSeconds();
- const preRoll=i===0&&time<0;
- const drawX=preRoll?left+.56*unit+(20+.56*unit)*Math.max(-1,time/firstLead):left+(time/tick-pageTick+.56)*unit;
- const x=Math.round(Math.max(left-(preRoll?20:6),Math.min(right,drawX))*20)/20;
- if(x!==lastX){cursor.setAttribute('transform','translate('+x+' 0)');lastX=x;}
+ const x=position(scoreTick);
+ const showing=x>=left-21&&scoreTick<=pageStop+.01;
+ cursor.setAttribute('visibility',showing?'visible':'hidden');
+ if(showing&&x!==lastX){cursor.setAttribute('transform',`translate(${x.toFixed(3)} 0)`);lastX=x;}
  frame=requestAnimationFrame(paint);
 }
 function beatSeconds(){return 2*tick;}

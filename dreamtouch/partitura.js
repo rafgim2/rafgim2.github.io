@@ -74,8 +74,14 @@ const line=(parent,x1,y1,x2,y2,stroke='currentColor',width=1.15)=>el('line',{x1,
 function svgText(parent,txt,x,y,size,weight=500){
  const t=el('text',{x,y,fill:'currentColor','font-size':size,'font-weight':weight,'font-family':'Georgia,serif'},parent);t.textContent=txt;
 }
-let rendered=-1,highlight=null,drawn=[],cursor,anchors=[];
-const left=55+key*10,right=353;
+let rendered=-1,highlight=null,drawn=[],cursor,pageStart=0,pageStop=0,lastX=null;
+const left=66+key*10,right=350,gutter=9;
+// A single, fixed scale for an entire song, including shorter pickup/final systems.
+const units=(right-left)/(measure*perPage);
+const maxY=Math.max(86,...events.flatMap(([, , ,heads])=>heads.map(([p])=>yFor(p)+8)));
+svg.setAttribute('viewBox',`0 0 360 ${maxY+8}`);
+const position=t=>left+(t-pageStart)*units;
+const pageOf=t=>perPage*Math.floor(Math.max(0,Math.min(bars.length-1,barOf(Math.max(0,t))))/perPage);
 function updateToggle(){
  const t=translations[document.documentElement.lang]||translations.es;
  toggle.querySelector('span').textContent=t[enabled?4:5];
@@ -94,29 +100,21 @@ function curve(parent,a,b,y,up){
 }
 function render(page){
  if(page===rendered)return;
- rendered=page;highlight=null;drawn=[];anchors=[];svg.replaceChildren();
+ rendered=page;highlight=null;drawn=[];lastX=null;svg.replaceChildren();
  const selected=bars.slice(page,page+perPage);
- const maxY=Math.max(86,...selected.flatMap(b=>b.notes.flatMap(n=>n.heads.map(([p])=>yFor(p)+8))));
- svg.setAttribute('viewBox',`0 0 360 ${maxY+8}`);
+ pageStart=selected[0].start;
+ pageStop=selected.at(-1).start+selected.at(-1).length;
+ const staffEnd=position(pageStop)-gutter;
  const marks=el('g',{'aria-hidden':'true'},svg);
- for(let y=36;y<=68;y+=8)line(svg,9,y,right,y,'#806d68',.9);
+ for(let y=36;y<=68;y+=8)line(svg,9,y,staffEnd,y,'#806d68',.9);
  el('path',{d:'M24 79C17 78 17 70 23 71C29 72 26 79 21 78M24 80C34 79 31 66 29 55L24 36C21 23 24 11 30 9C34 17 32 25 26 33L16 47C7 59 12 70 23 70C33 70 38 60 32 53C26 46 16 54 20 61C21 63 23 64 25 63',fill:'none',stroke:'currentColor','stroke-width':2.35,'stroke-linecap':'round','stroke-linejoin':'round'},svg);
  [10,7].slice(0,key).forEach((p,j)=>accidental(svg,1,42+10*j,yFor(p)));
- svgText(svg,String(num),left-10,51,17,700);svgText(svg,String(den),left-10,67,17,700);
- const weight=n=>8+4*Math.sqrt(n.len)+(n.pitches.some(p=>p[1]!==null)?7:0)+(n.dots?3:0);
- const total=selected.reduce((sum,b)=>sum+b.notes.reduce((ss,n)=>ss+weight(n),14),0);
- const scale=(right-left)/total;
- let x0=left;
+ svgText(svg,String(num),left-22,51,17,700);svgText(svg,String(den),left-22,67,17,700);
  for(const {id,start,length,notes} of selected){
-  const end=x0+scale*notes.reduce((s,n)=>s+weight(n),14);
-  if(id>=firstBar)svgText(svg,String(1+id-firstBar),x0+5,27,10);
-  let u=x0+7*scale;
-  const items=notes.map(n=>{
-   const w=weight(n)*scale;
-   const x=u+w*(n.pitches.some(p=>p[1]!==null)?.61:.49);u+=w;
-   const yValues=n.pitches.map(([p])=>yFor(p));
-   return {...n,x,w,ys:yValues,left:x0,right:end};
-  });
+  const startX=position(start)-gutter,end=position(start+length)-gutter;
+  if(id>=firstBar)svgText(svg,String(1+id-firstBar),startX+5,27,10);
+  const items=notes.map(n=>({...n,x:position(n.start),w:n.len*units,
+    ys:n.pitches.map(([p])=>yFor(p)),left:startX,right:end}));
   const beat=den===8?18:12;
   // Beam equal or mixed eighths/sixteenths inside their beat (compound grouping in 6/8).
   for(let j=0;j<items.length;){
@@ -133,7 +131,7 @@ function render(page){
   for(const n of items){
    const {i,x,ys,n:denom,dots,w,beam,pitches}=n;
    const g=el('g',{'data-note':i,'data-measure':id,'data-tick':n.start,'data-tied':n.tied},svg);
-   drawn.push(n);anchors.push([n.start,x]);
+   drawn.push(n);
    if(i<0){
     if(denom<=2){
      el('rect',{x:x-5,y:denom===1?52:48,width:10,height:4,fill:'currentColor'},g);
@@ -147,8 +145,8 @@ function render(page){
     for(let d=0;d<dots;d++)el('circle',{cx:x+8+4*d,cy:52,r:1.55,fill:'currentColor'},g);
     continue;
    }
-   const areaX=x-Math.min(10,w*.48);
-   const areaW=Math.min(end-.7-areaX,w*.98);
+   const areaX=x-gutter;
+   const areaW=w;
    const mark=el('rect',{x:areaX,y:6,width:areaW,height:maxY-1,rx:5,fill:'#f9d991',class:'dt-note-mark'},marks);
    n.elements=[g,mark];
    const up=beam?.up??(ys.reduce((s,v)=>s+v,0)/ys.length>52);
@@ -197,7 +195,6 @@ function render(page){
   }
   line(svg,end,36,end,68,'#614a49',1.1);
   if(id===bars.length-1)line(svg,end-3,36,end-3,68,'#614a49',1.1);
-  x0=end;
  }
  // Ties belong to printed continuations, not new timing targets.
  for(let j=0;j<drawn.length;j++){
@@ -205,22 +202,13 @@ function render(page){
   const prev=drawn[j-1],next=drawn[j+1];
   if(n.tied&&prev?.i!==n.i)for(const y of n.ys)curve(svg,n.left+2,n.x-4,y+(y>=52?4:-4),y>=52);
   if(next?.i===n.i&&next.tied)for(const y of n.ys)curve(svg,n.x+5,next.x-5,y+(y>=52?4:-4),y>=52);
-  else if(!next&&events.some(e=>e[0]===n.start+n.len&&e[2]===n.i&&e[7]))for(const y of n.ys)curve(svg,n.x+5,right-1,y+(y>=52?4:-4),y>=52);
+  else if(!next&&events.some(e=>e[0]===n.start+n.len&&e[2]===n.i&&e[7]))for(const y of n.ys)curve(svg,n.x+5,staffEnd-1,y+(y>=52?4:-4),y>=52);
  }
- anchors.push([selected.at(-1).start+selected.at(-1).length,right]);
  cursor=el('g',{class:'dt-score-cursor','aria-hidden':'true'},svg);
  el('path',{d:`M0 22V${maxY-3}`,opacity:'.74'},cursor);
  el('circle',{cy:18,r:4.15},cursor);
 }
-function position(t){
- if(t<=anchors[0][0])return Math.max(left-6,anchors[0][1]+(t-anchors[0][0])*2);
- for(let i=1;i<anchors.length;i++){
-  const [tb,xb]=anchors[i];if(t>tb)continue;
-  const [ta,xa]=anchors[i-1];return xa+(xb-xa)*(t-ta)/Math.max(1,tb-ta);
- }
- return right;
-}
-let previousLabel='',frame=0,lastX=null,tapTime=0,tapIndex=-1,freeStart=0,lastIdx=-1;
+let previousLabel='',frame=0,tapTime=0,tapIndex=-1,freeStart=0,lastIdx=-1;
 window.dtNotationTap=(i,at)=>{tapIndex=i;tapTime=at;};
 const nominal=i=>scoreTimes[i]-scoreTimes[0];
 function paint(now){
@@ -249,19 +237,21 @@ function paint(now){
  if(!listening&&idx>=times.length)time=nominal(i);
  lastIdx=idx;
  const scoreTick=time/tick;
- const bar=listening?Math.max(0,Math.min(bars.length-1,barOf(Math.max(0,scoreTick)))):barOf(times[i]);
- const page=perPage*Math.floor(bar/perPage);
- if(page!==rendered){render(page);lastX=null;}
+ let page=pageOf(scoreTick);
+ if(!listening){
+  const upcoming=pageOf(times[i]);
+  // Turn just before the first attack of the next staff, without slowing the cursor.
+  if(upcoming>page&&bars[upcoming].start-scoreTick<=20/units)page=upcoming;
+ }
+ if(page!==rendered)render(page);
  const next=(listening?drawn.find(n=>n.i===i&&scoreTick>=n.start-.025&&scoreTick<n.start+n.len+.015):drawn.find(n=>n.i===i&&!n.tied))?.elements;
  if(highlight!==next){
   highlight?.forEach(n=>n.classList.remove('dt-note-current'));next?.forEach(n=>n.classList.add('dt-note-current'));highlight=next;
  }
- const firstLead=listening?.09:game?1.7:beatSeconds();
- const preRoll=i===0&&time<0;
- const firstX=position(times[0]);
- const drawX=preRoll?firstX+(firstX-left+20)*Math.max(-1,time/firstLead):position(scoreTick);
- const x=Math.round(Math.max(left-(preRoll?20:6),Math.min(right,drawX))*20)/20;
- if(x!==lastX){cursor.setAttribute('transform','translate('+x+' 0)');lastX=x;}
+ const x=position(scoreTick);
+ const showing=x>=left-21&&scoreTick<=pageStop+.01;
+ cursor.setAttribute('visibility',showing?'visible':'hidden');
+ if(showing&&x!==lastX){cursor.setAttribute('transform',`translate(${x.toFixed(3)} 0)`);lastX=x;}
  frame=requestAnimationFrame(paint);
 }
 function beatSeconds(){return 2*tick;}

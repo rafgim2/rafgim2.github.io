@@ -86,3 +86,8 @@ quarter note. Regenerate the display data if the arrangement changes. These
 are visual-only references: the piano notes, audio clock, dianas, scores and
 Firebase records are unaffected. Where an arrangement has separate bass, the
 display focuses on the melody/treble part.
+
+Both notation renderers use a fixed number of horizontal units per rhythmic tick
+across the entire song, including pickups and system breaks. The blue playhead
+reads exactly the same coordinate formula as the noteheads. It waits at the next
+attack in interactive modes if the player has not touched yet.
