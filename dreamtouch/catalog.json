@@ -368,5 +368,35 @@
       "en": "The Infernal Galop in an easy arrangement.",
       "zh": "地獄加洛普舞曲的簡易版。"
     }
+  },
+  {
+    "id": "lago-de-los-cisnes",
+    "title": "El lago de los cisnes",
+    "titleEn": "Swan Lake",
+    "titleZh": "天鵝湖",
+    "composer": "Piotr Ilich Chaikovski",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./lago-de-los-cisnes-cover.svg",
+    "desc": {
+      "es": "El tema de los cisnes, en una versión breve y tranquila.",
+      "en": "The swan theme, in a short, gentle arrangement.",
+      "zh": "天鵝主題的簡短抒情版本。"
+    }
+  },
+  {
+    "id": "gruta-del-rey-de-la-montana",
+    "title": "En la gruta del rey de la montaña",
+    "titleEn": "In the Hall of the Mountain King",
+    "titleZh": "在山魔王的宮殿裡",
+    "composer": "Edvard Grieg",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./gruta-del-rey-de-la-montana-cover.svg",
+    "desc": {
+      "es": "El tema de Peer Gynt, con un pulso constante y sin acelerones.",
+      "en": "The theme from Peer Gynt, at a steady tempo.",
+      "zh": "《皮爾金》的主題，以穩定的速度演奏。"
+    }
   }
 ]
