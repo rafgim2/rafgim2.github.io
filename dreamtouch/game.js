@@ -75,7 +75,7 @@ const groups=JSON.parse(scoreNode.textContent);
 // The listen/practice score and the recorded leaderboard entries stay untouched.
 const competitionScaleByTrack={
  'campana-sobre-campana':1.13,'la-cucaracha':1.14,'can-can':1.14,
- 'gruta-del-rey-de-la-montana':1.11,'bolero-de-ravel':1.25,'el-patio-de-mi-casa':1.13,
+ 'gruta-del-rey-de-la-montana':1.11,'el-patio-de-mi-casa':1.13,
  'guillermo-tell':1.28,'row-row-row-your-boat':1.12,'eine-kleine-nachtmusik':1.18,
  'primavera-vivaldi':1.23,'la-donna-e-mobile':1.16,'skip-to-my-lou':1.18,
  'o-tannenbaum':1.15,'the-entertainer':1.25,'coro-nupcial-wagner':1.18,
