@@ -31,7 +31,6 @@ css.textContent+='\n#guideTargets .dt-cue-limit{position:absolute;box-sizing:bor
 .dt-target-pick button[aria-pressed="true"]{background:#e8bc67;color:#251a18;border-color:#946a25}
 .dt-target-pick button:focus-visible{outline:2px solid #fff4d8;outline-offset:2px}
 #performance.dt-fixed-competition{touch-action:none}
-.dt-fixed-competition .band{opacity:0}
 `;
 document.head.append(css);
 const startEl=document.getElementById('start');
@@ -522,19 +521,24 @@ function fixedAdvance(now,grace=0){
   guideController.complete();
  }
 }
-function fixedTap(at,id){
+function fixedTap(at,id,x,y){
  if(!fixedPlaying()||!playing||panel.hidden||document.hidden||fixedPausedAt!==null)return;
  fixedAdvance(at);
  if(!playing||idx>=groups.length)return;
  const i=idx,points=fixedPoints(i,at-fixedDue(i));
  if(!points)return;
  const rect=p.getBoundingClientRect();
- const x=rect.left+rect.width/2,y=rect.top+rect.height*.42;
- const outcome=originalHit.call(null,x,y,id);
+ // The tap height colours the sound just like in the other modes.
+ // Off-pad taps use the closest band; the timing score above never uses x/y.
+ const playX=Number.isFinite(x)?Math.max(rect.left,Math.min(rect.right,x)):rect.left+rect.width/2;
+ const playY=Number.isFinite(y)?Math.max(rect.top,Math.min(rect.bottom,y)):rect.top+rect.height/2;
+ // The score and HUD can resize the pad after a run starts.
+ padRect=rect;
+ const outcome=originalHit.call(null,playX,playY,id);
  // Reuse the instrument and its audio safety checks; a missed note never calls it.
  if(idx!==i+1)return outcome;
  fixedHits++;played++;total+=points;last=points;
- showScore(points,x,y,rect);renderHud();shownIndex=-1;layer.replaceChildren();
+ showScore(points,rect.left+rect.width/2,rect.top+rect.height*.42,rect);renderHud();shownIndex=-1;layer.replaceChildren();
  if(idx===groups.length)guideController.complete();
  return outcome;
 }
@@ -543,18 +547,18 @@ function eventClock(e){
  const stamp=(raw>1e12?raw-performance.timeOrigin:raw)/1000;
  return Number.isFinite(stamp)&&stamp>=now-.20&&stamp<=now+.004?stamp:now;
 }
-function screenTap(e,id){
+function screenTap(e,id,x=e.clientX,y=e.clientY){
  if(!fixedPlaying()||!playing||panel.hidden||e.target.closest?.('button,a,input,select,textarea,dialog,[role="button"]'))return;
  if(e.type==='pointerdown'&&e.pointerType==='mouse'&&e.button!==0)return;
  if(e.type==='mousedown'&&e.button!==0)return;
  e.preventDefault();e.stopImmediatePropagation();
- fixedTap(eventClock(e),id);
+ fixedTap(eventClock(e),id,x,y);
 }
 if(window.PointerEvent){
  panel.addEventListener('pointerdown',e=>screenTap(e,e.pointerId),{capture:true,passive:false});
  for(const type of ['pointerup','pointercancel'])document.addEventListener(type,e=>{if(fixedPlaying())release(e);},true);
 }else{
- panel.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(t)screenTap(e,'touch-'+t.identifier);},{capture:true,passive:false});
+ panel.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(t)screenTap(e,'touch-'+t.identifier,t.clientX,t.clientY);},{capture:true,passive:false});
  panel.addEventListener('mousedown',e=>screenTap(e,'mouse'),true);
  for(const type of ['touchend','touchcancel'])document.addEventListener(type,e=>{if(fixedPlaying())for(const t of e.changedTouches)release({pointerId:'touch-'+t.identifier});},true);
 }
@@ -568,7 +572,7 @@ document.addEventListener('visibilitychange',()=>{
  }
 });
 hit=function(x,y,id){
- if(fixedPlaying())return fixedTap(clock(),id);
+ if(fixedPlaying())return fixedTap(clock(),id,x,y);
  const before=idx;
  const outcome=originalHit.apply(this,arguments);
  if(enabled&&idx===before+1){
