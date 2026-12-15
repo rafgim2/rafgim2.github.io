@@ -640,21 +640,6 @@
     }
   },
   {
-    "id": "when-the-saints",
-    "title": "When the Saints Go Marching In",
-    "titleEn": "When the Saints Go Marching In",
-    "titleZh": "聖者進行曲",
-    "composer": "Tradicional estadounidense",
-    "category": "simple",
-    "theme": "generic",
-    "image": "./when-the-saints-cover.svg",
-    "desc": {
-      "es": "La marcha de Nueva Orleans, de la primera llamada a su respuesta y cierre.",
-      "en": "The New Orleans march, from its opening call to the answer and cadence.",
-      "zh": "紐奧良著名進行曲，從開頭呼喚到回應和完整收尾。"
-    }
-  },
-  {
     "id": "this-old-man",
     "title": "This Old Man",
     "titleEn": "This Old Man",
