@@ -31,6 +31,9 @@ css.textContent+='\n#guideTargets .dt-cue-limit{position:absolute;box-sizing:bor
 .dt-target-pick button[aria-pressed="true"]{background:#e8bc67;color:#251a18;border-color:#946a25}
 .dt-target-pick button:focus-visible{outline:2px solid #fff4d8;outline-offset:2px}
 #performance.dt-fixed-competition{touch-action:none}
+.guidePerfectFill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:radial-gradient(circle at 43% 36%,rgba(226,255,194,.96),rgba(83,241,140,.9) 42%,rgba(16,151,87,.85) 76%,rgba(6,89,52,.9));animation:dtPerfectFill .28s ease-out both}
+@keyframes dtPerfectFill{0%{opacity:.42}22%{opacity:1}55%{opacity:.87}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.guidePerfectFill{animation:dtPerfectFillReduced .18s linear both}@keyframes dtPerfectFillReduced{0%,99%{opacity:.88}100%{opacity:0}}}
 `;
 document.head.append(css);
 const startEl=document.getElementById('start');
@@ -56,6 +59,19 @@ function showScore(points,x,y,rect){
  const expiry=setTimeout(()=>pop.remove(),620);
  pop.addEventListener('animationend',()=>{clearTimeout(expiry);pop.remove();},{once:true});
  fx.append(pop);if(fx.childElementCount>12)fx.firstElementChild.remove();
+}
+function fixedHitRadius(w,h,max=Math.min(126,w*.41,h*.32)){
+ return Math.min(max*.76,Math.max(42,Math.min(71,Math.min(w,h)*.21)));
+}
+function paintFixedPerfect(points){
+ fx.querySelector('.guidePerfectFill')?.remove();
+ if(points!==100)return;
+ const fill=document.createElement('span');fill.className='guidePerfectFill';
+ const diameter=Math.max(0,2*fixedHitRadius(p.clientWidth,p.clientHeight)-7);
+ fill.style.width=fill.style.height=diameter+'px';
+ const expiry=setTimeout(()=>fill.remove(),345);
+ fill.addEventListener('animationend',()=>{clearTimeout(expiry);fill.remove();},{once:true});
+ fx.append(fill);
 }
 const hud=document.createElement('div');hud.id='guideStatus';
 const scoreLabel=document.createElement('span'),lastLabel=document.createElement('span');lastLabel.id='guideLast';hud.append(scoreLabel,lastLabel);
@@ -538,6 +554,7 @@ function fixedTap(at,id,x,y){
  // Reuse the instrument and its audio safety checks; a missed note never calls it.
  if(idx!==i+1)return outcome;
  fixedHits++;played++;total+=points;last=points;
+ paintFixedPerfect(points);
  showScore(points,rect.left+rect.width/2,rect.top+rect.height*.42,rect);renderHud();shownIndex=-1;layer.replaceChildren();
  if(idx===groups.length)guideController.complete();
  return outcome;
@@ -602,7 +619,7 @@ function step(){
    const maxRadius=fixed?Math.min(126,w*.41,h*.32):Math.min(96,w*.24,h*.18);
    // In competition the target reaches a legible hit size right at the beat.
    // Hold that size after the beat as well, instead of shrinking to a dot.
-   const minRadius=fixed?Math.min(maxRadius*.76,Math.max(42,Math.min(71,Math.min(w,h)*.21))):guidedOnly?Math.min(8,maxRadius):Math.min(maxRadius*.62,Math.max(21,Math.min(28,Math.min(w,h)*.068)));
+   const minRadius=fixed?fixedHitRadius(w,h,maxRadius):guidedOnly?Math.min(8,maxRadius):Math.min(maxRadius*.62,Math.max(21,Math.min(28,Math.min(w,h)*.068)));
    let d=layer.firstElementChild;
    if(shownIndex!==idx||!d){
     shownIndex=idx;initialRemaining=Math.max(.001,remaining);
