@@ -138,6 +138,14 @@ const ranks=el('dtRanks'),ranksStatus=el('dtRanksStatus');
  const finalRanks=el('dtFinalRanks'),finalRanksStatus=el('dtFinalRanksStatus'),finalRanksRetry=el('dtFinalRanksRetry');
 let playerAlias='',run=0,pendingRank=null,rankState=null,sdkPromise=null,authPromise=null;
 let latestRealRanks=null,rankReadSeq=0,cachedRankSeq=0;
+let confirmedRank=null,finalSnapshot=null;
+function includeConfirmedRank(rows){
+ if(!confirmedRank)return rows;
+ const key=rankAliasKey(confirmedRank.alias);
+ if(rows.some(row=>rankAliasKey(row.alias)===key&&row.score>=confirmedRank.score))return rows;
+ return rows.filter(row=>rankAliasKey(row.alias)!==key).concat(confirmedRank)
+  .sort((a,b)=>b.score-a.score).slice(0,20);
+}
 function withinRankTime(promise,ms){
  let timer;
  const end=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Rank request timed out')),ms);});
@@ -178,7 +186,10 @@ function translateRank(){
  ranksDialog.querySelector('[data-dt-close]').textContent=x.close;
  rankRetry.textContent=statusWords().retrySave;
  for(const note of rankNotes.values())note.textContent=x.practiceNote;
- if(rankState)rankStatus.textContent=rankState.key==='best'?x.best+' '+fmt(rankState.score)+'.':x[rankState.key];
+ if(rankState){
+  const best=finalSnapshot?.rows.find(d=>confirmedRank&&rankAliasKey(d.alias)===rankAliasKey(confirmedRank.alias));
+  rankStatus.textContent=rankState.key==='best'?x.best+' '+fmt(Math.max(rankState.score,best?.score??0))+'.':x[rankState.key];
+ }
 }
 function normalizeAlias(raw){
  const s=raw.normalize('NFKC').trim().replace(/\s+/gu,' ').replace(/([\p{L}])\1{2,}/giu,'$1');
@@ -241,21 +252,27 @@ async function storeRank(payload){
  const ref=c.f.doc(c.db,...rankPath,user.uid+'_'+key);
  return c.f.runTransaction(c.db,async tx=>{
   const previous=(await tx.get(ref)).data();
-  if(previous&&previous.score>=payload.score)return {key:'best',score:previous.score};
-  tx.set(ref,{alias:previous?.alias??payload.alias,score:payload.score,hits:groups.length,updatedAt:c.f.serverTimestamp()});
-  return {key:'saved'};
+  if(previous&&previous.score>=payload.score)return {key:'best',score:previous.score,alias:previous.alias??payload.alias};
+  const alias=previous?.alias??payload.alias;
+  tx.set(ref,{alias,score:payload.score,hits:groups.length,updatedAt:c.f.serverTimestamp()});
+  return {key:'saved',score:payload.score,alias};
  });
 }
 async function saveRank(){
  const payload=pendingRank;
  if(!payload||payload.busy)return;
  payload.busy=true;rankRetry.hidden=true;rankState={key:'saving'};translateRank();
+ // Keep listening for a late confirmation even after offering a retry.
+ const write=storeRank(payload).then(result=>{
+  if(pendingRank!==payload||payload.run!==run||rankResult.hidden)return;
+  rankState=result;pendingRank=null;rankRetry.hidden=true;
+  confirmedRank={alias:result.alias,score:result.score};
+  paintFinalSnapshot();
+  translateRank();
+  refreshFinalRanks();
+ });
  try{
-  const result=await withinRankTime(storeRank(payload),9500);
-  if(pendingRank===payload){
-   rankState=result;pendingRank=null;translateRank();
-   if(result.key==='saved'&&payload.run===run&&!rankResult.hidden)refreshFinalRanks();
-  }
+  await withinRankTime(write,9500);
  }catch(err){
   if(pendingRank===payload){rankState={key:'saveError'};rankRetry.hidden=false;translateRank();}
  }finally{payload.busy=false;}
@@ -278,30 +295,49 @@ const rankRequests=new WeakMap();
   list.replaceChildren(rows);
   note.textContent=copy().practiceNote;note.hidden=!entries.some(d=>d.reference);
  }
+ function paintFinalSnapshot(){
+  const available=finalSnapshot?.rows??latestRealRanks;
+  if(!available)return;
+  const rows=includeConfirmedRank(available);
+  const entries=mergeRanks(rows,finalSnapshot?.references??[]);
+  if(entries.length)paintRanks(finalRanks,entries);
+ }
  async function readRanks(list,status,isVisible,retry){
   const request=(rankRequests.get(list)||0)+1;
   rankRequests.set(list,request);
   const current=()=>rankRequests.get(list)===request&&isVisible();
   if(!current())return;
   // Do not tear down the board while saving or refreshing the network snapshot.
-  if(!list.childElementCount&&latestRealRanks?.length)paintRanks(list,latestRealRanks);
+  const isFinal=list===finalRanks;
+  const withPlayer=rows=>isFinal?includeConfirmedRank(rows):rows;
+  if(!list.childElementCount){
+   const cached=latestRealRanks?withPlayer(latestRealRanks):[];
+   if(cached.length)paintRanks(list,cached);
+  }
   status.textContent=list.childElementCount?'':copy().loading;
   if(retry)retry.hidden=true;
   const seeds=rankReferences();
   try{
    const results=await loadRankRows();
    if(!current())return;
-   paintRanks(list,results);
+   if(isFinal)finalSnapshot={rows:results,references:[]};
+   const visibleRows=withPlayer(results);
+   paintRanks(list,visibleRows);
    // Reference scores are optional, not part of the Firebase loading path.
-   status.textContent=results.length?'':copy().empty;
+   status.textContent=visibleRows.length?'':copy().empty;
    const reference=await seeds;
    if(!current())return;
-   const entries=mergeRanks(results,reference);
+   if(isFinal)finalSnapshot={rows:results,references:reference};
+   const entries=mergeRanks(withPlayer(results),reference);
+   if(isFinal&&rankState?.key==='best')translateRank();
    paintRanks(list,entries);
    status.textContent=entries.length?'':copy().empty;
   }catch(err){
    if(!current())return;
-   if(!list.childElementCount&&latestRealRanks?.length)paintRanks(list,latestRealRanks);
+   if(!list.childElementCount){
+    const cached=latestRealRanks?withPlayer(latestRealRanks):[];
+    if(cached.length)paintRanks(list,cached);
+   }
    status.textContent=list.childElementCount?statusWords().stale:copy().loadError;
    if(retry)retry.hidden=false;
   }
@@ -356,7 +392,7 @@ new MutationObserver(renderHud).observe(document.documentElement,{attributes:tru
 const guideController={
  choosePlay(){enabled=false;guidedOnly=false;playerAlias='';window.dtMetronome?.clearGame();},
  complete(){if(enabled&&!guidedOnly&&played===groups.length){pendingRank={alias:playerAlias,score:total,run};rankResult.hidden=false;finish.classList.add('dt-ranked-finish');finalRanks.replaceChildren();finalRanksStatus.textContent=copy().loading;finalRanksRetry.hidden=true;refreshFinalRanks();saveRank();}},
- reset(){run++;pendingRank=null;rankState=null;rankResult.hidden=true;finish.classList.remove('dt-ranked-finish');rankRetry.hidden=true;layout=buildLayout(Math.random());total=0;last=null;played=0;layer.replaceChildren();fx.replaceChildren();resetClock(0);setMode();},
+ reset(){run++;pendingRank=null;rankState=null;confirmedRank=null;finalSnapshot=null;rankResult.hidden=true;finish.classList.remove('dt-ranked-finish');rankRetry.hidden=true;layout=buildLayout(Math.random());total=0;last=null;played=0;layer.replaceChildren();fx.replaceChildren();resetClock(0);setMode();},
  hit(i,x,y){
   if(!enabled)return;
   const now=performance.now()/1000;
