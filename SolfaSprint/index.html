@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#101b3a">
-<title>SolfaSprint — El reto de las notas musicales</title>
-<meta name="description" content="SolfaSprint: juego educativo de oído musical y cartas para 2 a 8 jugadores, con pentagrama, notación latina o americana y dos niveles." />
+<title>SolfaSprint: juego de oído musical y notas</title>
+<link rel="canonical" href="https://rafgim2.github.io/SolfaSprint/">
+<meta name="description" content="Juego musical de 2 a 8 participantes. Escucha una nota, comprueba si coincide con la carta y reacciona para practicar oído y lectura musical.">
 <style>
 :root{--ink:#27314b;--yellow:#ffce4b;--cream:#fff7df;--paper:#fffdf7}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
@@ -991,7 +992,7 @@ function syncLiveLanguage(){
 function applyLanguage(code){
  state.lang=code==='zh'?'zh':'es';
  document.documentElement.lang=state.lang==='zh'?'zh-TW':'es';
- document.title=tx('SolfaSprint — Juego de oído musical','SolfaSprint — 音感配對遊戲');
+ document.title=tx('SolfaSprint: juego de oído musical y notas','SolfaSprint — 音感配對遊戲');
  updateStaticLanguage();
  $('headerLangBtn').textContent=state.lang==='zh'?'ES':'中文';
  $('headerLangBtn').title=tx('Cambiar a chino tradicional','切換成西班牙文');
