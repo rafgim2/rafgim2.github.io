@@ -353,5 +353,20 @@
       "zh": "電影《飛越未來》的巨型鋼琴圓舞曲：主題、中段，再回到主題。"
     },
     "image": "./chopsticks.svg"
+  },
+  {
+    "id": "can-can",
+    "title": "Can-can",
+    "titleEn": "Can-can",
+    "titleZh": "康康舞曲",
+    "composer": "Jacques Offenbach",
+    "category": "simple",
+    "theme": "cancan",
+    "image": "./can-can-cover.svg",
+    "desc": {
+      "es": "Galop infernal en una versión sencilla.",
+      "en": "The Infernal Galop in an easy arrangement.",
+      "zh": "地獄加洛普舞曲的簡易版。"
+    }
   }
 ]

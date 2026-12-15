@@ -23,6 +23,7 @@ Competir uses the existing per-song ARM1 leaderboard, saves completed best score
 
 ### Three traditional beginner melodies (14 December 2026)
 
+- **Can-can (Galop infernal)**: Jacques Offenbach, familiar dance theme in G, 2/4 at 88 BPM. Melody adapted from measures 46–62 of the [CC0 Noctave transcription of the Heugel 1862 edition](https://noctavepiano.com/partitions/offenbach-galop-infernal/); light original bass on the downbeats, simplified pickup and ending. The easy version is in Música sencilla.
 - [La cucaracha](https://en.wikipedia.org/wiki/La_Cucaracha#Melody): traditional melody, 3/4 at 92 BPM, one-note piano arrangement with pulsed accents.
 - [Old MacDonald Had a Farm](https://pianoonline.app/songs/old-macdonald/): traditional melody, 4/4 at 96 BPM, one-note piano arrangement with pulsed accents.
 - [Bella ciao](https://en.wikipedia.org/wiki/Bella_ciao#Melody): traditional melody, 4/4 at 82 BPM, one-note piano arrangement with pulsed accents.
