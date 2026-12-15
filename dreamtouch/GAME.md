@@ -121,3 +121,32 @@ synchronized notation, and individual Competition boards. Melody sources:
 - La donna è mobile: [Verdi, Rigoletto](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2FItaly%2Fsong%2FLaDonnaEMobile_G%2F0000). Melody only, short cadence.
 
 Playback audio is made by DreamTouch, not taken from third-party recordings.
+
+### Fifty easy arrangements
+
+Nineteen additions. The sources identify the melodies; DreamTouch uses its own short arrangements and generated playback.
+
+- When the Saints Go Marching In: [melody source](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fmirror%2Fmusicaviva.com%2Fusa%2Fwhen-the-saints%2F0000).
+- This Old Man: [melody source](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fmirror%2Fmusicaviva.com%2Fanon%2Fthis-old-man%2Fthis-old-man-1%2F0000).
+- Skip to My Lou: [melody source](https://abcnotation.com/tunePage?a=raw.githubusercontent.com%2Feconrad003%2Fmusic-abc%2Fmaster%2FSkipToMyLou%2F0000).
+- O Tannenbaum: [melody source](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fmirror%2Fgulfweb.net%3A34043%2F~rlwalker%2Fabc%2Fchristmas%2Foct%2F0000).
+- We Wish You a Merry Christmas: [melody source](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2Fxmas%2Fsong%2FWe_Wish_You_a_Merry_Christmas-G-16-wW%2F0000).
+- The Entertainer: [melody source](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263).
+- Coro nupcial · Wagner: [melody source](https://www.centrecoral.org/Pdf/MarxaNupWagner.pdf).
+- Arirang: [melody source](https://trillian.mit.edu/~jc/music/abc/Korea/Arirang_G.abc).
+- Mo Li Hua · Flor de jazmín: [melody source](https://trillian.mit.edu/~jc/music/abc/China/MoLiHua_F.abc).
+- Santa Lucia: [melody source](https://trillian.mit.edu/~jc/music/abc/waltz/Santa_Lucia_C.abc).
+- Scarborough Fair: [melody source](https://trillian.mit.edu/~jc/music/abc/mirror/musicaviva.com/england/scarborough-fair-02.abc).
+- Waltzing Matilda: [melody source](https://www.vfmc.org.au/FiresideFiddlers/WaltzingMatildaCowanC.pdf).
+- Jarabe tapatío: [melody source](https://www.franzdorfer.com/Noten/Mexican%20Hat%20Dance-C.pdf).
+- Ave Maria · Schubert: [melody source](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1054).
+- Nana de Brahms: [melody source](https://www.mutopiaproject.org/ftp/BrahmsJ/LullabyBrahms-C/LullabyBrahms-C-a4.pdf).
+- Aria para la cuerda de sol: [melody source](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1534).
+- Aleluya · Händel: [melody source](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=459).
+- Habanera · Carmen: [melody source](https://s9.imslp.org/files/imglnks/usimg/8/8f/IMSLP851704-PMLP15769-Bizet%2C_Carmen%2C_Habanera.pdf#page=2).
+- Danza del Hada de Azúcar: [melody source](https://s9.imslp.org/files/imglnks/usimg/e/ea/IMSLP308889-PMLP499386-Sugarplum.pdf).
+
+Two revised excerpts (earlier rankings remain stored separately because the notes and attainable scores changed):
+
+- Primer ritornello completo (cc. 1–13), con la respuesta y los ecos de la partitura. [Score](https://s9.imslp.org/files/imglnks/usimg/4/40/IMSLP747617-PMLP126432-00._Concerto_for_Violin_in_E_major%2C_RV269_-_Conductor_Score.pdf#page=3).
+- Tema de apertura completo hasta la fermata del compás 21, siguiendo el motivo cuando va pasando de un instrumento a otro. [Score](https://www.mutopiaproject.org/ftp/BeethovenLv/O67/Symphony5_1/Symphony5_1-let.pdf).
