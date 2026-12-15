@@ -70,3 +70,19 @@ Safari on iOS: listen.js?v=27 activates the WebKit playback audio session on an 
 The competition results board (game.js?v=21 via listen.js?v=28) reads scores independently of saving the current run. Keep the last server snapshot visible on a connection failure, with clear reload and save-retry buttons. No writing failures or timeouts change the player’s best-score comparison rule.
 
 Piano level: listen.js?v=29 (or later) provides dtPianoMix. New tracks must route makeVoice notes through dtPianoMix.output(ac,master) and use dtPianoMix.level(vel) with the existing fallback, just as on the published tracks. The same piano-only gain and peak ceiling are applied in Escuchar; do not boost the metronome or results sounds.
+
+### Synchronized notation in Música sencilla
+
+Only easy songs with notation opt in with `data-dt-notation`, use `listen.js?v=30`
+(which selects `game.js?v=22` for these pages), and call
+`window.dtNotationTap?.(idx-1,chordAt)` at note onset. The notation view is on by
+default but can be hidden from the song cover, independently of the metronome.
+The approved La cucaracha view uses its original melody-only script; the other
+songs use `dreamtouch/partitura.js` with pre-engraved `dt-display-score` JSON.
+Entries contain start, length, existing attack index (−1 for a rest), treble
+pitches as [diatonic position from middle C, alteration], value denominator,
+dots, triplet flag and tie continuation flag. Positions are in ticks of 1/12
+quarter note. Regenerate the display data if the arrangement changes. These
+are visual-only references: the piano notes, audio clock, dianas, scores and
+Firebase records are unaffected. Where an arrangement has separate bass, the
+display focuses on the melody/treble part.
