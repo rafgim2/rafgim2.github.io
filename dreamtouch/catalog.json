@@ -745,21 +745,6 @@
     }
   },
   {
-    "id": "arirang",
-    "title": "Arirang",
-    "titleEn": "Arirang",
-    "titleZh": "阿里郎",
-    "composer": "Tradicional coreana",
-    "category": "simple",
-    "theme": "generic",
-    "image": "./arirang-cover.svg",
-    "desc": {
-      "es": "La melodía coreana más conocida de Arirang, con estribillo y estrofa.",
-      "en": "The familiar Korean Arirang melody, with refrain and verse.",
-      "zh": "熟悉的韓國民謠《阿里郎》，包含副歌與主歌。"
-    }
-  },
-  {
     "id": "santa-lucia",
     "title": "Santa Lucia",
     "titleEn": "Santa Lucia",
