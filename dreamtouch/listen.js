@@ -13,6 +13,44 @@ if(intro){
  new MutationObserver(translateBack).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 }
 if(typeof score==='undefined'||typeof scoreTimes==='undefined'||!score.length||scoreTimes.length!==score.length)return;
+// Safari on iOS can route Web Audio through the silent-mode-sensitive ambient
+// session. An explicit playback gesture can select the music playback category.
+if(typeof appleTouch!=='undefined'&&appleTouch&&!/CriOS|FxiOS|EdgiOS|OPiOS/i.test(navigator.userAgent)&&typeof ensureAudio==='function'){
+ const session=navigator.audioSession;
+ if(session){
+  let previous=null;
+  function playback(){
+   try{
+    if(session.type!=='playback'){
+     previous=session.type||'auto';
+     session.type='playback';
+    }
+   }catch(e){previous=null;} // Keep the normal Web Audio path on older WebKit.
+  }
+  function releasePlayback(){
+   if(previous===null)return;
+   try{if(session.type==='playback')session.type=previous;}catch(e){}
+   previous=null;
+  }
+  const openAudio=ensureAudio;
+  ensureAudio=function(){
+   playback();
+   return openAudio.apply(this,arguments);
+  };
+  const performancePanel=document.getElementById('performance');
+  if(performancePanel){
+   new MutationObserver(()=>{if(performancePanel.hidden)releasePlayback();}).observe(performancePanel,{attributes:true,attributeFilter:['hidden']});
+   // After using another app, the context may still report "running" while
+   // Safari has dropped the media session. Re-select it at the next gesture.
+   performancePanel.addEventListener('pointerdown',()=>{if(!document.hidden)playback();},{capture:true,passive:true});
+   performancePanel.addEventListener('keydown',e=>{if(!e.repeat&&!document.hidden)playback();},true);
+   for(const id of ['again'])document.getElementById(id)?.addEventListener('click',playback,true);
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)releasePlayback();});
+  window.addEventListener('pagehide',releasePlayback);
+ }
+}
+
 // For unshaped MIDI, use gentle musical accents rather than a volume sweep.
 const scoreNode=document.getElementById('score');
 if(scoreNode&&!scoreNode.dataset.dynamics&&new Set(score.flat().map(n=>n[1])).size===1){
