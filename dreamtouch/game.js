@@ -137,10 +137,30 @@ const aliasInput=el('dtAlias'),aliasError=el('dtAliasError'),rankStatus=el('dtRa
 const ranks=el('dtRanks'),ranksStatus=el('dtRanksStatus');
  const finalRanks=el('dtFinalRanks'),finalRanksStatus=el('dtFinalRanksStatus'),finalRanksRetry=el('dtFinalRanksRetry');
 let playerAlias='',run=0,pendingRank=null,rankState=null,sdkPromise=null,authPromise=null;
+let latestRealRanks=null,rankReadSeq=0,cachedRankSeq=0;
+function withinRankTime(promise,ms){
+ let timer;
+ const end=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Rank request timed out')),ms);});
+ return Promise.race([promise,end]).finally(()=>clearTimeout(timer));
+}
+function loadRankRows(){
+ const seq=++rankReadSeq;
+ return withinRankTime(readBestRanks(),6000).then(rows=>{
+  if(seq>cachedRankSeq){latestRealRanks=rows;cachedRankSeq=seq;}
+  return rows;
+ });
+}
+function rankReferences(){return withinRankTime(starterScores(),1300).catch(()=>[]);}
+const statusCopy={
+ es:{retrySave:'Reintentar guardado',retryRead:'Recargar clasificación',stale:'Última clasificación disponible. No se pudo actualizar.'},
+ en:{retrySave:'Retry saving',retryRead:'Reload leaderboard',stale:'Last available leaderboard. Could not refresh.'},
+ zh:{retrySave:'重試儲存',retryRead:'重新載入排行榜',stale:'顯示上次的排行榜，暫時無法更新。'}
+};
+const statusWords=()=>statusCopy[document.documentElement.lang.split('-')[0]]||statusCopy.es;
 const ui={
- es:{game:'Competir',guided:'Tocar con guía',practiceNote:'Algunas marcas son de práctica y no corresponden a partidas reales.',rank:'Clasificación',alias:'Nombre o alias',info:'Usa un apodo. Tu resultado será público.',go:'Empezar partida',cancel:'Cancelar',close:'Cerrar',retry:'Reintentar',bad:'Elige un apodo de 2 a 20 caracteres, sin insultos ni símbolos raros.',saving:'Guardando puntuación…',saved:'Puntuación guardada.',best:'Tu mejor marca sigue siendo',saveError:'No se pudo guardar la puntuación.',loading:'Cargando clasificación…',empty:'Todavía no hay puntuaciones.',loadError:'No se pudo cargar la clasificación.'},
- en:{game:'Compete',guided:'Guided play',practiceNote:'Some scores are practice benchmarks, not results from real players.',rank:'Leaderboard',alias:'Name or nickname',info:'Use a nickname. Your result will be public.',go:'Start game',cancel:'Cancel',close:'Close',retry:'Retry',bad:'Choose a nickname with 2 to 20 characters, without offensive words or unusual symbols.',saving:'Saving score…',saved:'Score saved.',best:'Your best score is still',saveError:'Could not save your score.',loading:'Loading leaderboard…',empty:'No scores yet.',loadError:'Could not load the leaderboard.'},
- zh:{game:'競賽',guided:'引導演奏',practiceNote:'部分成績為練習基準，並非玩家實際成績。',rank:'排行榜',alias:'名字或暱稱',info:'請使用暱稱。你的成績將公開。',go:'開始遊戲',cancel:'取消',close:'關閉',retry:'重試',bad:'請使用 2 至 20 個字元，不要使用冒犯性詞語或特殊符號。',saving:'正在儲存分數…',saved:'分數已儲存。',best:'你的最佳成績仍是',saveError:'無法儲存分數。',loading:'正在載入排行榜…',empty:'目前還沒有成績。',loadError:'無法載入排行榜。'}
+ es:{game:'Competir',guided:'Tocar con guía',practiceNote:'Algunas marcas son de práctica y no corresponden a partidas reales.',rank:'Clasificación',alias:'Nombre o alias',info:'Usa un apodo. Tu resultado será público.',go:'Empezar partida',cancel:'Cancelar',close:'Cerrar',retry:'Reintentar',bad:'Elige un apodo de 2 a 20 caracteres, sin insultos ni símbolos raros.',saving:'Guardando puntuación…',saved:'Puntuación guardada.',best:'Tu mejor marca sigue siendo',saveError:'No se pudo confirmar el guardado de tu puntuación.',loading:'Cargando clasificación…',empty:'Todavía no hay puntuaciones.',loadError:'No se pudo cargar la clasificación.'},
+ en:{game:'Compete',guided:'Guided play',practiceNote:'Some scores are practice benchmarks, not results from real players.',rank:'Leaderboard',alias:'Name or nickname',info:'Use a nickname. Your result will be public.',go:'Start game',cancel:'Cancel',close:'Close',retry:'Retry',bad:'Choose a nickname with 2 to 20 characters, without offensive words or unusual symbols.',saving:'Saving score…',saved:'Score saved.',best:'Your best score is still',saveError:'Could not confirm your score was saved.',loading:'Loading leaderboard…',empty:'No scores yet.',loadError:'Could not load the leaderboard.'},
+ zh:{game:'競賽',guided:'引導演奏',practiceNote:'部分成績為練習基準，並非玩家實際成績。',rank:'排行榜',alias:'名字或暱稱',info:'請使用暱稱。你的成績將公開。',go:'開始遊戲',cancel:'取消',close:'關閉',retry:'重試',bad:'請使用 2 至 20 個字元，不要使用冒犯性詞語或特殊符號。',saving:'正在儲存分數…',saved:'分數已儲存。',best:'你的最佳成績仍是',saveError:'無法確認分數是否已儲存。',loading:'正在載入排行榜…',empty:'目前還沒有成績。',loadError:'無法載入排行榜。'}
 };
 const copy=()=>ui[document.documentElement.lang.split('-')[0]]||ui.es;
 const fmt=n=>new Intl.NumberFormat(document.documentElement.lang||'es').format(n);
@@ -150,13 +170,13 @@ function translateRank(){
  gameButton.textContent=el('dtAliasHeading').textContent=x.game;
  for(const b of document.querySelectorAll('[data-dt-ranking]')) b.textContent=x.rank;
  el('dtRanksHeading').textContent=el('dtFinalRanksHeading').textContent=x.rank;
-  finalRanksRetry.textContent=x.retry;
+  finalRanksRetry.textContent=statusWords().retryRead;
  el('dtGameForm').querySelector('label').textContent=x.alias;
  el('dtAliasInfo').textContent=x.info;
  el('dtGameGo').textContent=x.go;
  aliasDialog.querySelector('[data-dt-close]').textContent=x.cancel;
  ranksDialog.querySelector('[data-dt-close]').textContent=x.close;
- rankRetry.textContent=x.retry;
+ rankRetry.textContent=statusWords().retrySave;
  for(const note of rankNotes.values())note.textContent=x.practiceNote;
  if(rankState)rankStatus.textContent=rankState.key==='best'?x.best+' '+fmt(rankState.score)+'.':x[rankState.key];
 }
@@ -209,8 +229,8 @@ async function readBestRanks(){
 }
 async function loadProvisionalRanks(){
  // Use the same board the player sees, including its existing sample scores.
- const real=await readBestRanks();
- const rows=mergeRanks(real,await starterScores());
+ const real=await loadRankRows();
+ const rows=mergeRanks(real,await rankReferences());
  // The player's previous best remains a benchmark until the current run beats it.
  return rows.map(entry=>entry.score);
 }
@@ -231,11 +251,14 @@ async function saveRank(){
  if(!payload||payload.busy)return;
  payload.busy=true;rankRetry.hidden=true;rankState={key:'saving'};translateRank();
  try{
-  const result=await storeRank(payload);
-  if(pendingRank===payload){rankState=result;pendingRank=null;translateRank();}
+  const result=await withinRankTime(storeRank(payload),9500);
+  if(pendingRank===payload){
+   rankState=result;pendingRank=null;translateRank();
+   if(result.key==='saved'&&payload.run===run&&!rankResult.hidden)refreshFinalRanks();
+  }
  }catch(err){
   if(pendingRank===payload){rankState={key:'saveError'};rankRetry.hidden=false;translateRank();}
- }finally{payload.busy=false;if(payload.run===run&&!rankResult.hidden)refreshFinalRanks();}
+ }finally{payload.busy=false;}
 }
 
 const rankNotes=new Map([ranks,finalRanks].map(list=>{
@@ -246,29 +269,42 @@ const rankNotes=new Map([ranks,finalRanks].map(list=>{
  return [list,note];
 }));
 const rankRequests=new WeakMap();
+ function paintRanks(list,entries){
+  const note=rankNotes.get(list),rows=document.createDocumentFragment();
+  for(const d of entries){
+   const row=document.createElement('li'),points=document.createElement('b'),name=document.createElement('span');
+   name.textContent=d.alias;points.textContent=fmt(d.score);row.append(name,points);rows.append(row);
+  }
+  list.replaceChildren(rows);
+  note.textContent=copy().practiceNote;note.hidden=!entries.some(d=>d.reference);
+ }
  async function readRanks(list,status,isVisible,retry){
   const request=(rankRequests.get(list)||0)+1;
   rankRequests.set(list,request);
   const current=()=>rankRequests.get(list)===request&&isVisible();
-  const note=rankNotes.get(list);
-  note.hidden=true;list.replaceChildren();status.textContent=copy().loading;
+  if(!current())return;
+  // Do not tear down the board while saving or refreshing the network snapshot.
+  if(!list.childElementCount&&latestRealRanks?.length)paintRanks(list,latestRealRanks);
+  status.textContent=list.childElementCount?'':copy().loading;
   if(retry)retry.hidden=true;
+  const seeds=rankReferences();
   try{
-   const results=await readBestRanks();
+   const results=await loadRankRows();
    if(!current())return;
-   const seeds=await starterScores();
+   paintRanks(list,results);
+   // Reference scores are optional, not part of the Firebase loading path.
+   status.textContent=results.length?'':copy().empty;
+   const reference=await seeds;
    if(!current())return;
-   const entries=mergeRanks(results,seeds);
+   const entries=mergeRanks(results,reference);
+   paintRanks(list,entries);
    status.textContent=entries.length?'':copy().empty;
-   note.textContent=copy().practiceNote;note.hidden=!entries.some(d=>d.reference);
-   for(const d of entries){
-    const row=document.createElement('li'),points=document.createElement('b');
-    const name=document.createElement('span');
-    name.textContent=d.alias;
-    points.textContent=fmt(d.score);row.append(name,points);
-    list.append(row);
-   }
-  }catch(err){if(current()){status.textContent=copy().loadError;if(retry)retry.hidden=false;}}
+  }catch(err){
+   if(!current())return;
+   if(!list.childElementCount&&latestRealRanks?.length)paintRanks(list,latestRealRanks);
+   status.textContent=list.childElementCount?statusWords().stale:copy().loadError;
+   if(retry)retry.hidden=false;
+  }
  }
  function openRanks(){
   if(!ranksDialog.open)ranksDialog.showModal();
@@ -319,7 +355,7 @@ translateRank();
 new MutationObserver(renderHud).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 const guideController={
  choosePlay(){enabled=false;guidedOnly=false;playerAlias='';window.dtMetronome?.clearGame();},
- complete(){if(enabled&&!guidedOnly&&played===groups.length){pendingRank={alias:playerAlias,score:total,run};rankResult.hidden=false;finish.classList.add('dt-ranked-finish');finalRanks.replaceChildren();finalRanksStatus.textContent=copy().loading;finalRanksRetry.hidden=true;saveRank();}},
+ complete(){if(enabled&&!guidedOnly&&played===groups.length){pendingRank={alias:playerAlias,score:total,run};rankResult.hidden=false;finish.classList.add('dt-ranked-finish');finalRanks.replaceChildren();finalRanksStatus.textContent=copy().loading;finalRanksRetry.hidden=true;refreshFinalRanks();saveRank();}},
  reset(){run++;pendingRank=null;rankState=null;rankResult.hidden=true;finish.classList.remove('dt-ranked-finish');rankRetry.hidden=true;layout=buildLayout(Math.random());total=0;last=null;played=0;layer.replaceChildren();fx.replaceChildren();resetClock(0);setMode();},
  hit(i,x,y){
   if(!enabled)return;
@@ -337,7 +373,7 @@ const guideController={
   total+=points;last=points;played++;showScore(points,x,y,rect);renderHud();
   // Give exceptionally fast notes a short visual grace period; audio still follows the touch.
   const interval=(times[i+1]??times[i])-times[i];
-  due=now+Math.max(minGameGap,interval);if(i+1<times.length)window.dtMetronome?.gameAnchor(due,times[i+1]);shownIndex=-1;layer.replaceChildren();
+  due=now+Math.max(minGameGap,interval);if(i+1<times.length){try{window.dtMetronome?.gameAnchor(due,times[i+1]);}catch(e){}}shownIndex=-1;layer.replaceChildren();
  }
 };
 const originalHit=hit,originalReset=reset,originalHome=goHome;

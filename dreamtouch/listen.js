@@ -103,7 +103,7 @@ listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel
 if(!document.getElementById('dtGame')){
  const extension=document.createElement('script');
  const mode=document.documentElement.dataset.dtMode;
- extension.src=new URL(mode==='competition'?'game.js?v=20':'guided.js?v=3',document.currentScript.src).href;
+ extension.src=new URL(mode==='competition'?'game.js?v=21':'guided.js?v=3',document.currentScript.src).href;
  document.head.append(extension);
 }
 })();
