@@ -8,7 +8,6 @@ if(!track||!/^[-a-z0-9]{1,70}$/.test(track)||!score.length||scoreTimes.length!==
 const catalogUrl=new URL('catalog.json',document.currentScript.src);
 const namesByTrack={"broken-note":["Clara","Álvaro","Nuria","Hugo","Elena"],"dream-n14":["Marta","Javi","Sofía","Bruno","Inés"],"dream-n7":["Lucía","Diego","Paula","Mateo","Eva"],"fading-lights":["Daniela","Álex","Celia","Óscar","Lola"],"para-elisa":["Julia","Sergio","Noa","Nico","Vera"],"bach-preludio-1":["Mónica","Iván","Alicia","Samuel","Sara"],"rachmaninov-concierto-2":["Carla","Andrés","Alba","Pau","Irene"],"vuelo-del-moscardon":["Adrián","Lara","Marc","Ana","Rubén"],"gymnopedie-1":["Nerea","Joel","Esther","David","Rocío"],"estrellita-del-lugar":["Marina","Mario","Violeta","Lucas","Olivia"],"hanschen-klein":["Emma","Leo","Valeria","Gael","Aitana"],"passacaglia":["Candela","Eric","Cristina","Raúl","Teresa"],"cumpleanos-feliz":["Ariadna","Felipe","Isabel","Rafael","Berta"],"noche-de-paz":["Belén","Gonzalo","Paloma","Jaime","Maite"]};
 const futureNamePool=["Adela","Amalia","Andrea","Arlet","Aurora","Blanca","Beatriz","Bibiana","Carmen","Casandra","Cecilia","Coral","Dafne","Diana","Edith","Elisa","Elvira","Eloísa","Esmeralda","Gabriela","Gemma","Gloria","Helena","Jimena","Joana","Judith","Laia","Leire","Lidia","Lía","Lorena","Manuela","Mar","Mara","María","Marisa","Mencía","Mireia","Naia","Natalia","Nieves","Ona","Patricia","Rita","Sandra","Sonia","Susana","Tania","Tatiana","Vega","Victoria","Zoe","Abel","Abraham","Aitor","Alberto","Alfonso","Alonso","Antonio","Arnau","Asier","Borja","Carlos","César","Damián","Darío","Domingo","Edgar","Eduardo","Eloy","Emilio","Enric","Esteban","Fabián","Félix","Fernando","Francisco","Gabriel","Gorka","Guillermo","Héctor","Ignacio","Iker","Iñaki","Ismael","Joan","Jordi","Jorge","José","Juan","Julián","Kevin","Lorenzo","Luis","Manu","Martín","Miguel","Moisés","Nelson","Nil","Oliver","Oriol","Pablo","Pedro","Ramón","Rodrigo","Roger","Romeo","Teo","Tomás","Toni","Víctor","Xavi"];
-const futureSurnames=['Ferrer','Ribes','Soler','Vidal','Navarro','Martí','Pastor','Campos','Vila','Costa','Serrano','Molina','Torres','Aguilar','Montes','Gil','Ros','Cano','Roca','Díaz','Sanz'];
 let futureNames;
 async function availableNames(){
  if(namesByTrack[track])return namesByTrack[track];
@@ -16,12 +15,8 @@ async function availableNames(){
   const future=entries.filter(d=>d.id&&!namesByTrack[d.id]).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.id.localeCompare(b.id));
   const slot=future.findIndex(d=>d.id===track);
   if(slot<0)return [];
-  return Array.from({length:5},(_,i)=>{
-   const n=slot*5+i, q=Math.floor(n/futureNamePool.length);
-   const name=futureNamePool[n%futureNamePool.length];
-   if(q===0)return name;
-   return q<=futureSurnames.length?name+' '+futureSurnames[q-1]:name+' '+futureSurnames[(q-1)%futureSurnames.length]+' '+q;
-  });
+  // Reference-only names. Real aliases and stored records are never rewritten.
+  return Array.from({length:5},(_,i)=>futureNamePool[(slot*5+i)%futureNamePool.length]);
  }).catch(()=>{futureNames=null;return [];});
  return futureNames;
 }
