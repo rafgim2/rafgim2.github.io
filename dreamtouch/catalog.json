@@ -760,21 +760,6 @@
     }
   },
   {
-    "id": "mo-li-hua",
-    "title": "Mo Li Hua · Flor de jazmín",
-    "titleEn": "Mo Li Hua · Jasmine Flower",
-    "titleZh": "茉莉花",
-    "composer": "Tradicional china",
-    "category": "simple",
-    "theme": "generic",
-    "image": "./mo-li-hua-cover.svg",
-    "desc": {
-      "es": "La conocida melodía china de Jiangsu, hasta su cadencia tradicional.",
-      "en": "The familiar Jiangsu melody, played through to its traditional cadence.",
-      "zh": "江蘇流傳的《茉莉花》旋律，保留完整收尾。"
-    }
-  },
-  {
     "id": "santa-lucia",
     "title": "Santa Lucia",
     "titleEn": "Santa Lucia",
