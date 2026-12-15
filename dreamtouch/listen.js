@@ -13,6 +13,36 @@ if(intro){
  new MutationObserver(translateBack).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 }
 if(typeof score==='undefined'||typeof scoreTimes==='undefined'||!score.length||scoreTimes.length!==score.length)return;
+// DreamTouch piano-only make-up gain, with a transparent section and a peak
+// ceiling for dense chords. The metronome and result effects stay on master.
+const pianoRoutes=new WeakMap();
+let pianoCurve;
+window.dtPianoMix={
+ level(v){return .11+.69*Math.pow(Math.max(0,Math.min(1,v)),1.35);},
+ output(ctx,master){
+  const route=pianoRoutes.get(ctx);
+  if(route?.master===master)return route.input;
+  try{
+   if(!pianoCurve){
+    pianoCurve=new Float32Array(4097);
+    for(let i=0;i<pianoCurve.length;i++){
+     const x=2*i/(pianoCurve.length-1)-1;
+     const a=Math.abs(x)*4*1.7;
+     const y=a<=.97?a:.97+.36*(1-Math.exp(-(a-.97)/.36));
+     pianoCurve[i]=Math.sign(x)*y;
+    }
+   }
+   const input=ctx.createGain(), guard=ctx.createWaveShaper();
+   input.gain.value=.25;
+   guard.curve=pianoCurve;
+   // No look-ahead: keep the original touch-to-audio timing.
+   input.connect(guard);guard.connect(master);
+   pianoRoutes.set(ctx,{input,master});
+   return input;
+  }catch(e){return master;} // Keep normal audio if the gain graph is unavailable.
+ }
+};
+
 // Safari on iOS can route Web Audio through the silent-mode-sensitive ambient
 // session. An explicit playback gesture can select the music playback category.
 if(typeof appleTouch!=='undefined'&&appleTouch&&!/CriOS|FxiOS|EdgiOS|OPiOS/i.test(navigator.userAgent)&&typeof ensureAudio==='function'){
@@ -94,7 +124,7 @@ if(durationData){try{const d=JSON.parse(durationData.textContent);
 }catch(e){}}
 const heardDurations=explicitDurations||durations;
 const listenEnd=explicitDurations?heardDurations.reduce((max,group,i)=>Math.max(max,times[i]+Math.max(...group)),0)+.2:times.at(-1)+1.8;
-function note(n,v,hand,at,len){const sample=samples.get(n);if(!sample||!ac||!master)return;const src=ac.createBufferSource(),gain=ac.createGain();src.buffer=sample.buffer;src.connect(gain);gain.connect(master);const soft=(.08+.72*Math.pow(Math.max(.12,v/127),1.25))*(hand===1?.55:1),end=at+Math.min(len,Math.max(.02,sample.buffer.duration-sample.offset));gain.gain.setValueAtTime(soft,at);gain.gain.setValueAtTime(soft,Math.max(at,end-.045));gain.gain.linearRampToValueAtTime(0,end+.16);scheduled.add(src);src.onended=()=>{scheduled.delete(src);try{src.disconnect();gain.disconnect();}catch(e){}};src.start(at,sample.offset);src.stop(end+.18);}
+function note(n,v,hand,at,len){const sample=samples.get(n);if(!sample||!ac||!master)return;const src=ac.createBufferSource(),gain=ac.createGain();src.buffer=sample.buffer;src.connect(gain);gain.connect(window.dtPianoMix?.output(ac,master)??master);const soft=(.08+.72*Math.pow(Math.max(.12,v/127),1.25))*(hand===1?.55:1),end=at+Math.min(len,Math.max(.02,sample.buffer.duration-sample.offset));gain.gain.setValueAtTime(soft,at);gain.gain.setValueAtTime(soft,Math.max(at,end-.045));gain.gain.linearRampToValueAtTime(0,end+.16);scheduled.add(src);src.onended=()=>{scheduled.delete(src);try{src.disconnect();gain.disconnect();}catch(e){}};src.start(at,sample.offset);src.stop(end+.18);}
 function schedule(){if(!running||!ac||ac.state!=='running')return;const horizon=ac.currentTime+.12;while(next<score.length&&clock+times[next]<=horizon){const i=next++,at=Math.max(ac.currentTime,clock+times[i]);score[i].forEach((n,j)=>note(n[0],n[1],n[2],at,heardDurations[i][j]));}}
 function draw(){if(!running)return;const now=ac.currentTime-clock;let latest=-1;while(visual<score.length&&times[visual]<=now)latest=visual++;if(latest>=0){idx=latest+1;update();const r=padRect||pad.getBoundingClientRect(),chord=score[latest],v=Math.max(.15,chord[0][1]/127);try{burst(r.left+r.width*(.25+.5*((latest%7)/6)),r.top+r.height*(1-v),v,chord[0][0]);}catch(e){}}
 if(visual===score.length&&now>=listenEnd){cancel();playing=false;perf.hidden=true;finish.hidden=false;return;}frame=requestAnimationFrame(draw);}

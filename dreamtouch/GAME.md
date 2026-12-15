@@ -68,3 +68,5 @@ Every simple track loads metronome.js?v=2 before listen.js?v=28. Declare data-me
 Safari on iOS: listen.js?v=27 activates the WebKit playback audio session on an explicit performance gesture when the API is present, releases it on exit/background, and leaves the existing Web Audio path alone in other browsers. No scoring, notes, or meter logic changes.
 
 The competition results board (game.js?v=21 via listen.js?v=28) reads scores independently of saving the current run. Keep the last server snapshot visible on a connection failure, with clear reload and save-retry buttons. No writing failures or timeouts change the player’s best-score comparison rule.
+
+Piano level: listen.js?v=29 (or later) provides dtPianoMix. New tracks must route makeVoice notes through dtPianoMix.output(ac,master) and use dtPianoMix.level(vel) with the existing fallback, just as on the published tracks. The same piano-only gain and peak ceiling are applied in Escuchar; do not boost the metronome or results sounds.
