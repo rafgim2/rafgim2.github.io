@@ -150,3 +150,13 @@ Two revised excerpts (earlier rankings remain stored separately because the note
 
 - Primer ritornello completo (cc. 1–13), con la respuesta y los ecos de la partitura. [Score](https://s9.imslp.org/files/imglnks/usimg/4/40/IMSLP747617-PMLP126432-00._Concerto_for_Violin_in_E_major%2C_RV269_-_Conductor_Score.pdf#page=3).
 - Tema de apertura completo hasta la fermata del compás 21, siguiendo el motivo cuando va pasando de un instrumento a otro. [Score](https://www.mutopiaproject.org/ftp/BeethovenLv/O67/Symphony5_1/Symphony5_1-let.pdf).
+
+#### The Entertainer: corrected first strain
+
+The main strain (pick-up into bar 5 through the first ending of bar 20)
+was derived note by note from [the Mutopia public-domain edition of Joplin's 1902 score](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263).
+For octave doublings, the melody uses the lower of the written octave notes.
+Written ties remain visible, and tied continuations do not add targets.
+The terminal pickup leading to the repeated strain is replaced by a rest.
+All sixteen measures use the original 2/4 time; the game keeps both
+leaderboards and the existing competition tempo.
