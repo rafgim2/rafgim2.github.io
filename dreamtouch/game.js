@@ -64,6 +64,7 @@ const finish=document.getElementById('finish'),result=document.createElement('p'
 const times=JSON.parse(document.getElementById('score-times').textContent);
 const scoreNode=document.getElementById('score');
 const groups=JSON.parse(scoreNode.textContent);
+const minGameGap=Math.max(.18,Math.min(.32,Number(scoreNode.dataset.competitionMinGap)||.32));
 const velocities=groups.map(g=>g.reduce((sum,n)=>sum+n[1],0)/Math.max(1,g.length));
 const pulseDynamics=scoreNode.dataset.dynamics==='pulse'||new Set(groups.flat().map(n=>n[1])).size===1;
 const quietest=velocities.reduce((a,b)=>Math.min(a,b),Infinity),loudest=velocities.reduce((a,b)=>Math.max(a,b),-Infinity),range=loudest-quietest;
@@ -336,7 +337,7 @@ const guideController={
   total+=points;last=points;played++;showScore(points,x,y,rect);renderHud();
   // Give exceptionally fast notes a short visual grace period; audio still follows the touch.
   const interval=(times[i+1]??times[i])-times[i];
-  due=now+Math.max(.32,interval);shownIndex=-1;layer.replaceChildren();
+  due=now+Math.max(minGameGap,interval);shownIndex=-1;layer.replaceChildren();
  }
 };
 const originalHit=hit,originalReset=reset,originalHome=goHome;

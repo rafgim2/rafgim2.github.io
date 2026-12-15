@@ -394,9 +394,24 @@
     "theme": "generic",
     "image": "./gruta-del-rey-de-la-montana-cover.svg",
     "desc": {
-      "es": "El tema de Peer Gynt, con un pulso constante y sin acelerones.",
-      "en": "The theme from Peer Gynt, at a steady tempo.",
-      "zh": "《皮爾金》的主題，以穩定的速度演奏。"
+      "es": "El tema de Peer Gynt, la frase siguiente y el regreso al tema inicial, sin acelerones.",
+      "en": "The Peer Gynt theme, its next phrase and the return of the opening, at a steady tempo.",
+      "zh": "《皮爾金》的開頭主題、後續樂句與主題再現，保持穩定速度。"
+    }
+  },
+  {
+    "id": "bolero-de-ravel",
+    "title": "Boléro",
+    "titleEn": "Boléro",
+    "titleZh": "波麗露",
+    "composer": "Maurice Ravel",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./bolero-de-ravel-cover.svg",
+    "desc": {
+      "es": "Las dos melodías completas de Ravel, con una repetición de cada una.",
+      "en": "Both of Ravel’s melodies, each played twice.",
+      "zh": "拉威爾的兩段完整旋律，各演奏兩次。"
     }
   }
 ]
