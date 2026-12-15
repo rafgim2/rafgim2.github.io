@@ -103,3 +103,21 @@ attack in interactive modes if the player has not touched yet.
 The new covers are original inline SVGs. Notes and notation are generated from
 the same rhythms; fast-note spacing preserves the written gallop. No existing
 song, database, or weekly release plan was changed.
+
+### Ten international easy arrangements
+
+Short original DreamTouch arrangements, with localized titles, artwork,
+synchronized notation, and individual Competition boards. Melody sources:
+
+- London Bridge Is Falling Down: [traditional English melody](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fbook%2FEverydaySongBook%2F018_London_Bridge%2F0000).
+- Row, Row, Row Your Boat: traditional round, melody only, in compound duple meter.
+- Au clair de la lune: [traditional French song](https://portenotes.lacultureataporte.fr/piano/repertoire/au-clair-de-la-lune?version=au-clair-de-la-lune).
+- Sakura Sakura: traditional Japanese song. Melody checked against [Shin-Itchiro Yokoyama's engraving](https://imslp.org/wiki/Sakura_Sakura_(Traditional_Japanese)) (CC BY 3.0). Engraving and lyrics not reused.
+- Oh! Susanna: [Stephen Foster, early edition](https://www.loc.gov/item/2023801323/). Melody-only, with verse and chorus.
+- Fifth Symphony: [Beethoven, Op. 67, I](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=941). Condensed opening motif, written-out pauses and echo.
+- Eine kleine Nachtmusik: [Mozart, K. 525, violin I](https://imslp.org/wiki/Eine_kleine_Nachtmusik,_K.525_(Mozart,_Wolfgang_Amadeus)). Opening phrase transposed down an octave and given a short ending.
+- The Blue Danube: [Johann Strauss II, Op. 314](https://imslp.org/wiki/An_der_sch%C3%B6nen_blauen_Donau,_Op.314_(Strauss_Jr.,_Johann)). A monophonic reduction of the main waltz phrases.
+- Spring: [Vivaldi, RV 269, I](https://imslp.org/wiki/Violin_Concerto_in_E_major,_RV_269_(Vivaldi,_Antonio)). Opening ritornello transposed to C, with a simplified ending.
+- La donna è mobile: [Verdi, Rigoletto](https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2FItaly%2Fsong%2FLaDonnaEMobile_G%2F0000). Melody only, short cadence.
+
+Playback audio is made by DreamTouch, not taken from third-party recordings.

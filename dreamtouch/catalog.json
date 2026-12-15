@@ -488,5 +488,155 @@
       "en": "Four notes and a steady beat: a gentle start for beginners.",
       "zh": "只有四個音、節拍穩定，很適合初學者。"
     }
+  },
+  {
+    "id": "london-bridge",
+    "title": "London Bridge Is Falling Down",
+    "titleEn": "London Bridge Is Falling Down",
+    "titleZh": "倫敦鐵橋垮下來",
+    "composer": "Tradicional inglesa",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./london-bridge-cover.svg",
+    "desc": {
+      "es": "El juego de corro inglés, con una melodía que se reconoce enseguida.",
+      "en": "The familiar English singing game, set at an easy pace.",
+      "zh": "熟悉的英格蘭童謠，節奏輕快好上手。"
+    }
+  },
+  {
+    "id": "row-row-row-your-boat",
+    "title": "Row, Row, Row Your Boat",
+    "titleEn": "Row, Row, Row Your Boat",
+    "titleZh": "划呀划你的船",
+    "composer": "Tradicional",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./row-row-row-your-boat-cover.svg",
+    "desc": {
+      "es": "Una canción de barca en 6/8, con un ritmo que se balancea.",
+      "en": "A sing-along boat tune with a rolling 6/8 rhythm.",
+      "zh": "六八拍的划船童謠，帶著搖曳的節奏。"
+    }
+  },
+  {
+    "id": "au-clair-de-la-lune",
+    "title": "Au clair de la lune",
+    "titleEn": "Au clair de la lune",
+    "titleZh": "月光下",
+    "composer": "Tradicional francesa",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./au-clair-de-la-lune-cover.svg",
+    "desc": {
+      "es": "La canción francesa de la luna, con su melodía completa.",
+      "en": "The full French folk tune, including its contrasting middle phrase.",
+      "zh": "法國月光童謠，包含完整旋律和對比樂句。"
+    }
+  },
+  {
+    "id": "sakura-sakura",
+    "title": "Sakura Sakura",
+    "titleEn": "Sakura Sakura",
+    "titleZh": "櫻花・櫻花",
+    "composer": "Tradicional japonesa",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./sakura-sakura-cover.svg",
+    "desc": {
+      "es": "La melodía tradicional japonesa de los cerezos en flor.",
+      "en": "The traditional Japanese melody of cherry-blossom season.",
+      "zh": "描寫櫻花盛開的日本傳統旋律。"
+    }
+  },
+  {
+    "id": "oh-susanna",
+    "title": "Oh! Susanna",
+    "titleEn": "Oh! Susanna",
+    "titleZh": "噢！蘇珊娜",
+    "composer": "Stephen Foster",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./oh-susanna-cover.svg",
+    "desc": {
+      "es": "La canción de Stephen Foster, con estrofa y estribillo.",
+      "en": "Stephen Foster’s familiar tune, with verse and chorus.",
+      "zh": "史蒂芬・佛斯特的名曲，包含主歌和副歌。"
+    }
+  },
+  {
+    "id": "quinta-sinfonia-beethoven",
+    "title": "Quinta sinfonía · Beethoven",
+    "titleEn": "Beethoven’s Fifth Symphony",
+    "titleZh": "貝多芬第五號交響曲",
+    "composer": "Ludwig van Beethoven",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./quinta-sinfonia-beethoven-cover.svg",
+    "desc": {
+      "es": "El famoso «ta-ta-ta-tá», en una versión breve del tema de apertura.",
+      "en": "The famous four-note motif in a short, playable opening theme.",
+      "zh": "著名的四音動機，簡化成好上手的開場主題。"
+    }
+  },
+  {
+    "id": "eine-kleine-nachtmusik",
+    "title": "Eine kleine Nachtmusik",
+    "titleEn": "Eine kleine Nachtmusik · A Little Night Music",
+    "titleZh": "莫札特小夜曲",
+    "composer": "Wolfgang Amadeus Mozart",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./eine-kleine-nachtmusik-cover.svg",
+    "desc": {
+      "es": "La pequeña serenata nocturna de Mozart, con el tema del primer movimiento.",
+      "en": "The famous opening theme of Mozart’s A Little Night Music.",
+      "zh": "莫札特《小夜曲》第一樂章的著名主題。"
+    }
+  },
+  {
+    "id": "danubio-azul",
+    "title": "El Danubio azul",
+    "titleEn": "The Blue Danube",
+    "titleZh": "藍色多瑙河",
+    "composer": "Johann Strauss II",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./danubio-azul-cover.svg",
+    "desc": {
+      "es": "El vals de Strauss en tres tiempos, con sus frases más reconocibles.",
+      "en": "Strauss’s best-known waltz phrases in a steady triple meter.",
+      "zh": "小約翰・史特勞斯的著名圓舞曲，三拍節奏清楚。"
+    }
+  },
+  {
+    "id": "primavera-vivaldi",
+    "title": "La primavera · Vivaldi",
+    "titleEn": "Spring · Vivaldi’s Four Seasons",
+    "titleZh": "維瓦第《四季》：春",
+    "composer": "Antonio Vivaldi",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./primavera-vivaldi-cover.svg",
+    "desc": {
+      "es": "El comienzo de «La primavera» de Las cuatro estaciones, a un tempo fácil.",
+      "en": "The opening of Vivaldi’s Spring from The Four Seasons, at an easy tempo.",
+      "zh": "維瓦第《四季》〈春〉的開場，以容易跟上的速度演奏。"
+    }
+  },
+  {
+    "id": "la-donna-e-mobile",
+    "title": "La donna è mobile",
+    "titleEn": "La donna è mobile · Rigoletto",
+    "titleZh": "女人善變・弄臣",
+    "composer": "Giuseppe Verdi",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./la-donna-e-mobile-cover.svg",
+    "desc": {
+      "es": "El aria de Rigoletto, con su pulso de vals y un remate breve.",
+      "en": "Verdi’s aria from Rigoletto, with its waltz pulse and a short ending.",
+      "zh": "威爾第《弄臣》中的詠嘆調，保留圓舞曲節奏。"
+    }
   }
 ]
