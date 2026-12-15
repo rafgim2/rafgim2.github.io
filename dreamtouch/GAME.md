@@ -63,7 +63,7 @@ In Música sencilla, leave the verses array and each localized verses array empt
 
 ## Optional metronome for Música sencilla
 
-Every simple track loads metronome.js?v=1 before listen.js?v=27. Declare data-met-beat (seconds per audible tick), data-met-bar (ticks per bar), and data-met-offset (first downbeat in the score, for pickups) on the score script. These do not modify interpretation scoring. Tocar has a steady, accented pulse; Competir follows the cue’s clock without changing scoring. Noche de paz marks the six eighth-note subdivisions softly, with a second interior accent. The metronome is off when a song opens and stops when leaving a take, listening, or switching away. Do not add it to classical or original tracks unless requested.
+Every simple track loads metronome.js?v=2 before listen.js?v=28. Declare data-met-beat (seconds per audible tick), data-met-bar (ticks per bar), and data-met-offset (first downbeat in the score, for pickups) on the score script. These do not modify interpretation scoring. Tocar has a steady, accented pulse; Competir follows the cue’s clock without changing scoring. Noche de paz marks the six eighth-note subdivisions softly, with a second interior accent. The metronome is on by default for Tocar and Competir. The cover and performance toggle share the current song visit’s preference; listening never runs the metronome. Audio stops when leaving a take or switching away. Do not add it to classical or original tracks unless requested.
 
 Safari on iOS: listen.js?v=27 activates the WebKit playback audio session on an explicit performance gesture when the API is present, releases it on exit/background, and leaves the existing Web Audio path alone in other browsers. No scoring, notes, or meter logic changes.
 
