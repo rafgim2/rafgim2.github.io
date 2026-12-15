@@ -91,3 +91,15 @@ Both notation renderers use a fixed number of horizontal units per rhythmic tick
 across the entire song, including pickups and system breaks. The blue playhead
 reads exactly the same coordinate formula as the noteheads. It waits at the next
 attack in interactive modes if the player has not touched yet.
+
+### Five additional easy arrangements
+
+- Greensleeves: traditional English tune; treble line from [Mutopia's public-domain edition](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1247), in 6/8.
+- El patio de mi casa: traditional Spanish circle song; [CSIC traditional-song entry](https://musicatradicional.imf.csic.es/es/piece/66852) and [monophonic classroom reference](https://www.imageneseducativas.com/wp-content/uploads/2019/01/Recopilatorio-de-canciones-para-cantar-tocar-y-divertirse-2.pdf#page=3), in 2/4.
+- Auld Lang Syne: traditional Scottish melody, verse and chorus transposed to C from the [ABC folk archive](https://trillian.mit.edu/~jc/music/abc/song/Auld_Lang_Syne.abc).
+- Guillermo Tell: Gioachino Rossini's overture gallop, first theme in two phrases and a repeat; melody checked against the [Nottingham Music Database](https://abc.sourceforge.net/NMD/nmd/reelsu-z.txt) and the [public-domain score](https://www.loc.gov/item/2023858140/), in 2/4 at quarter note = 78.
+- Mary Had a Little Lamb: familiar traditional American melody in C, eight bars, four melody pitches, not Lowell Mason's alternate historical setting.
+
+The new covers are original inline SVGs. Notes and notation are generated from
+the same rhythms; fast-note spacing preserves the written gallop. No existing
+song, database, or weekly release plan was changed.

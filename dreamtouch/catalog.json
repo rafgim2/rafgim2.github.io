@@ -413,5 +413,80 @@
       "en": "Ravel’s first theme, the contrasting theme, and a return to the opening.",
       "zh": "拉威爾的第一主題、對比主題，再回到開頭。"
     }
+  },
+  {
+    "id": "greensleeves",
+    "title": "Greensleeves",
+    "titleEn": "Greensleeves",
+    "titleZh": "綠袖子",
+    "composer": "Tradicional inglesa",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./greensleeves-cover.svg",
+    "desc": {
+      "es": "Una melodía inglesa de aire renacentista, con balanceo en 6/8.",
+      "en": "A Renaissance melody with a gentle 6/8 lilt.",
+      "zh": "帶有文藝復興風格、以六八拍搖曳的英格蘭傳統旋律。"
+    }
+  },
+  {
+    "id": "el-patio-de-mi-casa",
+    "title": "El patio de mi casa",
+    "titleEn": "El patio de mi casa",
+    "titleZh": "我家的院子",
+    "composer": "Tradicional española",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./el-patio-de-mi-casa-cover.svg",
+    "desc": {
+      "es": "Una canción de corro para jugar con un pulso claro.",
+      "en": "A Spanish circle song with a clear, playful beat.",
+      "zh": "節拍清楚、適合一起遊戲的西班牙童謠。"
+    }
+  },
+  {
+    "id": "auld-lang-syne",
+    "title": "Auld Lang Syne",
+    "titleEn": "Auld Lang Syne",
+    "titleZh": "友誼萬歲",
+    "composer": "Tradicional escocesa",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./auld-lang-syne-cover.svg",
+    "desc": {
+      "es": "La melodía de «El vals de las velas», con estrofa y estribillo.",
+      "en": "The traditional Scottish tune, with its verse and chorus.",
+      "zh": "蘇格蘭傳統旋律，含主歌與副歌。"
+    }
+  },
+  {
+    "id": "guillermo-tell",
+    "title": "Guillermo Tell · Galope",
+    "titleEn": "William Tell · Gallop",
+    "titleZh": "威廉・泰爾・奔馳曲",
+    "composer": "Gioachino Rossini",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./guillermo-tell-cover.svg",
+    "desc": {
+      "es": "El galope de Rossini, con sus dos frases a un tempo fácil de seguir.",
+      "en": "Rossini’s famous gallop, with both phrases at a playable tempo.",
+      "zh": "羅西尼著名的奔馳曲，以容易跟上的速度演奏兩段樂句。"
+    }
+  },
+  {
+    "id": "mary-had-a-little-lamb",
+    "title": "Mary Had a Little Lamb",
+    "titleEn": "Mary Had a Little Lamb",
+    "titleZh": "瑪麗有隻小羊",
+    "composer": "Tradicional estadounidense",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./mary-had-a-little-lamb-cover.svg",
+    "desc": {
+      "es": "Solo cuatro notas y un pulso estable para empezar a tocar.",
+      "en": "Four notes and a steady beat: a gentle start for beginners.",
+      "zh": "只有四個音、節拍穩定，很適合初學者。"
+    }
   }
 ]
