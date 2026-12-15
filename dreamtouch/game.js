@@ -73,6 +73,11 @@ function paintFixedPerfect(points){
  fill.addEventListener('animationend',()=>{clearTimeout(expiry);fill.remove();},{once:true});
  fx.append(fill);
 }
+// Same green fill as fixed, anchored to the new moving target instead of the tap.
+css.textContent+=`
+.guideTarget .guideNextPerfectFill{width:calc(var(--dt-hit-diameter) - 7px);max-width:100%;height:auto;aspect-ratio:1;z-index:-1}
+.guideTarget:has(.guideNextPerfectFill){isolation:isolate}
+`;
 const hud=document.createElement('div');hud.id='guideStatus';
 const scoreLabel=document.createElement('span'),lastLabel=document.createElement('span');lastLabel.id='guideLast';hud.append(scoreLabel,lastLabel);
 panel.querySelector('footer').append(hud);
@@ -103,7 +108,7 @@ const velocities=groups.map(g=>g.reduce((sum,n)=>sum+n[1],0)/Math.max(1,g.length
 const pulseDynamics=scoreNode.dataset.dynamics==='pulse'||new Set(groups.flat().map(n=>n[1])).size===1;
 const quietest=velocities.reduce((a,b)=>Math.min(a,b),Infinity),loudest=velocities.reduce((a,b)=>Math.max(a,b),-Infinity),range=loudest-quietest;
 const lead=2.2,clamp01=v=>Math.max(0,Math.min(1,v));
-let enabled=false,guidedOnly=false,due=0,layout=[],total=0,last=null,played=0,shownIndex=-1,initialRemaining=0;
+let enabled=false,guidedOnly=false,due=0,layout=[],total=0,last=null,played=0,shownIndex=-1,initialRemaining=0,nextPerfectIndex=-1;
 let pickedMode='mobile',runMode='mobile',boardMode='mobile';
 const fixedPlaying=()=>enabled&&!guidedOnly&&runMode==='fixed';
 let fixedHits=0;
@@ -156,7 +161,7 @@ function cuePosition(i,w,h){
  return {x:edgeX+(w-2*edgeX)*pos.x,y:edgeY+(h-2*edgeY)*pos.y};
 }
 function resetClock(i){
- shownIndex=-1;due=clock()+1.7;
+ shownIndex=nextPerfectIndex=-1;due=clock()+1.7;
  fixedHits=0;
  if(enabled&&!guidedOnly)window.dtMetronome?.gameAnchor(due,times[i],competitionScale);
 }
@@ -512,11 +517,12 @@ const guideController={
    points=precisionScore(Math.abs(now-due),distance,p.clientWidth,p.clientHeight);
   }
   total+=points;last=points;played++;showScore(points,x,y,rect);renderHud();
-  advanceCompetitionCue(i,now);
+  advanceCompetitionCue(i,now,points===100);
  }
 };
 const originalHit=hit,originalReset=reset,originalHome=goHome;
-function advanceCompetitionCue(i,at){
+function advanceCompetitionCue(i,at,flashNext=false){
+ nextPerfectIndex=flashNext&&i+1<groups.length?i+1:-1;
  // Neither competition mode consumes a note until the player taps it.
  // Use the MIDI gap (at the competition tempo) starting from the accepted tap.
  const interval=(times[i+1]??times[i])-times[i];
@@ -603,6 +609,13 @@ function step(){
     shownIndex=idx;initialRemaining=Math.max(.001,remaining);
     d=document.createElement('div');d.className='guideTarget';if(idx>0)d.classList.add('dt-cue-arriving');
     if(!guidedOnly){const limit=document.createElement('span');limit.className='dt-cue-limit';limit.setAttribute('aria-hidden','true');d.append(limit);}
+    if(!fixed&&!guidedOnly&&nextPerfectIndex===idx){
+     nextPerfectIndex=-1;
+     const fill=document.createElement('span');fill.className='guidePerfectFill guideNextPerfectFill';fill.setAttribute('aria-hidden','true');
+     const expiry=setTimeout(()=>fill.remove(),345);
+     fill.addEventListener('animationend',()=>{clearTimeout(expiry);fill.remove();},{once:true});
+     d.prepend(fill);
+    }
     layer.replaceChildren(d);
    }
    const radius=minRadius+(maxRadius-minRadius)*clamp01(remaining/initialRemaining);
