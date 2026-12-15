@@ -1,4 +1,4 @@
-/* La cucaracha: optional melody-only notation. Reads the existing attack clock;
+/* DreamTouch: optional melody notation. Reads the existing attack clock;
    does not drive audio, the metronome or any scoring. */
 (()=>{
 'use strict';
@@ -6,7 +6,7 @@ const app=document.getElementById('app'), panel=document.getElementById('perform
 const pad=document.getElementById('pad');
 const raw=document.getElementById('dt-display-score');
 if(!raw)return;
-const {key,num,den,measure,pickup,tick,events,page:perPage}=JSON.parse(raw.textContent);
+const {key,num,den,measure,pickup,tick,events,page:preferredPage}=JSON.parse(raw.textContent);
 if(!events.length||!(tick>0))return;
 const times=scoreTimes.map(t=>Math.round((t-scoreTimes[0])/tick));
 const firstBar=pickup?1:0;
@@ -76,12 +76,17 @@ function svgText(parent,txt,x,y,size,weight=500){
 }
 let rendered=-1,highlight=null,drawn=[],cursor,pageStart=0,pageStop=0,lastX=null;
 const left=66+key*10,right=350,gutter=9;
+const perPage=Math.max(2,preferredPage||2);
 // A single, fixed scale for an entire song, including shorter pickup/final systems.
 const units=(right-left)/(measure*perPage);
 const maxY=Math.max(86,...events.flatMap(([, , ,heads])=>heads.map(([p])=>yFor(p)+8)));
 svg.setAttribute('viewBox',`0 0 360 ${maxY+8}`);
 const position=t=>left+(t-pageStart)*units;
-const pageOf=t=>perPage*Math.floor(Math.max(0,Math.min(bars.length-1,barOf(Math.max(0,t))))/perPage);
+// Overlap consecutive windows by one measure: the upcoming bar is on
+// screen before the cursor enters it, even when the opening is a pickup.
+const stride=perPage-1;
+const lastPage=Math.max(0,bars.length-perPage);
+const pageOf=t=>Math.min(lastPage,stride*Math.floor(barOf(Math.max(0,t))/stride));
 function updateToggle(){
  const t=translations[document.documentElement.lang]||translations.es;
  toggle.querySelector('span').textContent=t[enabled?4:5];
@@ -193,7 +198,7 @@ function render(page){
     line(svg,n.x,y+3,mid-6,y+3);line(svg,mid+6,y+3,endItem.x,y+3);
    }
   }
-  line(svg,end,36,end,68,'#614a49',1.1);
+  line(svg,end,36,end,68,'#614a49',1.1).dataset.scoreBar=id;
   if(id===bars.length-1)line(svg,end-3,36,end-3,68,'#614a49',1.1);
  }
  // Ties belong to printed continuations, not new timing targets.
@@ -237,12 +242,7 @@ function paint(now){
  if(!listening&&idx>=times.length)time=nominal(i);
  lastIdx=idx;
  const scoreTick=time/tick;
- let page=pageOf(scoreTick);
- if(!listening){
-  const upcoming=pageOf(times[i]);
-  // Turn just before the first attack of the next staff, without slowing the cursor.
-  if(upcoming>page&&bars[upcoming].start-scoreTick<=20/units)page=upcoming;
- }
+ const page=pageOf(scoreTick);
  if(page!==rendered)render(page);
  const next=(listening?drawn.find(n=>n.i===i&&scoreTick>=n.start-.025&&scoreTick<n.start+n.len+.015):drawn.find(n=>n.i===i&&!n.tied))?.elements;
  if(highlight!==next){

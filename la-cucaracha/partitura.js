@@ -72,7 +72,8 @@ let rendered=-1,highlight=null,nodes=new Map(),cursor,pageTick,pageStop;
 const left=77,right=346,gutter=9;
 const unit=(right-left)/(2*measure);
 const barOf=t=>Math.max(0,Math.min(bars.length-1,Math.floor((t-pickup)/measure)+1));
-const pageOf=t=>2*Math.floor(barOf(t)/2);
+// The next measure is visible before a turn; keep the final pair together.
+const pageOf=t=>Math.max(0,Math.min(bars.length-2,barOf(t)));
 const startOf=page=>page===0?0:pickup+(page-1)*measure;
 const position=t=>left+(t-pageTick)*unit;
 function updateToggle(){
@@ -127,7 +128,7 @@ function render(page){
    }
    if(duration===3||duration===6)el('circle',{cx:x+9.5,cy:y-(p%2===0?4:0),r:1.55,fill:'currentColor'},g);
   }
-  line(svg,end-gutter,36,end-gutter,68,'#614a49',1.1);
+  line(svg,end-gutter,36,end-gutter,68,'#614a49',1.1).dataset.scoreBar=index;
   if(index===bars.length-1)line(svg,end-gutter-3,36,end-gutter-3,68,'#614a49',1.1);
   x0=end;
  }
@@ -165,11 +166,7 @@ function paint(now){
  if(!listening&&idx>=times.length)time=nominal(i);
  lastIdx=idx;
  const scoreTick=time/tick;
- let page=pageOf(scoreTick);
- if(!listening){
-  const upcoming=pageOf(times[i]);
-  if(upcoming>page&&startOf(upcoming)-scoreTick<=20/unit)page=upcoming;
- }
+ const page=pageOf(scoreTick);
  if(page!==rendered){render(page);lastX=null;}
  const next=nodes.get(i);
  if(highlight!==next){
