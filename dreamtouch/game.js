@@ -104,9 +104,7 @@ const pulseDynamics=scoreNode.dataset.dynamics==='pulse'||new Set(groups.flat().
 const quietest=velocities.reduce((a,b)=>Math.min(a,b),Infinity),loudest=velocities.reduce((a,b)=>Math.max(a,b),-Infinity),range=loudest-quietest;
 const lead=2.2,clamp01=v=>Math.max(0,Math.min(1,v));
 let enabled=false,guidedOnly=false,due=0,layout=[],total=0,last=null,played=0,shownIndex=-1,initialRemaining=0;
-const targetModeKey='dreamtouch-competition-target';
 let pickedMode='mobile',runMode='mobile',boardMode='mobile';
-try{if(localStorage.getItem(targetModeKey)==='fixed')pickedMode='fixed';}catch(e){}
 const fixedPlaying=()=>enabled&&!guidedOnly&&runMode==='fixed';
 let fixedHits=0;
 const clock=()=>performance.now()/1000;
@@ -243,7 +241,6 @@ function modeGroup(handler){
 }
 const modeIntro=modeGroup(mode=>{
  pickedMode=mode;
- try{localStorage.setItem(targetModeKey,mode);}catch(e){}
  translateModeControls();
 });
 const modeBoard=modeGroup(mode=>{if(mode!==boardMode)readBoard(mode);});
