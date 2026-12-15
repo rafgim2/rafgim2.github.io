@@ -108,9 +108,8 @@ const targetModeKey='dreamtouch-competition-target';
 let pickedMode='mobile',runMode='mobile',boardMode='mobile';
 try{if(localStorage.getItem(targetModeKey)==='fixed')pickedMode='fixed';}catch(e){}
 const fixedPlaying=()=>enabled&&!guidedOnly&&runMode==='fixed';
-let fixedAnchor=0,fixedHits=0,fixedPausedAt=null;
+let fixedHits=0;
 const clock=()=>performance.now()/1000;
-const fixedDue=i=>fixedAnchor+(times[i]-times[0])*competitionScale;
 function fixedTolerance(i,early){
  const gap=early?times[i]-times[i-1]:times[i+1]-times[i];
  return Math.min(.145,Number.isFinite(gap)?gap*competitionScale*.48:.145);
@@ -160,8 +159,7 @@ function cuePosition(i,w,h){
 }
 function resetClock(i){
  shownIndex=-1;due=clock()+1.7;
- fixedPausedAt=null;fixedHits=0;
- if(fixedPlaying())fixedAnchor=due-(times[i]-times[0])*competitionScale;
+ fixedHits=0;
  if(enabled&&!guidedOnly)window.dtMetronome?.gameAnchor(due,times[i],competitionScale);
 }
 function precisionScore(error,distance,w,h){
@@ -517,32 +515,23 @@ const guideController={
    points=precisionScore(Math.abs(now-due),distance,p.clientWidth,p.clientHeight);
   }
   total+=points;last=points;played++;showScore(points,x,y,rect);renderHud();
-  // Give exceptionally fast notes a short visual grace period; audio still follows the touch.
-  const interval=(times[i+1]??times[i])-times[i];
-  due=now+Math.max(minGameGap,interval)*competitionScale;if(i+1<times.length){try{window.dtMetronome?.gameAnchor(due,times[i+1],competitionScale);}catch(e){}}shownIndex=-1;layer.replaceChildren();
+  advanceCompetitionCue(i,now);
  }
 };
 const originalHit=hit,originalReset=reset,originalHome=goHome;
-function fixedAdvance(now,grace=0){
- if(!fixedPlaying()||!playing||panel.hidden||document.hidden||fixedPausedAt!==null)return;
- let missed=false;
- while(idx<groups.length&&now>fixedDue(idx)+fixedTolerance(idx,false)+grace){
-  idx++;played++;last=0;missed=true;
+function advanceCompetitionCue(i,at){
+ // Neither competition mode consumes a note until the player taps it.
+ // Use the MIDI gap (at the competition tempo) starting from the accepted tap.
+ const interval=(times[i+1]??times[i])-times[i];
+ due=at+Math.max(minGameGap,interval)*competitionScale;
+ if(i+1<times.length){
+  try{window.dtMetronome?.gameAnchor(due,times[i+1],competitionScale);}catch(e){}
  }
- if(!missed)return;
- shownIndex=-1;layer.replaceChildren();update();renderHud();
- if(idx===groups.length){
-  playing=false;
-  endTimer=setTimeout(()=>{panel.hidden=true;finish.hidden=false;},700);
-  guideController.complete();
- }
+ shownIndex=-1;layer.replaceChildren();
 }
 function fixedTap(at,id,x,y){
- if(!fixedPlaying()||!playing||panel.hidden||document.hidden||fixedPausedAt!==null)return;
- fixedAdvance(at);
- if(!playing||idx>=groups.length)return;
- const i=idx,points=fixedPoints(i,at-fixedDue(i));
- if(!points)return;
+ if(!fixedPlaying()||!playing||panel.hidden||document.hidden||idx>=groups.length)return;
+ const i=idx,points=fixedPoints(i,at-due);
  const rect=p.getBoundingClientRect();
  // The tap height colours the sound just like in the other modes.
  // Off-pad taps use the closest band; the timing score above never uses x/y.
@@ -551,11 +540,13 @@ function fixedTap(at,id,x,y){
  // The score and HUD can resize the pad after a run starts.
  padRect=rect;
  const outcome=originalHit.call(null,playX,playY,id);
- // Reuse the instrument and its audio safety checks; a missed note never calls it.
+ // Reuse the instrument and its audio safety checks, even for an off-beat tap.
  if(idx!==i+1)return outcome;
- fixedHits++;played++;total+=points;last=points;
+ if(points>0)fixedHits++;
+ played++;total+=points;last=points;
  paintFixedPerfect(points);
- showScore(points,rect.left+rect.width/2,rect.top+rect.height*.42,rect);renderHud();shownIndex=-1;layer.replaceChildren();
+ showScore(points,rect.left+rect.width/2,rect.top+rect.height*.42,rect);renderHud();
+ advanceCompetitionCue(i,at);
  if(idx===groups.length)guideController.complete();
  return outcome;
 }
@@ -579,15 +570,6 @@ if(window.PointerEvent){
  panel.addEventListener('mousedown',e=>screenTap(e,'mouse'),true);
  for(const type of ['touchend','touchcancel'])document.addEventListener(type,e=>{if(fixedPlaying())for(const t of e.changedTouches)release({pointerId:'touch-'+t.identifier});},true);
 }
-document.addEventListener('visibilitychange',()=>{
- if(!fixedPlaying()||!playing)return;
- const now=clock();
- if(document.hidden){fixedPausedAt=now;return;}
- if(fixedPausedAt!==null){
-  fixedAnchor+=now-fixedPausedAt;fixedPausedAt=null;
-  if(idx<times.length)window.dtMetronome?.gameAnchor(fixedDue(idx),times[idx],competitionScale);
- }
-});
 hit=function(x,y,id){
  if(fixedPlaying())return fixedTap(clock(),id,x,y);
  const before=idx;
@@ -606,14 +588,13 @@ for(const id of ['start','dt-listen'])el(id)?.addEventListener('click',()=>{guid
 setMode();
 // The score follows the very same due time as the target and scoring.
 if(document.documentElement.hasAttribute('data-dt-notation')){
- window.dtNotationGameClock=()=>enabled&&!panel.hidden?(fixedPlaying()?fixedDue(Math.min(idx,groups.length-1)):due):null;
+ window.dtNotationGameClock=()=>enabled&&!panel.hidden?due:null;
  window.dtNotationGameScale=()=>enabled&&!guidedOnly?competitionScale:1;
 }
 function step(){
  const now=clock();
- fixedAdvance(now,.022);
  if(!panel.hidden&&enabled&&idx<groups.length&&Number.isFinite(times[idx])){
-  const fixed=fixedPlaying(), remaining=(fixed?fixedDue(idx):due)-now;
+  const fixed=fixedPlaying(),remaining=due-now;
   if(remaining<=lead){
    const w=p.clientWidth,h=p.clientHeight,pos=cuePosition(idx,w,h);
    const maxRadius=fixed?Math.min(126,w*.41,h*.32):Math.min(96,w*.24,h*.18);
