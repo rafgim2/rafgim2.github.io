@@ -3,8 +3,9 @@
 'use strict';
 const doc=document, scoreNode=doc.getElementById('score'), panel=doc.getElementById('performance'), pedalBtn=doc.getElementById('pedal');
 if(doc.documentElement.dataset.dtMode!=='competition'||!scoreNode||!panel||!pedalBtn||typeof scoreTimes==='undefined')return;
-const beat=Number(scoreNode.dataset.metBeat), beats=Number(scoreNode.dataset.metBar), offset=Number(scoreNode.dataset.metOffset||0);
-if(!(beat>=.2&&beat<=3&&Number.isInteger(beats)&&beats>=2&&beats<=8&&Number.isFinite(offset)))return;
+const baseBeat=Number(scoreNode.dataset.metBeat), beats=Number(scoreNode.dataset.metBar), baseOffset=Number(scoreNode.dataset.metOffset||0);
+let anchorScale=1;
+if(!(baseBeat>=.2&&baseBeat<=3&&Number.isInteger(beats)&&beats>=2&&beats<=8&&Number.isFinite(baseOffset)))return;
 const bolero=scoreNode.dataset.metSound==='bolero-snare'&&beats===3;
 const snareCopy={es:['Caja','Apagada','Encendida'],en:['Snare drum','Off','On'],'zh-Hant':['小鼓','關閉','開啟']};
 const copy={es:['Metrónomo','Apagado','Encendido'],en:['Metronome','Off','On'],'zh-Hant':['節拍器','關閉','開啟']};
@@ -50,11 +51,11 @@ function stop(){
  timer=flash=0;anchor=null;lastFire=-Infinity;
  button.classList.remove('dt-met-beat','dt-met-accent');label();
 }
-function resetPhase(start,pos){
- const newAnchor=start-pos+offset;
- if(anchor!==null&&Math.abs(newAnchor-anchor)<.042)return;
+function resetPhase(start,pos,scale=1){
+ const newAnchor=start-(pos-baseOffset)*scale;
+ if(anchor!==null&&anchorScale===scale&&Math.abs(newAnchor-anchor)<.042)return;
  cleanPending();
- anchor=newAnchor;
+ anchor=newAnchor;anchorScale=scale;
 }
 function tick(at,strong){
  const osc=ac.createOscillator(),gain=ac.createGain();
@@ -117,7 +118,7 @@ function plan(){
  if(!on)return;
  if(!visible()){stop();return;}
  if(!ac||ac.state!=='running'||anchor===null)return;
- const now=ac.currentTime, look=.09;
+ const now=ac.currentTime, look=.09, beat=baseBeat*anchorScale;
  if(bolero){
   const step=beat/6,first=Math.ceil((now+.009-anchor)/step);
   for(let k=first;anchor+k*step<=now+look;k++){
@@ -135,11 +136,11 @@ function plan(){
 function start(){
  if(on||!wanted||!ac||ac.state!=='running'||!visible())return;
  on=true;label();
- if(game){resetPhase(ac.currentTime+(game.due-performance.now()/1000),game.position);}
+ if(game){resetPhase(ac.currentTime+(game.due-performance.now()/1000),game.position,game.scale);}
  else {
   const pos=scoreTimes[idx]??scoreTimes[0];
-  const phase=mod(pos-offset,beat);
-  const from=phase<.0005||beat-phase<.0005?0:phase;
+  const phase=mod(pos-baseOffset,baseBeat);
+  const from=phase<.0005||baseBeat-phase<.0005?0:phase;
   resetPhase(ac.currentTime+.06+from,pos);
  }
  timer=setInterval(plan,24);plan();
@@ -173,14 +174,14 @@ doc.addEventListener('click',e=>{
 doc.addEventListener('submit',e=>{if(e.target.id==='dtGameForm')listeningIntent=false;},true);
 doc.getElementById('pad')?.addEventListener('pointerup',()=>{if(wanted&&!on&&visible())syncPlayback();},{passive:true});
 window.dtMetronome={
- gameAnchor(due,position){
-  game={due,position};
+ gameAnchor(due,position,scale=1){
+  game={due,position,scale};
   if(on&&ac?.state==='running'){
-   resetPhase(ac.currentTime+(due-performance.now()/1000),position);
+   resetPhase(ac.currentTime+(due-performance.now()/1000),position,scale);
    plan();
   }
  },
- clearGame(){game=null;}
+ clearGame(){if(game&&on)stop();game=null;}
 };
 label();
 })();

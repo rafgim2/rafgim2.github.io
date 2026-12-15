@@ -135,7 +135,7 @@ listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel
 if(!document.getElementById('dtGame')){
  const extension=document.createElement('script');
  const mode=document.documentElement.dataset.dtMode;
- extension.src=new URL(mode==='competition'?(document.documentElement.hasAttribute('data-dt-notation')?'game.js?v=24':'game.js?v=24'):'guided.js?v=3',document.currentScript.src).href;
+ extension.src=new URL(mode==='competition'?(document.documentElement.hasAttribute('data-dt-notation')?'game.js?v=25':'game.js?v=25'):'guided.js?v=3',document.currentScript.src).href;
  document.head.append(extension);
 }
 })();

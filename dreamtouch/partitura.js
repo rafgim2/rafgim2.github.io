@@ -231,7 +231,7 @@ function paint(now){
  const i=Math.max(0,Math.min(times.length-1,idx-(listening?1:0)));
  let time;
  if(listening)time=window.dtNotationListenClock?.()??0;
- else if(game)time=nominal(i)+Math.min(0,now/1000-gameDue);
+ else if(game)time=nominal(i)+Math.min(0,now/1000-gameDue)/(window.dtNotationGameScale?.()||1);
  else if(i===0){
   if(lastIdx!==0||!freeStart){freeStart=now;}
   time=Math.min(0,(now-freeStart)/1000-beatSeconds());
