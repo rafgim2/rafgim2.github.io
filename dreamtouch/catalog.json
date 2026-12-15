@@ -805,21 +805,6 @@
     }
   },
   {
-    "id": "waltzing-matilda",
-    "title": "Waltzing Matilda",
-    "titleEn": "Waltzing Matilda",
-    "titleZh": "華爾滋瑪蒂達",
-    "composer": "Marie Cowan",
-    "category": "simple",
-    "theme": "generic",
-    "image": "./waltzing-matilda-cover.svg",
-    "desc": {
-      "es": "La versión australiana de Marie Cowan, con estrofa y estribillo.",
-      "en": "The familiar Australian Marie Cowan tune, with verse and chorus.",
-      "zh": "澳洲熟悉的瑪麗・考恩版本，含主歌與副歌。"
-    }
-  },
-  {
     "id": "jarabe-tapatio",
     "title": "Jarabe tapatío",
     "titleEn": "Mexican Hat Dance · Jarabe tapatío",
@@ -835,21 +820,6 @@
     }
   },
   {
-    "id": "ave-maria-schubert",
-    "title": "Ave Maria · Schubert",
-    "titleEn": "Ave Maria · Schubert",
-    "titleZh": "聖母頌・舒伯特",
-    "composer": "Franz Schubert",
-    "category": "simple",
-    "theme": "generic",
-    "image": "./ave-maria-schubert-cover.svg",
-    "desc": {
-      "es": "El tema inicial de Schubert, con respuesta y cadencia.",
-      "en": "Schubert’s opening vocal theme, with its response and cadence.",
-      "zh": "舒伯特的開場歌唱主題，含回應與收尾。"
-    }
-  },
-  {
     "id": "nana-brahms",
     "title": "Nana de Brahms",
     "titleEn": "Brahms’s Lullaby",
@@ -862,21 +832,6 @@
       "es": "La canción de cuna con sus dos frases completas.",
       "en": "The familiar lullaby with both of its phrases.",
       "zh": "熟悉的搖籃曲，包含兩個完整樂句。"
-    }
-  },
-  {
-    "id": "aria-cuerda-sol",
-    "title": "Aria para la cuerda de sol",
-    "titleEn": "Air on the G String",
-    "titleZh": "Ｇ弦上的詠嘆調",
-    "composer": "Johann Sebastian Bach",
-    "category": "simple",
-    "theme": "generic",
-    "image": "./aria-cuerda-sol-cover.svg",
-    "desc": {
-      "es": "El inicio cantabile de la suite y su continuación hasta la cadencia en si menor.",
-      "en": "The suite’s cantabile opening and its continuation to the B-minor cadence.",
-      "zh": "組曲如歌的開頭，延續至 B 小調終止式。"
     }
   },
   {
