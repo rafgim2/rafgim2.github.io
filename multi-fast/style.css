@@ -161,3 +161,17 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
  .setup-players>fieldset legend{float:left;align-self:center}
 }
 @media (max-width:360px){.lobby-settings #note-options{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Match status sits above trails and has its own dark backing. */
+.dock-hud{display:none;pointer-events:none;z-index:4;align-items:flex-start;gap:8px;
+ inset:clamp(14px,2.4dvh,23px) clamp(12px,2.1vw,25px) auto;
+ font-size:clamp(11px,1.9vw,15px);line-height:1.15;
+ color:#f1f7ff;letter-spacing:.045em;font-variant-numeric:tabular-nums}
+.in-game .dock-hud{display:flex}
+.dock-hud span{display:block;white-space:nowrap;min-width:4.7em;text-align:center;padding:6px 10px;
+ background:#081126f5;border:1px solid #536e9a;border-radius:8px;
+ box-shadow:0 2px 9px #040719ad;text-shadow:0 1px 2px #030816}
+@media (max-height:430px) and (orientation:landscape){
+ .dock-hud{inset:12px 13px auto;font-size:12px}
+ .dock-hud span{padding:5px 8px}
+}

@@ -3,18 +3,18 @@
 <meta name="description" content="Multi-Fast: carreras de luz con retos de oído y matemáticas para 2 a 4 jugadores en una pantalla.">
 <link rel="canonical" href="https://rafgim2.github.io/multi-fast/">
 <meta name="theme-color" content="#070917"><title>Multi-Fast · Acierta o acelera</title>
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <body><main>
 <header class="top"><div class="brand"><svg viewBox="0 0 42 46" aria-hidden="true"><path d="M25 2 4 26h15l-4 18 23-26H24z"/></svg><div><h1>MULTI-<em>FAST</em></h1><small>OÍDO Y MATEMÁTICAS / MULTIJUGADOR LOCAL</small></div></div><div class="tools"><button id="mute" aria-label="Silenciar sonido" title="Sonido">♫</button><button id="full" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
 <section class="rig" id="rig">
 <div class="arena">
 <canvas id="terrain" aria-hidden="true"></canvas>
 <aside id="question-dock" class="question-dock" aria-label="Zona de preguntas" hidden>
-<div class="dock-hud"><span id="clock">00:45</span><span id="live-count">LOCAL</span></div>
 <div class="dock-idle" id="dock-idle"><b id="dock-mode">OÍDO MUSICAL</b><span>Siguiente pregunta en breve</span></div>
 <div class="challenge" id="challenge" aria-live="polite" hidden><div class="challenge-copy"><b id="cue">DUELO DE OÍDO</b><span id="question">¿Coincide con la nota del pentagrama?</span></div><svg id="staff" hidden role="img" aria-label="Nota en el pentagrama" viewBox="0 0 125 64"><path d="M6 22h113M6 30h113M6 38h113M6 46h113M6 54h113"/><text x="12" y="46" font-size="32">𝄞</text><line id="ledger" x1="76" x2="109" y1="62" y2="62" /><ellipse id="head" cx="92" cy="50" rx="6.8" ry="4.7"/><line id="stem" x1="98" x2="98" y1="50" y2="24"/></svg><div id="math-statement" class="math-statement" hidden></div><div class="meter"><div id="progress"></div></div></div>
 </aside>
 <canvas id="board" aria-label="Arena de motos de luz"></canvas>
+<div class="dock-hud"><span id="clock">00:45</span><span id="live-count">LOCAL</span></div>
 <div id="callout" class="callout" hidden></div>
 <div id="lobby" class="lobby">
 <p class="eyebrow"><span></span> SISTEMA LISTO // MODO LOCAL</p>
