@@ -449,7 +449,7 @@ async function saveRankOnce(payload){
 const rankRequests=new WeakMap();
  function paintRanks(list,entries){
   const rows=document.createDocumentFragment();
-  for(const d of entries){
+  for(const d of entries.slice(0,10)){
    const row=document.createElement('li'),points=document.createElement('b'),name=document.createElement('span');
    name.textContent=d.alias;points.textContent=fmt(d.score);row.append(name,points);
    rows.append(row);
