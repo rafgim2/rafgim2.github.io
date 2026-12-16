@@ -1,1 +1,1 @@
-window.neonTrackFiles={menu:'neon-lobby.mp3',race:'neon-pursuit.mp3'};
+window.neonTrackFiles={menu:'neon-launch.mp3',race:'neon-pursuit.mp3'};
