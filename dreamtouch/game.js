@@ -306,6 +306,7 @@ function modeGroup(handler){
 }
 const modeIntro=modeGroup(mode=>{
  pickedMode=mode;
+ if(track==='estrellita-del-lugar')loadRankRows(mode).catch(()=>{});
  translateModeControls();
 });
 const modeBoard=modeGroup(mode=>{if(mode!==boardMode)readBoard(mode);});
@@ -371,6 +372,42 @@ async function account(){
 }
 // Collapse cross-browser duplicates in each song, without changing row ownership.
 const rankAliasKey=alias=>alias.normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase();
+async function readPublicRanks(mode){
+ // The public leaderboard uses Firestore's short HTTPS read, without waiting
+ // for the client SDK or the anonymous account used to save a score.
+ const [collection,key,sub]=rankPath(mode);
+ const url=new URL('https://firestore.googleapis.com/v1/projects/'+rankConfig.projectId+
+   '/databases/(default)/documents/'+collection+'/'+encodeURIComponent(key)+'/'+sub);
+ url.searchParams.set('pageSize','30'); // Matches the existing Firestore list permission.
+ url.searchParams.set('orderBy','score desc');
+ url.searchParams.append('mask.fieldPaths','alias');
+ url.searchParams.append('mask.fieldPaths','score');
+ const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),7500);
+ const best=new Map();
+ try{
+  for(let page=0;page<6&&best.size<20;page++){
+   const response=await fetch(url,{signal:ctrl.signal,credentials:'omit',cache:'no-store'});
+   if(!response.ok)throw Error('Public leaderboard: '+response.status);
+   const body=await response.json();
+   if(!body||typeof body!=='object'||Array.isArray(body)||body.error||
+    (body.documents!==undefined&&!Array.isArray(body.documents)))throw Error('Invalid leaderboard response');
+   for(const doc of body.documents??[]){
+    const fields=doc.fields,alias=fields?.alias?.stringValue,integer=fields?.score?.integerValue;
+    if(typeof integer!=='string'||!/^\d+$/.test(integer))continue;
+    addRankRow(best,alias,Number(integer));
+   }
+   if(typeof body.nextPageToken!=='string'||!body.nextPageToken)break;
+   url.searchParams.set('pageToken',body.nextPageToken);
+  }
+  return orderedRankRows(best);
+ }finally{clearTimeout(timeout);}
+}
+function addRankRow(best,alias,score){
+ if(typeof alias!=='string'||!Number.isSafeInteger(score)||score<0||score>groups.length*100)return;
+ const key=rankAliasKey(alias);
+ if(key&&(!best.has(key)||score>best.get(key).score))best.set(key,{alias,score});
+}
+const orderedRankRows=best=>[...best.values()].sort((a,b)=>b.score-a.score).slice(0,20);
 async function readBestRanks(mode){
  const c=await sdk(),f=c.f,block=f.collection(c.db,...rankPath(mode));
  const best=new Map();
@@ -380,18 +417,15 @@ async function readBestRanks(mode){
   if(cursor)order.push(f.startAfter(cursor));
   const result=await f.getDocsFromServer(f.query(block,...order));
   for(const entry of result.docs){
-   const d=entry.data();
-   if(typeof d.alias!=='string'||!Number.isSafeInteger(d.score)||d.score<0||d.score>groups.length*100)continue;
-   const key=rankAliasKey(d.alias);
-   if(!key)continue;
-   if(!best.has(key)||d.score>best.get(key).score)best.set(key,{alias:d.alias,score:d.score});
+   const d=entry.data();addRankRow(best,d.alias,d.score);
   }
   if(result.docs.length<30)break;
   cursor=result.docs.at(-1);
  }
- return [...best.values()].sort((a,b)=>b.score-a.score).slice(0,20);
+ return orderedRankRows(best);
 }
 async function readRanksFromServer(mode){
+ try{return await readPublicRanks(mode);}catch(e){/* Compatible fallback for restricted networks. */}
  try{return await readBestRanks(mode);}
  catch(error){
   if(error?.code!=='permission-denied'&&error?.code!=='unauthenticated')throw error;
@@ -472,16 +506,18 @@ const rankRequests=new WeakMap();
    const snapshot=lastRankRows(mode);
    if(!list.childElementCount){
     const visibleRows=withPlayer(snapshot??[]);
-    if(visibleRows.length)paintRanks(list,withReferences(visibleRows,mode));
+    if(snapshot!==null||visibleRows.length)paintRanks(list,withReferences(visibleRows,mode));
    }
-   return Boolean(snapshot?.length);
+   return snapshot!==null;
   };
-  showLatest();
+  const workingFromSnapshot=showLatest();
   const references=readChallenges(mode);
-  status.textContent=copy().loading;
+  // A verified snapshot from warm-up is already usable. Refresh it without
+  // flashing a delay warning for a leaderboard the player can already see.
+  status.textContent=workingFromSnapshot?(list.childElementCount?'':copy().empty):copy().loading;
   if(retry)retry.hidden=true;
   const slow=setTimeout(()=>{
-   if(!current())return;
+   if(!current()||workingFromSnapshot)return;
    status.textContent=statusWords().slow;
    if(retry)retry.hidden=false;
   },3600);
@@ -507,7 +543,7 @@ const rankRequests=new WeakMap();
     }catch(err){
      if(!current())return;
      if(attempt===0){
-      status.textContent=statusWords().retrying;
+      if(!workingFromSnapshot)status.textContent=statusWords().retrying;
       await new Promise(resolve=>setTimeout(resolve,700));
       if(!current())return;
       continue;
@@ -595,6 +631,8 @@ if(document.documentElement.hasAttribute('data-dt-guided-option')){
 
 new MutationObserver(translateRank).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 translateRank();
+// Prime this frequently replayed song's default board before the first tap.
+if(track==='estrellita-del-lugar')loadRankRows(pickedMode).catch(()=>{});
 new MutationObserver(renderHud).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 const guideController={
  choosePlay(){enabled=false;guidedOnly=false;playerAlias='';window.dtMetronome?.clearGame();},
