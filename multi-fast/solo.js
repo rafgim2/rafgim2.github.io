@@ -2,10 +2,10 @@
 /* The local opponent plans against the same walls, trail and steering as a human. */
 window.MultiFastSolo=(()=>{
  const levels=Object.freeze({
-  easy:{label:'Fácil',reaction:235,horizon:720,margin:430,noise:260,delay:2800,jitter:1050,accuracy:.48},
-  normal:{label:'Normal',reaction:145,horizon:1050,margin:485,noise:125,delay:1900,jitter:1200,accuracy:.72},
-  hard:{label:'Difícil',reaction:80,horizon:1400,margin:530,noise:45,delay:1230,jitter:850,accuracy:.92},
-  ghost:{label:'Máquina Fantasma',reaction:58,horizon:1780,margin:760,noise:12,delay:1060,jitter:480,accuracy:.95,lookAhead:true}
+  easy:{label:'Fácil',reaction:235,horizon:720,margin:430,noise:260,delay:2800,jitter:1050},
+  normal:{label:'Normal',reaction:145,horizon:1050,margin:485,noise:125,delay:1900,jitter:1200},
+  hard:{label:'Difícil',reaction:80,horizon:1400,margin:530,noise:45,delay:1230,jitter:850},
+  ghost:{label:'Máquina Fantasma',reaction:58,horizon:1780,margin:760,noise:12,delay:1060,jitter:480,lookAhead:true}
  });
  function setup(p){p.cpuNext=0;p.cpuTurnAt=0;p.cpuQuestion=null;p.cpuReply=0;}
  function plan(p,t,level,env){
@@ -49,7 +49,8 @@ window.MultiFastSolo=(()=>{
    if(p.cpuQuestion!==question){
     p.cpuQuestion=question;p.cpuReply=t+level.delay+Math.random()*level.jitter;
    }
-   if(t>=p.cpuReply)env.answer(Math.random()<level.accuracy?question.match:!question.match);
+   // Difficulty changes when the CPU answers, never the truth value.
+   if(t>=p.cpuReply)env.answer(question.match);
   }
   if(t<p.cpuNext)return;
   p.cpuNext=t+level.reaction;
