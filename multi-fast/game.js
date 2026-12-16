@@ -30,7 +30,7 @@ try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(
 const esc=s=>s.replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[v]);
 function registration(){
  $('#players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.count===n)));
- $('#names').innerHTML=Array.from({length:soloMenu?1:n},(_,i)=>'<label style="--p:'+colors[i]+'">'+(soloMenu?'TU NOMBRE':'P'+(i+1)+' · NOMBRE')+'<input aria-label="'+(soloMenu?'Tu nombre':'Nombre del jugador '+(i+1))+'" type="text" maxlength="20" placeholder="'+(soloMenu?'Opcional':'Jugador '+(i+1))+'" value="'+esc(names[i])+'" autocomplete="off"></label>').join('');
+ $('#names').innerHTML=Array.from({length:soloMenu?1:n},(_,i)=>'<label style="--p:'+colors[i]+'">'+(soloMenu?tr('TU NOMBRE'):'P'+(i+1)+' · '+tr('NOMBRE'))+'<input aria-label="'+(soloMenu?tr('Tu nombre'):tr('Nombre del jugador {n}',{n:i+1}))+'" type="text" maxlength="20" placeholder="'+(soloMenu?tr('Opcional'):tr('Jugador {n}',{n:i+1}))+'" value="'+esc(names[i])+'" autocomplete="off"></label>').join('');
  $$('#names input').forEach((el,i)=>el.addEventListener('input',()=>{names[i]=el.value;}));
 }
 $('#players').addEventListener('click',e=>{const b=e.target.closest('[data-count]');if(!b)return;n=+b.dataset.count;registration();});
@@ -39,10 +39,10 @@ function refreshOpponent(){
  $$('#difficulties button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.level===chosenDifficulty)));
  $('#solo-difficulty').hidden=!soloMenu;$('#local-count').hidden=soloMenu;
  $('.setup-players').classList.toggle('solo-settings',soloMenu);
- $('#start').firstChild.textContent=soloMenu?'JUGAR CONTRA EL ORDENADOR ':'JUGAR EN LOCAL ';
- $('#setup-badge').textContent=soloMenu?'MODO EN SOLITARIO':'MODO LOCAL';
- $('#setup-footer-count').textContent=soloMenu?'1 JUGADOR':'2–4 JUGADORES';
- $('#live-count').textContent=soloMenu?'1 JUGADOR':'LOCAL';registration();
+ $('#start').firstChild.textContent=(soloMenu?tr('JUGAR CONTRA EL ORDENADOR'):tr('JUGAR EN LOCAL'))+' ';
+ $('#setup-badge').textContent=soloMenu?tr('MODO EN SOLITARIO'):tr('MODO LOCAL');
+ $('#setup-footer-count').textContent=soloMenu?tr('1 JUGADOR'):tr('2–4 JUGADORES');
+ $('#live-count').textContent=soloMenu?tr('1 JUGADOR'):tr('LOCAL');registration();
 }
 $('#opponent-pick').addEventListener('click',e=>{
  const b=e.target.closest('[data-opponent]');if(!b)return;soloMenu=b.dataset.opponent==='solo';refreshOpponent();
@@ -52,14 +52,16 @@ $('#difficulties').addEventListener('click',e=>{
 });
 refreshOpponent();
 function refreshNotes(){
- $('#notes-count').textContent=chosenNotes.length+' de 8 seleccionadas · mínimo 2';
+ $('#notes-count').textContent=tr('{count} de 8 seleccionadas · mínimo 2',{count:chosenNotes.length});
  $$('#note-options button').forEach(b=>{
   const selected=chosenNotes.includes(+b.dataset.note);
+  b.setAttribute('aria-label',tr(notes[+b.dataset.note]));
+  b.textContent=tr(+b.dataset.note===7?'DO ↑':notes[+b.dataset.note]);
   b.setAttribute('aria-pressed',String(selected));
   b.setAttribute('aria-disabled',String(selected&&chosenNotes.length===2));
  });
 }
-$('#note-options').innerHTML=notes.map((name,i)=>'<button type="button" data-note="'+i+'" aria-label="'+name+'">'+(i===7?'DO ↑':name)+'</button>').join('');
+$('#note-options').innerHTML=notes.map((name,i)=>'<button type="button" data-note="'+i+'" aria-label="'+name+'">'+(i===7?tr('DO ↑'):name)+'</button>').join('');
 $('#note-options').addEventListener('click',e=>{
  const b=e.target.closest('[data-note]');if(!b)return;
  const i=+b.dataset.note;
@@ -145,22 +147,22 @@ $('#practice').addEventListener('click',()=>{
  const t=audio.currentTime+.025;
  scaleUntil=t+(chosenNotes.length-1)*.26+.60;
  chosenNotes.forEach((v,i)=>piano(pitches[v],t+i*.26));
- $('#practice').textContent='♫ Sonando…';
- setTimeout(()=>$('#practice').textContent='♫ Escuchar las notas',Math.round((scaleUntil-audio.currentTime)*1000));
+ $('#practice').textContent=tr('♫ Sonando…');
+ setTimeout(()=>$('#practice').textContent=tr('♫ Escuchar las notas'),Math.round((scaleUntil-audio.currentTime)*1000));
 });
-$('#mute').addEventListener('click',()=>{muted=!muted;$('#mute').setAttribute('aria-pressed',String(muted));$('#mute').setAttribute('aria-label',muted?'Activar sonido':'Silenciar sonido');$('#mute').textContent=muted?'⊘':'♫';if(!muted)audioReady();else gameFx?.stopVictory();if(bus)bus.gain.value=muted?0:.77;syncMusic();});
+$('#mute').addEventListener('click',()=>{muted=!muted;$('#mute').setAttribute('aria-pressed',String(muted));$('#mute').setAttribute('aria-label',muted?tr('Activar sonido'):tr('Silenciar sonido'));$('#mute').textContent=muted?'⊘':'♫';if(!muted)audioReady();else gameFx?.stopVictory();if(bus)bus.gain.value=muted?0:.77;syncMusic();});
 const fullscreenActive=()=>Boolean(document.fullscreenElement||document.webkitFullscreenElement);
 async function enterFullscreen(manual=false){
  if(fullscreenActive())return;
  const root=document.documentElement;
  const request=root.requestFullscreen||root.webkitRequestFullscreen;
- if(!request){if(manual)toast('En móvil: gira la pantalla para tener más espacio.',2500);return;}
- try{await request.call(root);}catch{if(manual)toast('El navegador no permite pantalla completa.',2500);}
+ if(!request){if(manual)toast(tr('En móvil: gira la pantalla para tener más espacio.'),2500);return;}
+ try{await request.call(root);}catch{if(manual)toast(tr('El navegador no permite pantalla completa.'),2500);}
 }
 $('#full').addEventListener('click',async()=>{
  if(!fullscreenActive()){await enterFullscreen(true);return;}
  try{const leave=document.exitFullscreen||document.webkitExitFullscreen;if(leave)await leave.call(document);}
- catch{toast('El navegador no permite salir de pantalla completa.',2500);}
+ catch{toast(tr('El navegador no permite salir de pantalla completa.'),2500);}
 });
 function setNote(index){
  const y=62-index*4;$('#head').setAttribute('cy',y);$('#stem').setAttribute('y1',y);$('#stem').setAttribute('y2',y-24);
@@ -168,10 +170,10 @@ function setNote(index){
 }
 function resetDeck(){
  $('#deck').style.setProperty('--n',online?.active?1:riders.length);
- $('#deck').innerHTML=riders.map((p,i)=>'<section class="player" data-player="'+i+'" style="--p:'+p.color+'"><div class="player-top"><strong></strong><span>EN PISTA</span></div><div class="inputs"><div class="dpad" aria-label="Cruceta">'+symbols.map((s,k)=>'<button aria-label="'+moves[k]+'" type="button" data-d="'+k+'">'+s+'</button>').join('')+'</div><div class="answers"><button type="button" data-a="true" aria-label="Verdadero" disabled><span>✓</span> V<span class="word">erdadero</span></button><button type="button" data-a="false" aria-label="Falso" disabled><span>×</span> F<span class="word">also</span></button></div></div><span class="keys">'+(online?.active?'Flechas o WASD · Q / E':keyLabels[i])+'</span></section>').join('');
+ $('#deck').innerHTML=riders.map((p,i)=>'<section class="player" data-player="'+i+'" style="--p:'+p.color+'"><div class="player-top"><strong></strong><span></span></div><div class="inputs"><div class="dpad" aria-label="'+tr('Cruceta')+'">'+symbols.map((s,k)=>'<button aria-label="'+tr(moves[k])+'" type="button" data-d="'+k+'">'+s+'</button>').join('')+'</div><div class="answers"><button type="button" data-a="true" aria-label="'+tr('Verdadero')+'" disabled><span aria-hidden="true">✓</span> <span class="answer-abbr" aria-hidden="true">'+(mfLanguage==='zh-Hant'?'對':mfLanguage==='en'?'T':'V')+'</span><span class="word">'+tr('Verdadero')+'</span></button><button type="button" data-a="false" aria-label="'+tr('Falso')+'" disabled><span aria-hidden="true">×</span> <span class="answer-abbr" aria-hidden="true">'+(mfLanguage==='zh-Hant'?'錯':'F')+'</span><span class="word">'+tr('Falso')+'</span></button></div></div><span class="keys">'+(online?.active?tr('Flechas o WASD · Q / E'):keyLabels[i])+'</span></section>').join('');
  $$('.player').forEach((node,i)=>{const p=riders[i];node.hidden=!!online?.active&&i!==online.me;node.querySelector('strong').textContent=p.name;
- if(p.cpu){node.classList.add('cpu-card');node.querySelector('.inputs').hidden=true;node.querySelector('.keys').textContent='RIVAL · '+window.MultiFastSolo.levels[roundDifficulty].label.toUpperCase();}
- else if(soloRunning())node.querySelector('.keys').textContent='Flechas o WASD · Q / E';
+ if(p.cpu){node.classList.add('cpu-card');node.querySelector('.inputs').hidden=true;node.querySelector('.keys').textContent=tr('RIVAL')+' · '+tr(window.MultiFastSolo.levels[roundDifficulty].label).toLocaleUpperCase(mfLanguage);}
+ else if(soloRunning())node.querySelector('.keys').textContent=tr('Flechas o WASD · Q / E');
  p.panel=node;p.status=node.querySelector('.player-top span');p.buttons=[...node.querySelectorAll('[data-a]')];p.dpad=[...node.querySelectorAll('[data-d]')];});
 }
 function controls(){
@@ -179,7 +181,7 @@ function controls(){
  const t=performance.now(),boost=p.speedPct>0,credit=p.creditUntil>t;
  const armed=mode==='race'&&p.alive&&question?.stage==='open'&&!question.attempts.has(p.id);
  p.panel.classList.toggle('dead',!p.alive);p.panel.classList.toggle('boost',boost&&p.alive);p.panel.classList.toggle('credit',credit&&p.alive);
- p.status.textContent=!p.alive?'FUERA':boost?(credit?'✓ ':'⚡ ')+'+'+p.speedPct+' %':credit?'✓ ACIERTO':question?.stage==='open'&&question.attempts.has(p.id)?'YA RESPONDIÓ':'EN PISTA';
+ p.status.textContent=!p.alive?tr('FUERA'):boost?(credit?'✓ ':'⚡ ')+'+'+p.speedPct+' %':credit?tr('✓ ACIERTO'):question?.stage==='open'&&question.attempts.has(p.id)?tr('YA RESPONDIÓ'):tr('EN PISTA');
  p.buttons.forEach(b=>b.disabled=!armed);p.dpad.forEach((b,j)=>{b.disabled=!p.alive;b.classList.toggle('hit',p.steer?.direction===j&&!p.steer.released);});
  }
 }
@@ -189,12 +191,12 @@ function start(replay=false){
  if($('#finish').open)$('#finish').close();
  if(!replay){quizMode=chosenMode;turnStyle=chosenTurn;roundNotes=[...chosenNotes];roundSolo=soloMenu;roundDifficulty=chosenDifficulty;}
  if(quizMode==='math'&&mathRemaining?.length===0)mathRemaining=null;
- $('#dock-mode').textContent=quizMode==='math'?'TABLAS DEL 1 AL 10':'OÍDO MUSICAL';
- $('#dock-idle span').textContent='Siguiente pregunta en breve';
+ $('#dock-mode').textContent=quizMode==='math'?tr('TABLAS DEL 1 AL 10'):tr('OÍDO MUSICAL');
+ $('#dock-idle span').textContent=tr('Siguiente pregunta en breve');
  if(!replay)localWins=Array(roundSolo?2:n).fill(0);
- if(!replay)registered=names.slice(0,roundSolo?1:n).map((s,i)=>s.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20)||(roundSolo?'Tú':'Jugador '+(i+1)));
- if(!replay&&roundSolo)registered.push('Ordenador');
- $('#setup').textContent=roundSolo?'VOLVER AL MENÚ':'CAMBIAR JUGADORES';
+ if(!replay)registered=names.slice(0,roundSolo?1:n).map((s,i)=>s.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20)||(roundSolo?tr('Tú'):tr('Jugador {n}',{n:i+1})));
+ if(!replay&&roundSolo)registered.push(tr('Ordenador'));
+ $('#setup').textContent=roundSolo?tr('VOLVER AL MENÚ'):tr('CAMBIAR JUGADORES');
  try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,turn:chosenTurn,turnPreference:2,notes:chosenNotes,notesPreference:2}));}catch{}
  riders=registered.map((name,i)=>({id:i,name,color:colors[i],steer:null,snapHeading:null,distance:0,speedPct:0,creditUntil:0,correct:0,alive:true,cpu:roundSolo&&i===1}));
  if(roundSolo)window.MultiFastSolo.setup(riders[1]);
@@ -204,7 +206,7 @@ function start(replay=false){
  const seeds=[[.13,.28,3],[.86,.72,1],[.13,.57,3],[.86,.43,1]].map(([x,y,d])=>[Math.floor(x*W),Math.floor(y*H),d]),t=performance.now();startAt=t+2460;endAt=startAt+ROUND;nextQuiz=startAt+1900;
  tracks.clear();simAt=startAt;sparks=[];rings=[];bag=[];question=null;toastUntil=0;fxEnd=0;questionVisible(false);$('#callout').hidden=true;
  riders.forEach((p,i)=>{const [x,y,d]=seeds[i];Object.assign(p,{x,y,d,heading:Math.atan2(dir[d][1],dir[d][0]),trail:[[x,y]]});});
- controls();resize();window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));$('#clock').textContent='00:45';$('#live-count').textContent=riders.length+' EN PISTA';
+ controls();resize();window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));$('#clock').textContent='00:45';$('#live-count').textContent=tr('{count} EN PISTA',{count:riders.length});
  [62,64,67,74].forEach((v,i)=>tone(v,.17,(audio?.currentTime||0)+.03+i*.8,.18));
 }
 $('#start').addEventListener('click',()=>{start();void enterFullscreen();});
@@ -273,32 +275,32 @@ function drawFromBag(){
 }
 function drawQuestion(t){
  const seed=quizMode==='math'?drawMathQuestion():{...drawFromBag(),kind:'ear'};
- if(!seed){nextQuiz=Infinity;$('#dock-idle span').textContent='Tablas completadas';return;}
+ if(!seed){nextQuiz=Infinity;$('#dock-idle span').textContent=tr('Tablas completadas');return;}
  question={...seed,stage:'ready',cueAt:t+360,closes:0,attempts:new Set()};
  questionVisible(true);$('#staff').setAttribute('hidden','');$('#math-statement').hidden=true;
- $('#staff').setAttribute('aria-label','Nota en el pentagrama');
- $('#cue').textContent=seed.kind==='math'?'DUELO DE TABLAS':'DUELO DE OÍDO';
- $('#question').textContent=seed.kind==='math'?'Prepárate para calcular':'Prepárate para escuchar';
+ $('#staff').setAttribute('aria-label',tr('Nota en el pentagrama'));
+ $('#cue').textContent=seed.kind==='math'?tr('DUELO DE TABLAS'):tr('DUELO DE OÍDO');
+ $('#question').textContent=seed.kind==='math'?tr('Prepárate para calcular'):tr('Prepárate para escuchar');
  $('#progress').style.transform='scaleX(1)';controls();
 }
 function reveal(q,t){
- q.stage='open';q.closes=t+4200;$('#cue').textContent='VERDADERO O FALSO';
+ q.stage='open';q.closes=t+4200;$('#cue').textContent=tr('VERDADERO O FALSO');
  if(q.kind==='math'){
   $('#math-statement').textContent=q.a+' × '+q.b+' = '+q.proposal;$('#math-statement').hidden=false;
-  $('#question').textContent='¿Es correcta la multiplicación?';
+  $('#question').textContent=tr('¿Es correcta la multiplicación?');
  }else{
-  setNote(q.shown);$('#staff').removeAttribute('hidden');$('#staff').setAttribute('aria-label','Nota escrita: '+notes[q.shown]);
-  $('#question').textContent='¿Es la nota que suena?';playQuizNote(pitches[q.heard]);
+  setNote(q.shown);$('#staff').removeAttribute('hidden');$('#staff').setAttribute('aria-label',tr('Nota escrita: {note}',{note:tr(notes[q.shown])}));
+  $('#question').textContent=tr('¿Es la nota que suena?');playQuizNote(pitches[q.heard]);
  }
  controls();
 }
 function result(q,t,winner){
  q.stage='done';q.hide=t+1750;nextQuiz=t+4400;
- $('#cue').textContent=winner?'⚡ '+winner.name+' ACERTÓ':'FIN DEL DUELO';
+ $('#cue').textContent=winner?tr('⚡ {name} ACERTÓ',{name:winner.name}):tr('FIN DEL DUELO');
  if(q.kind==='math'){
   $('#math-statement').textContent=q.a+' × '+q.b+' = '+q.actual;
-  $('#question').textContent='Resultado correcto';
- }else $('#question').textContent='Escrita: '+notes[q.shown]+' · Sonó: '+notes[q.heard];
+  $('#question').textContent=tr('Resultado correcto');
+ }else $('#question').textContent=tr('Escrita: {shown} · Sonó: {heard}',{shown:tr(notes[q.shown]),heard:tr(notes[q.heard])});
  $('#progress').style.transform='scaleX(0)';controls();
 }
 function expireQuestion(q,t){
@@ -306,7 +308,7 @@ function expireQuestion(q,t){
  if(q.attempts.size===0){
   for(const p of riders)if(p.alive)penalize(p,t);
   music?.miss();
-  toast('Se acabó el tiempo · Todas las motos aceleran',3000);
+  toast(tr('Se acabó el tiempo · Todas las motos aceleran'),3000);
  }
  result(q,t,null);
 }
@@ -317,13 +319,13 @@ function answer(i,value){
  q.attempts.add(i);
  if(value!==q.match){
  penalize(p,t);music?.miss();if(!audio||audio.currentTime>=noteUntil)tone(46,.18,0,.14,'triangle');
- toast(p.name+' falló · Su moto: +'+p.speedPct+' %',2200);controls();
+ toast(tr('{name} falló · Su moto: +{speed} %',{name:p.name,speed:p.speedPct}),2200);controls();
  if(riders.filter(v=>v.alive).every(v=>q.attempts.has(v.id)))result(q,t,null);
  return;
  }
  p.correct++;p.creditUntil=t+2300;burst(p.x,p.y,p.color,14,true);for(const rival of riders)if(rival.alive&&rival!==p)penalize(rival,t);
  fxEnd=t+230;if(!audio||audio.currentTime>=noteUntil){tone(76,.21,0,.15,'triangle');tone(83,.24,(audio?.currentTime||0)+.095,.12);}
- toast(p.name+' acertó · Se aceleran los rivales',3100);result(q,t,p);
+ toast(tr('{name} acertó · Se aceleran los rivales',{name:p.name}),3100);result(q,t,p);
 }
 function toast(msg,len){$('#callout').textContent=msg;$('#callout').hidden=false;toastUntil=performance.now()+len;}
 function burst(x,y,c,count,soft=false){
@@ -418,7 +420,7 @@ function raceStep(t,dt){
   else{addTrack(m);appendTrail(p,m.bx,m.by);p.x=m.bx;p.y=m.by;p.heading=m.heading;p.distance=m.distance;}
  }
  if(hit){
-  crashSound();const alive=riders.filter(p=>p.alive);$('#live-count').textContent=alive.length+' EN PISTA';controls();
+  crashSound();const alive=riders.filter(p=>p.alive);$('#live-count').textContent=tr('{count} EN PISTA',{count:alive.length});controls();
   if(alive.length<=1)end(alive);
  }
 }
@@ -429,15 +431,15 @@ function advance(t){
 function end(leaders,onlineWins){
  setMode('end');controls();questionVisible(false);$('#callout').hidden=true;
  const win=leaders.length===1?leaders[0]:null,d=$('#finish');d.style.setProperty('--champ',win?.color||'#69fce9');
- $('#resultTag').textContent=win?'CAMPEÓN DE LA ARENA':'EMPATE EN LA ARENA';
- $('#winner').textContent=win?win.name:'¡Empate!';
- $('#resultDetail').textContent=win?(riders.filter(p=>p.alive).length===1?'Última moto en pie.':'Tiempo cumplido. Más duelos acertados entre quienes siguieron en pista.'):(leaders.length?leaders.map(p=>p.name).join(' y ')+' terminan igualados.':'Las últimas motos chocaron a la vez.');
- $('#summary').replaceChildren(...riders.map(p=>{const s=document.createElement('span');s.textContent=p.name+': '+p.correct+(p.correct===1?' acierto':' aciertos');s.style.color=p.color;return s;}));
+ $('#resultTag').textContent=win?tr('CAMPEÓN DE LA ARENA'):tr('EMPATE EN LA ARENA');
+ $('#winner').textContent=win?win.name:tr('¡Empate!');
+ $('#resultDetail').textContent=win?(riders.filter(p=>p.alive).length===1?tr('Última moto en pie.'):tr('Tiempo cumplido. Más duelos acertados entre quienes siguieron en pista.')):(leaders.length?tr('{name} terminan igualados.',{name:new Intl.ListFormat(mfLanguage).format(leaders.map(p=>p.name))}):tr('Las últimas motos chocaron a la vez.'));
+ $('#summary').replaceChildren(...riders.map(p=>{const s=document.createElement('span');s.textContent=p.name+': '+tr(p.correct===1?'{count} acierto':'{count} aciertos',{count:p.correct});s.style.color=p.color;return s;}));
  if(!online?.active&&win)localWins[win.id]=(localWins[win.id]||0)+1;
  const scores=online?.active?(onlineWins||[]):localWins;
  $('#match-scores').replaceChildren(...riders.map(p=>{
   const span=document.createElement('span'),count=scores[p.id]||0;
-  span.textContent=p.name+': '+count+(count===1?' victoria':' victorias');span.style.color=p.color;return span;
+  span.textContent=p.name+': '+tr(count===1?'{count} victoria':'{count} victorias',{count});span.style.color=p.color;return span;
  }));
  const art=$('.finish-art');art.innerHTML='';for(let i=0;i<70&&!lessMotion;i++){const p=document.createElement('i');p.style.cssText='--x:'+((Math.random()-.5)*140)+'vw;--y:'+((Math.random()-.4)*130)+'vh;--r:'+(Math.random()*1100-550)+'deg;--lag:'+(Math.random()*.38)+'s;--d:'+(1.45+Math.random()*1.55)+'s;--c:'+(i%3===0?(win?.color||'#69fce9'):colors[i%4]);art.append(p);}
  if(!muted&&audio){
@@ -532,7 +534,7 @@ function renderSignals(t){
  for(const p of riders){
   if(!p.alive)continue;
   const boosted=p.speedPct>0,credit=p.creditUntil>t;if(!boosted&&!credit)continue;
-  const [x,y]=positionAt(p,t),label=boosted?(credit?'✓ +':'» +')+p.speedPct+' %':'✓ ACIERTO';
+  const [x,y]=positionAt(p,t),label=boosted?(credit?'✓ +':'» +')+p.speedPct+' %':tr('✓ ACIERTO');
   const base=(y+.5)*sy/ratio,lw=boosted?60:66,lx=Math.min(maxX-lw-3,Math.max(3,(x+.5)*sx/ratio-lw/2));
   let ly=base<30?base+14:base-28;
   if(labels.some(([a,b,w])=>Math.abs(ly-b)<18&&lx<a+w&&lx+lw>a))ly=base+14;
@@ -561,7 +563,7 @@ function render(t,dt){
  ctx.fillStyle=p.c;ctx.globalAlpha=Math.max(0,Math.min(p.life,1));ctx.fillRect(p.x+.5,p.y+.5,p.size,p.size);}sparks=sparks.filter(p=>p.life>0);ctx.globalAlpha=1;
  for(const r of rings){r.life-=.043*dt;ctx.globalAlpha=Math.max(0,r.life*.8);ctx.strokeStyle=r.c;ctx.lineWidth=.13;ctx.beginPath();ctx.arc(r.x+.5,r.y+.5,.4+(1-r.life)*(r.soft?1.9:4.2),0,Math.PI*2);ctx.stroke();}rings=rings.filter(r=>r.life>0);ctx.globalAlpha=1;
  if(mode==='count'){
- const left=Math.ceil((startAt-t)/800),s=left>0?String(Math.min(3,left)):'¡YA!';
+ const left=Math.ceil((startAt-t)/800),s=left>0?String(Math.min(3,left)):tr('¡YA!');
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 8px Neon Numerals, system-ui';ctx.lineWidth=.23;ctx.strokeStyle='#42edff';ctx.strokeText(s,W/2,H/2);ctx.fillStyle='#e7ffff';ctx.fillText(s,W/2,H/2);
  }
 }
@@ -599,8 +601,13 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&mode==='race'){releaseSteering();mode='paused';hiddenAt=performance.now();controls();}
  else if(!document.hidden&&mode==='paused'){
  const dur=performance.now()-hiddenAt;endAt+=dur;nextQuiz+=dur;simAt+=dur;riders.forEach(p=>{if(p.creditUntil)p.creditUntil+=dur;});
- if(question){if(question.stage==='open'){if(question.kind==='math'){question.closes+=dur;}else{question.stage='ready';question.cueAt=performance.now()+360;$('#staff').setAttribute('hidden','');$('#cue').textContent='DUELO DE OÍDO';$('#question').textContent='Prepárate para escuchar';}}else if(question.stage==='ready'){question.cueAt=performance.now()+360;}else if(question.hide)question.hide+=dur;}
+ if(question){if(question.stage==='open'){if(question.kind==='math'){question.closes+=dur;}else{question.stage='ready';question.cueAt=performance.now()+360;$('#staff').setAttribute('hidden','');$('#cue').textContent=tr('DUELO DE OÍDO');$('#question').textContent=tr('Prepárate para escuchar');}}else if(question.stage==='ready'){question.cueAt=performance.now()+360;}else if(question.hide)question.hide+=dur;}
  mode='race';controls();}
  syncMusic();
 });
 resize();requestAnimationFrame(frame);
+
+document.addEventListener('mf-language-change',()=>{
+ if(mode==='setup'){refreshOpponent();refreshNotes();$('#practice').textContent=tr((audio?.currentTime||0)<scaleUntil?'♫ Sonando…':'♫ Escuchar las notas');}
+ $('#mute').setAttribute('aria-label',tr(muted?'Activar sonido':'Silenciar sonido'));
+});
