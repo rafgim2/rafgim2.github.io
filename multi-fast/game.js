@@ -471,8 +471,7 @@ function end(leaders,onlineWins,seriesChampionId=null){
  const art=$('.finish-art');art.innerHTML='';for(let i=0;i<(champion?125:70)&&!lessMotion;i++){const p=document.createElement('i');p.style.cssText='--x:'+((Math.random()-.5)*140)+'vw;--y:'+((Math.random()-.4)*130)+'vh;--r:'+(Math.random()*1100-550)+'deg;--lag:'+(Math.random()*(champion?2.45:.38))+'s;--d:'+(champion?(3.2+Math.random()*2.9):(1.45+Math.random()*1.55))+'s;--c:'+(i%3===0?(win?.color||'#69fce9'):colors[i%4]);art.append(p);}
  if(!muted&&audio){
   const fallback=()=>{for(const [i,note] of [60,64,67,72,76,79,84].entries())tone(note,.52,audio.currentTime+.11+i*.09,.11,'triangle');};
-  if(champion&&gameFx?.seriesVictory){gameFx.seriesVictory(lessMotion?.09:.52);}
-  else if(!win){fallback();}
+  if(!win){fallback();}
   else if(!gameFx?.victory(lessMotion?.09:.52)){
    const flight=gameFx?.prepareVictory();
    if(!flight)fallback();

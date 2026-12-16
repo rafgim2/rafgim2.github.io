@@ -9,36 +9,109 @@ function neonBeatStrength(age,interval){
  const attack=Math.min(1,phase/.032),tail=(1-Math.max(0,phase-.032)/.588);
  return attack*tail**2.5;
 }
+// Preload compressed bytes immediately; decoding uses the live device audio format.
+let neonRaceFile=null,neonRaceBytes=null;
+function preloadNeonRace(url){
+ if(neonRaceFile!==url){
+  neonRaceFile=url;
+  neonRaceBytes=fetch(url).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+ }
+ return neonRaceBytes;
+}
+if(window.neonTrackFiles?.race)preloadNeonRace(window.neonTrackFiles.race);
+
 function buildRecordedNeonMusic(ac,output,files){
- const master=ac.createGain();master.gain.value=0;master.connect(output);
- let scene=null,misses=0,mix=-1;
+ const master=ac.createGain(),mediaGain=ac.createGain();
+ master.gain.value=0;master.connect(output);mediaGain.connect(master);
+ let scene=null,misses=0,mix=-1,decoded=null,playing=null,raceOffset=0;
  const tracks={};
  for(const name of ['menu','race']){
-  const el=new Audio(files[name]);el.preload='auto';el.loop=true;el.playsInline=true;
-  el.preservesPitch=true;el.webkitPreservesPitch=true;
-  ac.createMediaElementSource(el).connect(master);tracks[name]=el;
+  const el=new Audio(files[name]);el.preload=name==='menu'?'auto':'none';el.loop=true;el.playsInline=true;
+  ac.createMediaElementSource(el).connect(name==='race'?mediaGain:master);tracks[name]=el;
  }
- const speed=()=>1+.78*(1-.89**misses);
+ const race=tracks.race,speed=()=>1+.78*(1-.89**misses),RAMP=.16;
  function play(el){el.play().catch(()=>{});}
+ function duration(){return decoded?.duration||race.duration;}
+ function wrapped(pos){
+  const len=duration();return Number.isFinite(len)&&len>0?(pos%len+len)%len:Math.max(0,pos);
+ }
+ function offsetAt(p,t){
+  const dt=Math.max(0,t-p.at),u=Math.min(dt,RAMP);
+  return wrapped(p.base+p.from*u+.5*(p.to-p.from)*u*u/RAMP+p.to*(dt-u));
+ }
+ function rateAt(p,t){return p.from+(p.to-p.from)*Math.min(1,Math.max(0,(t-p.at)/RAMP));}
+ function startBuffer(){
+  if(!decoded||playing||scene!=='race')return;
+  const now=ac.currentTime,n=ac.createBufferSource(),gain=ac.createGain(),from=race.paused?speed():1;
+  const crossfade=!race.paused&&race.readyState>=2,offset=wrapped(crossfade?race.currentTime:raceOffset);
+  n.buffer=decoded;n.loop=true;n.connect(gain);gain.connect(master);
+  n.playbackRate.setValueAtTime(from,now);n.playbackRate.linearRampToValueAtTime(speed(),now+RAMP);
+  gain.gain.setValueAtTime(crossfade?0:1,now);
+  if(crossfade)gain.gain.linearRampToValueAtTime(1,now+.08);
+  const state={n,gain,at:now,base:offset,from,to:speed()};
+  n.onended=()=>{n.disconnect();gain.disconnect();};
+  n.start(now,offset);playing=state;
+  if(crossfade){
+   mediaGain.gain.cancelScheduledValues(now);mediaGain.gain.setValueAtTime(1,now);
+   mediaGain.gain.linearRampToValueAtTime(0,now+.08);
+   setTimeout(()=>{if(playing===state)race.pause();},110);
+  }else race.pause();
+ }
+ const bytes=preloadNeonRace(files.race);
+ bytes?.then(data=>{if(data)return ac.decodeAudioData(data.slice(0));}).then(buffer=>{
+  if(buffer){decoded=buffer;startBuffer();}
+ }).catch(()=>{});
+ function stopRace(){
+  const p=playing,now=ac.currentTime;
+  if(p){
+   raceOffset=offsetAt(p,now);playing=null;
+   const amp=p.gain.gain;amp.cancelScheduledValues(now);amp.setTargetAtTime(0,now,.012);p.n.stop(now+.065);
+  }else if(Number.isFinite(race.currentTime))raceOffset=race.currentTime;
+  race.pause();
+  mediaGain.gain.cancelScheduledValues(now);mediaGain.gain.setValueAtTime(1,now);
+ }
+ function activateRace(){
+  if(decoded){startBuffer();return;}
+  // If the player starts on a slow connection, play the same file at its
+  // native speed until the decoded loop can take over without a gap.
+  try{race.currentTime=raceOffset;}catch{}
+  play(race);
+ }
  return {
   setScene(s,unused=0,reset=false){
-   if(scene===s&&!reset){if(s&&tracks[s].paused)play(tracks[s]);return;}
+   if(scene===s&&!reset){
+    if(s==='menu'&&tracks.menu.paused)play(tracks.menu);
+    else if(s==='race'&&!playing&&race.paused)activateRace();
+    return;
+   }
+   if(scene==='race')stopRace();
+   if(s!=='menu')tracks.menu.pause();
    scene=s;mix=-1;
-   for(const [name,el] of Object.entries(tracks))if(name!==s)el.pause();
-   if(s==='race'&&reset){misses=0;try{tracks.race.currentTime=0;}catch{}}
-   if(s){tracks[s].playbackRate=s==='race'?speed():1;play(tracks[s]);}
+   if(s==='race'){
+    if(reset){misses=0;raceOffset=0;}
+    activateRace();
+   }else if(s==='menu')play(tracks.menu);
   },
   tick(duck=false,hold=false){
    if(!scene)return;
-   const level=duck?.025:scene==='menu'?.36:hold?.21:.35;
+   const level=duck?.105:scene==='menu'?.36:hold?.21:.35;
    if(level!==mix){const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setTargetAtTime(level,t,duck?.030:.11);mix=level;}
   },
   beat(){
-   const track=tracks.race,played=track.currentTime-NEON_KICK;
-   if(scene!=='race'||ac.state!=='running'||track.paused||track.seeking||track.readyState<2||played<0)return 0;
-   return neonBeatStrength(played%NEON_BEAT,NEON_BEAT);
+   if(scene!=='race'||ac.state!=='running')return 0;
+   const position=playing?offsetAt(playing,ac.currentTime):!race.paused&&!race.seeking&&race.readyState>=2?race.currentTime:0;
+   const played=position-NEON_KICK;
+   return played<0?0:neonBeatStrength(played%NEON_BEAT,NEON_BEAT);
   },
-  miss(){misses++;tracks.race.playbackRate=speed();},speed,tracks,get scene(){return scene;}
+  miss(){
+   misses++;const p=playing;if(!p)return;
+   // Ramp the running Web Audio source instead of restarting or changing
+   // the pitch-preserving decoder. Anchor the beat to the same rate ramp.
+   const now=ac.currentTime,base=offsetAt(p,now),from=rateAt(p,now),to=speed();
+   const rate=p.n.playbackRate;rate.cancelScheduledValues(now);rate.setValueAtTime(from,now);rate.linearRampToValueAtTime(to,now+RAMP);
+   Object.assign(p,{at:now,base,from,to});
+  },
+  speed,get scene(){return scene;}
  };
 }
 window.createNeonMusic=function(ac,output){
@@ -115,7 +188,7 @@ window.createNeonMusic=function(ac,output){
  }
  function tick(duck=false,hold=false){
   if(!lane||ac.state!=='running')return;
-  const now=ac.currentTime,level=duck?.021:scene==='menu'?.33:hold?.21:.35;
+  const now=ac.currentTime,level=duck?.085:scene==='menu'?.33:hold?.21:.35;
   if(level!==mix){master.gain.cancelScheduledValues(now);master.gain.setTargetAtTime(level,now,duck?.030:.11);mix=level;}
   if(next<now-0.18)next=now+.022;
   while(next<now+.065){
