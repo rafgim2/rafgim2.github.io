@@ -4,7 +4,7 @@ const ROUND=45000,STEP=196;
 let W=64,H=27;
 const colors=['#50fce6','#ff72bf','#ffe37f','#9d8aff'];
 const pitches=[60,62,64,65,67,69,71,72], notes=['DO','RE','MI','FA','SOL','LA','SI','DO agudo'];
-const dir=[[0,-1],[-1,0],[0,1],[1,0]];
+const dir=[[0,-1],[-1,0],[0,1],[1,0],[1,-1],[-1,-1],[-1,1],[1,1]];
 const keys=[['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'],['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','Comma','Period'],['KeyI','KeyJ','KeyK','KeyL','KeyU','KeyO'],['Numpad8','Numpad4','Numpad5','Numpad6','Numpad7','Numpad9']];
 const keyLabels=['W A S D · Q / E','↑ ← ↓ → · , / .','I J K L · U / O','H B N M · T / Y'];
 const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','derecha'];
@@ -12,7 +12,7 @@ const canvas=$('#board'),ctx=canvas.getContext('2d');
 const background=$('#terrain'), bgCtx=background.getContext('2d',{alpha:false});let backdropKey='';
 const lessMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let chosenMode='ear',quizMode='ear',mathRemaining=null;
-let n=2,names=['','','',''], riders=[], occupied=new Uint8Array(W*H), sparks=[], rings=[], bag=[], question=null;
+let n=2,names=['','','',''], riders=[], occupied=new Uint8Array(W*H), diagonals=new Set(), sparks=[], rings=[], bag=[], question=null;
 const NOTE_LENGTH=1.85;
 let noteUntil=0;
 let startAt=0,nextQuiz=0,endAt=0,last=0,mode='setup', muted=false,audio,bus, fxEnd=0, registered=[], toastUntil=0, hiddenAt=0;
@@ -126,9 +126,9 @@ function start(replay=false){
  resetDeck();setMode('count');
  const {width,height}=canvas.getBoundingClientRect();const aspect=width/Math.max(1,height);
  W=aspect>=1?64:Math.max(32,Math.round(64*aspect));H=aspect<1?64:Math.max(21,Math.round(64/aspect));
- const seeds=[[.13,.19,3],[.86,.78,1],[.13,.59,3],[.86,.37,1]].map(([x,y,d])=>[Math.floor(x*W),Math.floor(y*H),d]),t=performance.now();startAt=t+2460;endAt=startAt+ROUND;nextQuiz=startAt+1900;
- occupied=new Uint8Array(W*H);sparks=[];rings=[];bag=[];question=null;toastUntil=0;fxEnd=0;questionVisible(false);$('#callout').hidden=true;
- riders.forEach((p,i)=>{const [x,y,d]=seeds[i];occupied[y*W+x]=i+1;Object.assign(p,{x,y,d,trail:[[x,y]],segAt:startAt,due:startAt+STEP});});
+ const seeds=[[.13,.11,7],[.86,.87,5],[.13,.29,7],[.86,.70,5]].map(([x,y,d])=>[Math.floor(x*W),Math.floor(y*H),d]),t=performance.now();startAt=t+2460;endAt=startAt+ROUND;nextQuiz=startAt+1900;
+ occupied=new Uint8Array(W*H);diagonals.clear();sparks=[];rings=[];bag=[];question=null;toastUntil=0;fxEnd=0;questionVisible(false);$('#callout').hidden=true;
+ riders.forEach((p,i)=>{const [x,y,d]=seeds[i];occupied[y*W+x]=i+1;Object.assign(p,{x,y,d,trail:[[x,y]],segAt:startAt,due:startAt+STEP*directionLength(d)});});
  controls();resize();window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));$('#clock').textContent='00:45';$('#live-count').textContent=n+' EN PISTA';
  [62,64,67,74].forEach((v,i)=>tone(v,.17,(audio?.currentTime||0)+.03+i*.8,.18));
 }
@@ -137,7 +137,7 @@ $('#setup').addEventListener('click',()=>{$('#finish').close();setMode('setup');
 $('#finish').addEventListener('cancel',e=>{e.preventDefault();$('#setup').click();});
 function turn(i,d){
  const p=riders[i];if(!p?.alive||(mode!=='race'&&mode!=='count'))return;
- const prev=p.turns.at(-1)??p.d;if(prev===d||((prev+2)%4)===d||p.turns.length>=2)return;
+ const prev=p.turns.at(-1)??p.d,[px,py]=dir[prev],[nx,ny]=dir[d];if(prev===d||(px===-nx&&py===-ny)||p.turns.length>=2)return;
  p.turns.push(d);controls();
 }
 function dispatch(e){const b=e.target.closest('button'), node=b?.closest('.player');if(!node||b.disabled)return; const i=+node.dataset.player;
@@ -215,7 +215,8 @@ function retime(p,t,period){
  const f=progressOf(p,t);
  p.segAt=t-f*period;p.due=t+(1-f)*period;
 }
-function ridePeriod(p){return STEP/(1+p.speedPct/100);}
+function directionLength(d){return d>=4?Math.SQRT2:1;}
+function ridePeriod(p){return STEP*directionLength(p.d)/(1+p.speedPct/100);}
 function penalize(p,t){
  const speed=p.speedPct?p.speedPct+24:48;
  if(p.speedPct===speed)return;
@@ -225,7 +226,7 @@ function penalize(p,t){
 }
 function appendTrail(p,x,y){
  const path=p.trail, tail=path.at(-1), before=path.at(-2);
- if(before && ((before[0]===tail[0]&&tail[0]===x)||(before[1]===tail[1]&&tail[1]===y)))path[path.length-1]=[x,y];
+ if(before&&Math.sign(tail[0]-before[0])===Math.sign(x-tail[0])&&Math.sign(tail[1]-before[1])===Math.sign(y-tail[1]))path[path.length-1]=[x,y];
  else path.push([x,y]);
 }
 function advance(t){
@@ -233,12 +234,13 @@ function advance(t){
  while(mode==='race'&&attempts++<18){
  const live=riders.filter(r=>r.alive), min=Math.min(...live.map(r=>r.due));if(min>t)break;
  const due=live.filter(r=>Math.abs(r.due-min)<.01), targets=due.map(p=>{
- const [dx,dy]=dir[p.d];return {p,x:p.x+dx,y:p.y+dy};});
- for(const a of targets)a.crash=a.x<0||a.x>=W||a.y<0||a.y>=H||occupied[a.y*W+a.x]!==0||targets.some(b=>b!==a&&a.x===b.x&&a.y===b.y);
+ const [dx,dy]=dir[p.d],x=p.x+dx,y=p.y+dy;
+ return {p,x,y,mid:dx&&dy?(x+p.x)+(y+p.y)*(W*2):null};});
+ for(const a of targets)a.crash=a.x<0||a.x>=W||a.y<0||a.y>=H||occupied[a.y*W+a.x]!==0||(a.mid!==null&&diagonals.has(a.mid))||targets.some(b=>b!==a&&((a.x===b.x&&a.y===b.y)||(a.mid!==null&&a.mid===b.mid)));
  let hit=false;
- for(const {p,x,y,crash} of targets){
+ for(const {p,x,y,mid,crash} of targets){
  if(crash){burst(Math.max(0,Math.min(W-1,x)),Math.max(0,Math.min(H-1,y)),p.color,66);p.alive=false;hit=true;}
- else{p.x=x;p.y=y;appendTrail(p,x,y);occupied[y*W+x]=p.id+1;if(p.turns.length){p.d=p.turns.shift();p.dpad.forEach((b,j)=>b.classList.toggle('hit',p.turns.at(-1)===j));}p.segAt=min;p.due=min+ridePeriod(p);}
+ else{if(mid!==null)diagonals.add(mid);p.x=x;p.y=y;appendTrail(p,x,y);occupied[y*W+x]=p.id+1;if(p.turns.length){p.d=p.turns.shift();p.dpad.forEach((b,j)=>b.classList.toggle('hit',p.turns.at(-1)===j));}p.segAt=min;p.due=min+ridePeriod(p);}
  }
  if(hit){crashSound();const alive=riders.filter(r=>r.alive);$('#live-count').textContent=alive.length+' EN PISTA';if(alive.length<=1){end(alive[0]?[alive[0]]:[]);break;}}
  }
@@ -294,7 +296,7 @@ function renderRider(p,t){
  ctx.strokeStyle=p.color;ctx.lineWidth=.32;ctx.stroke();
  ctx.strokeStyle='#f0feffba';ctx.lineWidth=.095;ctx.stroke();ctx.globalAlpha=a;
  if(!p.alive)return;
- ctx.save();ctx.translate(px+.5,py+.5);ctx.rotate(([0,1,2,3].indexOf(p.d))*-Math.PI/2-Math.PI/2);
+ ctx.save();ctx.translate(px+.5,py+.5);const [dx,dy]=dir[p.d];ctx.rotate(Math.atan2(dy,dx));
  ctx.fillStyle=p.color+'4c';ctx.beginPath();ctx.arc(0,0,.91,0,Math.PI*2);ctx.fill();
  ctx.fillStyle=p.color;ctx.beginPath();ctx.moveTo(-.77,-.55);ctx.lineTo(.18,-.43);ctx.lineTo(.85,0);ctx.lineTo(.18,.43);ctx.lineTo(-.77,.55);ctx.lineTo(-.48,0);ctx.closePath();ctx.fill();
  ctx.fillStyle='#102040';ctx.beginPath();ctx.moveTo(-.37,-.26);ctx.lineTo(.15,-.2);ctx.lineTo(.54,0);ctx.lineTo(.15,.2);ctx.lineTo(-.37,.26);ctx.closePath();ctx.fill();
@@ -345,7 +347,7 @@ function render(t,dt){
 }
 function frame(t){
  const dt=Math.max(.35,Math.min((t-last)/16.7,2.1));last=t;
- if(mode==='count'&&t>=startAt){for(const p of riders)if(p.turns.length)p.d=p.turns.shift();setMode('race');controls();}
+ if(mode==='count'&&t>=startAt){for(const p of riders)if(p.turns.length){p.d=p.turns.shift();p.due=p.segAt+ridePeriod(p);}setMode('race');controls();}
  if(mode==='race'){
  const seconds=Math.max(0,Math.ceil((endAt-t)/1000));
  const label='00:'+String(seconds).padStart(2,'0');if($('#clock').textContent!==label)$('#clock').textContent=label;
