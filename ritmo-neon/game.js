@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const ROUND=45000,STEP=196,BOOST=1.48;
+const ROUND=45000,STEP=196;
 let W=64,H=27;
 const colors=['#50fce6','#ff72bf','#ffe37f','#9d8aff'];
 const pitches=[60,62,64,65,67,69,71,72], notes=['DO','RE','MI','FA','SOL','LA','SI','DO agudo'];
@@ -29,8 +29,8 @@ function refreshMode(){
  const math=chosenMode==='math';
  $$('#modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===chosenMode)));
  $('#practice').hidden=math;
- $('#lobby-pitch').textContent=math?'Pilota sin chocar. Cuando aparezca la multiplicación, decide si el resultado es correcto. El primer acierto acelera a los demás.':'Pilota sin chocar. Cuando suene una nota, decide si coincide con el pentagrama. El primer acierto acelera a los demás.';
- $('#lobby-tip').textContent=math?'Las operaciones no se repiten ni al cambiar el orden de los factores.':'Puedes escuchar la escala antes de empezar.';
+ $('#lobby-pitch').textContent=math?'Pilota sin chocar. Cuando aparezca la multiplicación, decide si el resultado es correcto. Si fallas, aceleras tú; si aciertas primero, aceleran los demás.':'Pilota sin chocar. Cuando suene una nota, decide si coincide con el pentagrama. Si fallas, aceleras tú; si aciertas primero, aceleran los demás.';
+ $('#lobby-tip').textContent=math?'La velocidad que ganas se mantiene hasta el final de la ronda.':'La velocidad extra dura toda la ronda. Puedes escuchar la escala antes de empezar.';
 }
 $('#modes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;chosenMode=b.dataset.mode;refreshMode();});
 refreshMode();
@@ -105,10 +105,10 @@ function resetDeck(){
 }
 function controls(){
  for(const p of riders){
- const t=performance.now(),boost=p.boostUntil>t,credit=p.creditUntil>t;
+ const t=performance.now(),boost=p.speedPct>0,credit=p.creditUntil>t;
  const armed=mode==='race'&&p.alive&&question?.stage==='open'&&!question.attempts.has(p.id);
  p.panel.classList.toggle('dead',!p.alive);p.panel.classList.toggle('boost',boost&&p.alive);p.panel.classList.toggle('credit',credit&&p.alive);
- p.status.textContent=!p.alive?'FUERA':boost?'⚡ +48 %':credit?'✓ ACIERTO':question?.stage==='open'&&question.attempts.has(p.id)?'YA RESPONDIÓ':'EN PISTA';
+ p.status.textContent=!p.alive?'FUERA':boost?(credit?'✓ ':'⚡ ')+'+'+p.speedPct+' %':credit?'✓ ACIERTO':question?.stage==='open'&&question.attempts.has(p.id)?'YA RESPONDIÓ':'EN PISTA';
  p.buttons.forEach(b=>b.disabled=!armed);p.dpad.forEach((b,j)=>{b.disabled=!p.alive;b.classList.toggle('hit',p.turns.at(-1)===j);});
  }
 }
@@ -122,7 +122,7 @@ function start(replay=false){
  $('#dock-idle span').textContent='Siguiente pregunta en breve';
  if(!replay)registered=names.slice(0,n).map((s,i)=>s.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20)||('Jugador '+(i+1)));
  try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,quiz:chosenMode}));}catch{}
- riders=registered.map((name,i)=>({id:i,name,color:colors[i],turns:[],boostUntil:0,creditUntil:0,correct:0,alive:true}));
+ riders=registered.map((name,i)=>({id:i,name,color:colors[i],turns:[],speedPct:0,creditUntil:0,correct:0,alive:true}));
  resetDeck();setMode('count');
  const {width,height}=canvas.getBoundingClientRect();const aspect=width/Math.max(1,height);
  W=aspect>=1?64:Math.max(32,Math.round(64*aspect));H=aspect<1?64:Math.max(21,Math.round(64/aspect));
@@ -190,13 +190,14 @@ function answer(i,value){
  if(mode!=='race'||!p?.alive||q?.stage!=='open'||q.attempts.has(i)||t>=q.closes)return;
  q.attempts.add(i);
  if(value!==q.match){
- if(!audio||audio.currentTime>=noteUntil)tone(46,.18,0,.14,'triangle');toast(p.name+': respuesta incorrecta.',1200);controls();
+ penalize(p,t);if(!audio||audio.currentTime>=noteUntil)tone(46,.18,0,.14,'triangle');
+ toast(p.name+' falló · Su moto: +'+p.speedPct+' %',2200);controls();
  if(riders.filter(v=>v.alive).every(v=>q.attempts.has(v.id)))result(q,t,null);
  return;
  }
- p.correct++;p.creditUntil=t+2300;burst(p.x,p.y,p.color,14,true);for(const rival of riders)if(rival.alive&&rival!==p){rival.boostUntil=t+3300;retime(rival,t,STEP/BOOST);burst(rival.x,rival.y,'#ffb05d',24,true);}
+ p.correct++;p.creditUntil=t+2300;burst(p.x,p.y,p.color,14,true);for(const rival of riders)if(rival.alive&&rival!==p)penalize(rival,t);
  fxEnd=t+230;if(!audio||audio.currentTime>=noteUntil){tone(76,.21,0,.15,'triangle');tone(83,.24,(audio?.currentTime||0)+.095,.12);}
- toast(p.name+' acertó · Rivales +48 %',3100);result(q,t,p);
+ toast(p.name+' acertó · Se aceleran los rivales',3100);result(q,t,p);
 }
 function toast(msg,len){$('#callout').textContent=msg;$('#callout').hidden=false;toastUntil=performance.now()+len;}
 function burst(x,y,c,count,soft=false){
@@ -214,6 +215,14 @@ function retime(p,t,period){
  const f=progressOf(p,t);
  p.segAt=t-f*period;p.due=t+(1-f)*period;
 }
+function ridePeriod(p){return STEP/(1+p.speedPct/100);}
+function penalize(p,t){
+ const speed=p.speedPct?p.speedPct+24:48;
+ if(p.speedPct===speed)return;
+ p.speedPct=speed;
+ retime(p,t,ridePeriod(p));
+ burst(p.x,p.y,'#ffb05d',24,true);
+}
 function appendTrail(p,x,y){
  const path=p.trail, tail=path.at(-1), before=path.at(-2);
  if(before && ((before[0]===tail[0]&&tail[0]===x)||(before[1]===tail[1]&&tail[1]===y)))path[path.length-1]=[x,y];
@@ -229,7 +238,7 @@ function advance(t){
  let hit=false;
  for(const {p,x,y,crash} of targets){
  if(crash){burst(Math.max(0,Math.min(W-1,x)),Math.max(0,Math.min(H-1,y)),p.color,66);p.alive=false;hit=true;}
- else{p.x=x;p.y=y;appendTrail(p,x,y);occupied[y*W+x]=p.id+1;if(p.turns.length){p.d=p.turns.shift();p.dpad.forEach((b,j)=>b.classList.toggle('hit',p.turns.at(-1)===j));}p.segAt=min;p.due=min+STEP/(min<p.boostUntil?BOOST:1);}
+ else{p.x=x;p.y=y;appendTrail(p,x,y);occupied[y*W+x]=p.id+1;if(p.turns.length){p.d=p.turns.shift();p.dpad.forEach((b,j)=>b.classList.toggle('hit',p.turns.at(-1)===j));}p.segAt=min;p.due=min+ridePeriod(p);}
  }
  if(hit){crashSound();const alive=riders.filter(r=>r.alive);$('#live-count').textContent=alive.length+' EN PISTA';if(alive.length<=1){end(alive[0]?[alive[0]]:[]);break;}}
  }
@@ -275,7 +284,7 @@ function paintFloor(time){
 }
 function introTrails(time){
  const routes=[[[1,20],[8,20],[8,16],[15,16],[15,9],[18,9]],[[62,7],[56,7],[56,11],[49,11],[49,17],[46,17]],[[0,8],[6,8],[6,4],[12,4],[12,1]],[[63,22],[55,22],[55,25],[50,25],[50,26]]];
- routes.forEach((v,i)=>{const a=lessMotion?1:.88+.12*Math.sin(time/750+i);ctx.globalAlpha=a;renderRider({trail:v,x:v.at(-1)[0],y:v.at(-1)[1],color:colors[i],alive:true,d:[3,1,0,2][i],boostUntil:0},time);});ctx.globalAlpha=1;
+ routes.forEach((v,i)=>{const a=lessMotion?1:.88+.12*Math.sin(time/750+i);ctx.globalAlpha=a;renderRider({trail:v,x:v.at(-1)[0],y:v.at(-1)[1],color:colors[i],alive:true,d:[3,1,0,2][i],speedPct:0},time);});ctx.globalAlpha=1;
 }
 function renderRider(p,t){
  const a=ctx.globalAlpha;const [px,py]=mode==='race'&&p.alive?positionAt(p,t):[p.x,p.y];trace(p.trail,p.alive?px:null,py);ctx.lineCap='round';ctx.lineJoin='round';
@@ -290,7 +299,7 @@ function renderRider(p,t){
  ctx.fillStyle=p.color;ctx.beginPath();ctx.moveTo(-.77,-.55);ctx.lineTo(.18,-.43);ctx.lineTo(.85,0);ctx.lineTo(.18,.43);ctx.lineTo(-.77,.55);ctx.lineTo(-.48,0);ctx.closePath();ctx.fill();
  ctx.fillStyle='#102040';ctx.beginPath();ctx.moveTo(-.37,-.26);ctx.lineTo(.15,-.2);ctx.lineTo(.54,0);ctx.lineTo(.15,.2);ctx.lineTo(-.37,.26);ctx.closePath();ctx.fill();
  ctx.fillStyle='#fff';ctx.fillRect(-.06,-.07,.56,.14);
- if(t<p.boostUntil){
+ if(p.speedPct>0){
   const reach=2.1+(lessMotion?0:.18*Math.sin(t/45));ctx.fillStyle='#ffae57b0';ctx.beginPath();
   ctx.moveTo(-.52,-.54);ctx.lineTo(-reach,0);ctx.lineTo(-.52,.54);ctx.fill();
   ctx.fillStyle='#fff0b0';ctx.beginPath();ctx.moveTo(-.64,-.25);ctx.lineTo(-reach*.77,0);ctx.lineTo(-.64,.25);ctx.fill();
@@ -308,8 +317,8 @@ function renderSignals(t){
  const labels=[];
  for(const p of riders){
   if(!p.alive)continue;
-  const boosted=p.boostUntil>t,credit=p.creditUntil>t;if(!boosted&&!credit)continue;
-  const [x,y]=positionAt(p,t),label=boosted?'» +48 %':'✓ ACIERTO';
+  const boosted=p.speedPct>0,credit=p.creditUntil>t;if(!boosted&&!credit)continue;
+  const [x,y]=positionAt(p,t),label=boosted?(credit?'✓ +':'» +')+p.speedPct+' %':'✓ ACIERTO';
   const base=(y+.5)*sy/ratio,lw=boosted?51:66,lx=Math.min(maxX-lw-3,Math.max(3,(x+.5)*sx/ratio-lw/2));
   let ly=base<30?base+14:base-28;
   if(labels.some(([a,b,w])=>Math.abs(ly-b)<18&&lx<a+w&&lx+lw>a))ly=base+14;
@@ -351,13 +360,13 @@ function frame(t){
  }
  }
  if(toastUntil&&t>toastUntil){toastUntil=0;$('#callout').hidden=true;}
- if(mode==='race')for(const p of riders){if(p.boostUntil&&t>=p.boostUntil){p.boostUntil=0;controls();}if(p.creditUntil&&t>=p.creditUntil){p.creditUntil=0;controls();}}
+ if(mode==='race')for(const p of riders){if(p.creditUntil&&t>=p.creditUntil){p.creditUntil=0;controls();}}
  render(t,dt);requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&mode==='race'){mode='paused';hiddenAt=performance.now();controls();}
  else if(!document.hidden&&mode==='paused'){
- const dur=performance.now()-hiddenAt;endAt+=dur;nextQuiz+=dur;riders.forEach(p=>{p.segAt+=dur;p.due+=dur;if(p.boostUntil)p.boostUntil+=dur;if(p.creditUntil)p.creditUntil+=dur;});
+ const dur=performance.now()-hiddenAt;endAt+=dur;nextQuiz+=dur;riders.forEach(p=>{p.segAt+=dur;p.due+=dur;if(p.creditUntil)p.creditUntil+=dur;});
  if(question){if(question.stage==='open'){if(question.kind==='math'){question.closes+=dur;}else{question.stage='ready';question.cueAt=performance.now()+360;$('#staff').setAttribute('hidden','');$('#cue').textContent='DUELO DE OÍDO';$('#question').textContent='Prepárate para escuchar';}}else if(question.stage==='ready'){question.cueAt=performance.now()+360;}else if(question.hide)question.hide+=dur;}
  mode='race';controls();}
 });
