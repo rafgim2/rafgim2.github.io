@@ -12,6 +12,7 @@ const keys=[['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'],['ArrowUp','ArrowLeft','
 const keyLabels=['W A S D · Q / E','↑ ← ↓ → · , / .','I J K L · U / O','H B N M · T / Y'];
 const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','derecha'];
 const canvas=$('#board'),boardCtx=canvas.getContext('2d');
+const arena=canvas.closest('.arena');let lastBeatGlow=-1;
 const trailsCanvas=$('#light-trails'),trailsCtx=trailsCanvas.getContext('2d');
 let ctx=boardCtx;
 const background=$('#terrain'), bgCtx=background.getContext('2d',{alpha:false});let backdropKey='';
@@ -554,6 +555,11 @@ function renderSignals(t){
 }
 
 function render(t,dt){
+ // Update only the ambient layer within the arena. Never move controls,
+ // riders, collision lines or text to fake the pulse.
+ const glow=mode==='race'&&!muted&&!lessMotion&&!document.hidden
+  ?Math.round((music?.beat?.()||0)*1000)/1000:0;
+ if(glow!==lastBeatGlow){arena.style.setProperty('--arena-beat',String(glow));lastBeatGlow=glow;}
  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);paintFloor(t);
  ctx=trailsCtx;
  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);

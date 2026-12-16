@@ -265,3 +265,13 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 #difficulties{flex-wrap:wrap}
 #difficulties .ghost-level:not([aria-pressed="true"]){color:#eacbff;border-color:#b585e3;background:#251943}
 #difficulties .ghost-level[aria-pressed="true"]{color:#200c36;border-color:#d5a5ff;background:#d5a5ff;box-shadow:0 0 15px #ae71ff72}
+
+/* Raceday light swell: behind trails, bikes, questions and the HUD. */
+.arena::after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:0;border-radius:inherit;
+ background:radial-gradient(ellipse at 2% 48%,#188eff40,transparent 58%),
+   radial-gradient(ellipse at 98% 52%,#795bff3a,transparent 58%);
+ box-shadow:inset 0 0 28px #59c7ffbd,inset 0 0 58px #615bfa50;
+ opacity:calc(.88 * var(--arena-beat,0));transform:scale(calc(1 + .013 * var(--arena-beat,0)));
+}
+@media(prefers-reduced-motion:reduce){.arena::after{display:none}}

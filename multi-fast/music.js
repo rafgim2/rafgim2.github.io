@@ -1,6 +1,14 @@
 'use strict';
-// Two original, self-contained placeholder arrangements. Notes keep their pitch
-// as the transport tempo changes. No files are fetched to play these synths.
+// Beat timing uses seconds on the race recording, not time since the browser
+// drew a frame. The asset's first kick is at 120 ms and beats are ~509 ms apart.
+const NEON_KICK=.120,NEON_BEAT=.509;
+function neonBeatStrength(age,interval){
+ if(age<0||!Number.isFinite(age)||!Number.isFinite(interval)||interval<=0)return 0;
+ const phase=age/interval;
+ if(phase>=.62)return 0;
+ const attack=Math.min(1,phase/.032),tail=(1-Math.max(0,phase-.032)/.588);
+ return attack*tail**2.5;
+}
 function buildRecordedNeonMusic(ac,output,files){
  const master=ac.createGain();master.gain.value=0;master.connect(output);
  let scene=null,misses=0,mix=-1;
@@ -25,6 +33,11 @@ function buildRecordedNeonMusic(ac,output,files){
    const level=duck?.025:scene==='menu'?.36:hold?.21:.35;
    if(level!==mix){const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setTargetAtTime(level,t,duck?.030:.11);mix=level;}
   },
+  beat(){
+   const track=tracks.race,played=track.currentTime-NEON_KICK;
+   if(scene!=='race'||ac.state!=='running'||track.paused||track.seeking||track.readyState<2||played<0)return 0;
+   return neonBeatStrength(played%NEON_BEAT,NEON_BEAT);
+  },
   miss(){misses++;tracks.race.playbackRate=speed();},speed,tracks,get scene(){return scene;}
  };
 }
@@ -33,7 +46,7 @@ window.createNeonMusic=function(ac,output){
   try{return buildRecordedNeonMusic(ac,output,window.neonTrackFiles);}catch{}
  }
  const master=ac.createGain();master.gain.value=0;master.connect(output);
- let lane=null,scene=null,next=0,k=0,misses=0,mix=-1;
+ let lane=null,scene=null,next=0,k=0,misses=0,mix=-1,raceBeats=[];
  const bpm={menu:96,race:118};
  const hz=m=>440*2**((m-69)/12);
  const noise=ac.createBuffer(1,Math.floor(ac.sampleRate*.32),ac.sampleRate),samples=noise.getChannelData(0);
@@ -95,7 +108,7 @@ window.createNeonMusic=function(ac,output){
    const old=lane;old.gain.cancelScheduledValues(now);old.gain.setTargetAtTime(.0001,now,.022);
    setTimeout(()=>old.disconnect(),420);
   }
-  scene=s;k=0;next=now+.035;mix=-1;
+  scene=s;k=0;next=now+.035;mix=-1;raceBeats=[];
   if(force&&s==='race')misses=0;
   if(!s){lane=null;return;}
   lane=ac.createGain();lane.gain.value=1;lane.connect(master);
@@ -107,8 +120,15 @@ window.createNeonMusic=function(ac,output){
   if(next<now-0.18)next=now+.022;
   while(next<now+.065){
    const interval=15/(bpm[scene]*(scene==='race'?speed():1)),at=Math.max(now+.004,next);
+   if(scene==='race'&&k%4===0){raceBeats.push({at,length:interval*4});if(raceBeats.length>3)raceBeats.shift();}
    (scene==='menu'?menu:race)(k++,at,interval);next+=interval;
   }
  }
- return{setScene,tick,miss(){misses++;},speed,get scene(){return scene;}};
+ function beat(){
+  if(scene!=='race'||ac.state!=='running')return 0;
+  const t=ac.currentTime;
+  let last;for(const kick of raceBeats)if(kick.at<=t)last=kick;
+  return last?neonBeatStrength(t-last.at,last.length):0;
+ }
+ return{setScene,tick,beat,miss(){misses++;},speed,get scene(){return scene;}};
 };
