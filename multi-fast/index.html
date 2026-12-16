@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Multi-Fast: carreras de luz con retos de oído y matemáticas para 2 a 4 jugadores, online o en una pantalla.">
+<meta name="description" content="Multi-Fast: carreras de luz con retos de oído y matemáticas para jugar en solitario contra el ordenador o de 2 a 4 personas, online o en una pantalla.">
 <link rel="canonical" href="https://rafgim2.github.io/multi-fast/">
 <meta name="theme-color" content="#070917"><title>Multi-Fast · Acierta o acelera</title>
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 <body><main>
 <header class="top"><div class="brand"><svg viewBox="0 0 42 46" aria-hidden="true"><path d="M25 2 4 26h15l-4 18 23-26H24z"/></svg><div><h1>MULTI-<em>FAST</em></h1><small>OÍDO Y MATEMÁTICAS / MULTIJUGADOR</small></div></div><div class="tools"><button id="mute" aria-label="Silenciar sonido" title="Sonido">♫</button><button id="full" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
 <section class="rig" id="rig">
@@ -18,17 +18,24 @@
 <div class="dock-hud"><span id="clock">00:45</span><span id="live-count">LOCAL</span></div>
 <div id="callout" class="callout" hidden></div>
 <div id="lobby" class="lobby">
-<p class="eyebrow"><span></span> SISTEMA LISTO // MODO LOCAL</p>
+<p class="eyebrow"><span></span> SISTEMA LISTO // <b id="setup-badge">MODO LOCAL</b></p>
 <h2 class="lobby-title">MULTI-<em>FAST</em></h2>
 <p class="lobby-tagline">Acierta o acelera</p>
 <div class="lobby-settings">
+<div class="number opponent-pick" id="opponent-pick" role="group" aria-label="Tipo de partida">
+ <button type="button" data-opponent="local" aria-pressed="true">Multijugador local</button>
+ <button type="button" data-opponent="solo" aria-pressed="false">Un jugador</button>
+</div>
 <div class="setup-choices">
 <fieldset class="mode-pick"><legend>MODO DE JUEGO</legend><div class="number" id="modes"><button type="button" data-mode="math" aria-pressed="true">× Tablas del 1 al 10</button><button type="button" data-mode="ear" aria-pressed="false">♫ Oído musical</button></div></fieldset>
 <fieldset class="turn-pick"><legend>TIPO DE GIRO</legend><div class="number" id="turn-modes"><button type="button" data-turn="snap">90° al instante</button><button type="button" data-turn="progressive">Giro progresivo</button></div></fieldset>
 </div>
 <fieldset class="notes-pick" id="notes-pick" hidden aria-describedby="notes-count"><legend>NOTAS DEL DUELO</legend><div class="number" id="note-options"></div><div class="notes-row"><p id="notes-count" class="notes-count" aria-live="polite"></p><button type="button" id="practice" class="secondary">♫ Escuchar las notas</button></div></fieldset>
 <div class="setup-players">
-<fieldset><legend>JUGADORES</legend><div class="number" id="players"><button type="button" data-count="2">2</button><button type="button" data-count="3">3</button><button type="button" data-count="4">4</button></div></fieldset>
+<fieldset id="local-count"><legend>JUGADORES</legend><div class="number" id="players"><button type="button" data-count="2">2</button><button type="button" data-count="3">3</button><button type="button" data-count="4">4</button></div></fieldset>
+<fieldset id="solo-difficulty" hidden><legend>DIFICULTAD</legend><div class="number" id="difficulties">
+<button type="button" data-level="easy" aria-pressed="true">Fácil</button><button type="button" data-level="normal" aria-pressed="false">Normal</button><button type="button" data-level="hard" aria-pressed="false">Difícil</button>
+</div></fieldset>
 <div class="register" id="names"></div>
 </div>
 <button id="start" type="button" class="primary">JUGAR EN LOCAL <span>↗</span></button>
@@ -38,7 +45,7 @@
 
 <div class="deck" id="deck" hidden></div>
 <div class="online-strip" id="online-strip" hidden><span id="online-you"></span><button type="button" id="online-exit" class="secondary">Salir de la sala</button></div>
-<p class="footline"><span>MULTI-FAST // OÍDO Y MATEMÁTICAS</span><span>2–4 JUGADORES</span></p>
+<p class="footline"><span>MULTI-FAST // OÍDO Y MATEMÁTICAS</span><span id="setup-footer-count">2–4 JUGADORES</span></p>
 </section>
 <footer class="creator-credit"><a class="creator-menu-link" href="https://www.youtube.com/@rafgim" target="_blank" rel="noopener noreferrer">© By Rafael Gimeno</a><span class="creator-race-label">© By Rafael Gimeno</span></footer>
 </main>
@@ -91,4 +98,4 @@
 <button type="button" class="secondary" id="online-close">Volver</button>
 </div>
 </dialog>
-<script src="tracks.js?v=3" defer></script><script src="music.js?v=1" defer></script><script src="effects.js?v=2" defer></script><script src="game.js?v=27" defer></script><script src="online.js?v=1" defer></script></body></html>
+<script src="tracks.js?v=3" defer></script><script src="music.js?v=1" defer></script><script src="effects.js?v=2" defer></script><script src="solo.js?v=1" defer></script><script src="game.js?v=28" defer></script><script src="online.js?v=1" defer></script></body></html>

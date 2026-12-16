@@ -215,3 +215,14 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 .match-scoreboard h3{margin:0 0 .4rem;color:#deefff;font-size:clamp(.65rem,2.4vw,.86rem);letter-spacing:.07em;text-transform:uppercase}
 #match-scores{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem .55rem;font-size:clamp(.68rem,2.6vw,.88rem)}
 #match-scores span{padding:.19rem .45rem;border-radius:.4rem;background:#02091f9c;overflow-wrap:anywhere}
+
+/* Solo and local share the same arena and question settings. */
+.opponent-pick{justify-content:center;flex-wrap:wrap}
+.opponent-pick button{min-height:36px}
+.opponent-pick button:not([aria-pressed="true"]){background:#0d2032;border-color:#5090a690;color:#d4fcf8}
+#difficulties button{padding-inline:clamp(.45rem,2vw,.72rem);min-height:32px}
+.solo-settings .register{grid-template-columns:1fr}
+.solo-play .deck{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);align-items:stretch}
+.solo-play .player.cpu-card{display:flex;flex-direction:column;justify-content:center;gap:.45rem}
+.solo-play .player.cpu-card .player-top{flex-wrap:wrap}
+@media(min-width:700px){.solo-play .deck{width:min(100%,45rem);margin-inline:auto}}

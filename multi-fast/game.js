@@ -20,7 +20,8 @@ let chosenMode='math',quizMode='math',chosenTurn='snap',turnStyle='snap',mathRem
 let n=2,names=['','','',''], riders=[], tracks=new Map(),simAt=0,sparks=[], rings=[], bag=[], question=null;
 const NOTE_LENGTH=1.85;
 let noteUntil=0,music,scaleUntil=0;
-let gameFx,localWins=[];
+let gameFx,localWins=[],soloMenu=false,roundSolo=false,chosenDifficulty='easy',roundDifficulty='easy';
+const soloRunning=()=>roundSolo&&!online?.active;
 let startAt=0,nextQuiz=0,endAt=0,last=0,mode='setup', muted=false,audio,bus, fxEnd=0, registered=[], toastUntil=0, hiddenAt=0;
 try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;chosenTurn=saved.turnPreference===2&&saved.turn==='progressive'?'progressive':'snap';
  const clean=Array.isArray(saved.notes)?allNoteIndices.filter(i=>saved.notes.includes(i)):[];
@@ -29,11 +30,27 @@ try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(
 const esc=s=>s.replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[v]);
 function registration(){
  $('#players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.count===n)));
- $('#names').innerHTML=Array.from({length:n},(_,i)=>'<label style="--p:'+colors[i]+'">P'+(i+1)+' · NOMBRE<input aria-label="Nombre del jugador '+(i+1)+'" type="text" maxlength="20" placeholder="Jugador '+(i+1)+'" value="'+esc(names[i])+'" autocomplete="off"></label>').join('');
+ $('#names').innerHTML=Array.from({length:soloMenu?1:n},(_,i)=>'<label style="--p:'+colors[i]+'">'+(soloMenu?'TU NOMBRE':'P'+(i+1)+' · NOMBRE')+'<input aria-label="'+(soloMenu?'Tu nombre':'Nombre del jugador '+(i+1))+'" type="text" maxlength="20" placeholder="'+(soloMenu?'Opcional':'Jugador '+(i+1))+'" value="'+esc(names[i])+'" autocomplete="off"></label>').join('');
  $$('#names input').forEach((el,i)=>el.addEventListener('input',()=>{names[i]=el.value;}));
 }
 $('#players').addEventListener('click',e=>{const b=e.target.closest('[data-count]');if(!b)return;n=+b.dataset.count;registration();});
-registration();
+function refreshOpponent(){
+ $$('#opponent-pick button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.opponent==='solo')===soloMenu)));
+ $$('#difficulties button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.level===chosenDifficulty)));
+ $('#solo-difficulty').hidden=!soloMenu;$('#local-count').hidden=soloMenu;
+ $('.setup-players').classList.toggle('solo-settings',soloMenu);
+ $('#start').firstChild.textContent=soloMenu?'JUGAR CONTRA EL ORDENADOR ':'JUGAR EN LOCAL ';
+ $('#setup-badge').textContent=soloMenu?'MODO EN SOLITARIO':'MODO LOCAL';
+ $('#setup-footer-count').textContent=soloMenu?'1 JUGADOR':'2–4 JUGADORES';
+ $('#live-count').textContent=soloMenu?'1 JUGADOR':'LOCAL';registration();
+}
+$('#opponent-pick').addEventListener('click',e=>{
+ const b=e.target.closest('[data-opponent]');if(!b)return;soloMenu=b.dataset.opponent==='solo';refreshOpponent();
+});
+$('#difficulties').addEventListener('click',e=>{
+ const b=e.target.closest('[data-level]');if(!b)return;chosenDifficulty=b.dataset.level;refreshOpponent();
+});
+refreshOpponent();
 function refreshNotes(){
  $('#notes-count').textContent=chosenNotes.length+' de 8 seleccionadas · mínimo 2';
  $$('#note-options button').forEach(b=>{
@@ -150,9 +167,12 @@ function setNote(index){
  $('#ledger').style.display=index===0?'':'none';
 }
 function resetDeck(){
- $('#deck').style.setProperty('--n',online?.active?1:n);
+ $('#deck').style.setProperty('--n',online?.active?1:riders.length);
  $('#deck').innerHTML=riders.map((p,i)=>'<section class="player" data-player="'+i+'" style="--p:'+p.color+'"><div class="player-top"><strong></strong><span>EN PISTA</span></div><div class="inputs"><div class="dpad" aria-label="Cruceta">'+symbols.map((s,k)=>'<button aria-label="'+moves[k]+'" type="button" data-d="'+k+'">'+s+'</button>').join('')+'</div><div class="answers"><button type="button" data-a="true" aria-label="Verdadero" disabled><span>✓</span> V<span class="word">erdadero</span></button><button type="button" data-a="false" aria-label="Falso" disabled><span>×</span> F<span class="word">also</span></button></div></div><span class="keys">'+(online?.active?'Flechas o WASD · Q / E':keyLabels[i])+'</span></section>').join('');
- $$('.player').forEach((node,i)=>{const p=riders[i];node.hidden=!!online?.active&&i!==online.me;node.querySelector('strong').textContent=p.name;p.panel=node;p.status=node.querySelector('.player-top span');p.buttons=[...node.querySelectorAll('[data-a]')];p.dpad=[...node.querySelectorAll('[data-d]')];});
+ $$('.player').forEach((node,i)=>{const p=riders[i];node.hidden=!!online?.active&&i!==online.me;node.querySelector('strong').textContent=p.name;
+ if(p.cpu){node.classList.add('cpu-card');node.querySelector('.inputs').hidden=true;node.querySelector('.keys').textContent='RIVAL · '+window.MultiFastSolo.levels[roundDifficulty].label.toUpperCase();}
+ else if(soloRunning())node.querySelector('.keys').textContent='Flechas o WASD · Q / E';
+ p.panel=node;p.status=node.querySelector('.player-top span');p.buttons=[...node.querySelectorAll('[data-a]')];p.dpad=[...node.querySelectorAll('[data-d]')];});
 }
 function controls(){
  for(const p of riders){
@@ -163,30 +183,33 @@ function controls(){
  p.buttons.forEach(b=>b.disabled=!armed);p.dpad.forEach((b,j)=>{b.disabled=!p.alive;b.classList.toggle('hit',p.steer?.direction===j&&!p.steer.released);});
  }
 }
-function setMode(m){if(m!=='end')gameFx?.stopVictory();mode=m;document.body.classList.toggle('in-game',m!=='setup');$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';$('#question-dock').hidden=m==='setup';syncMusic(m==='count');}
+function setMode(m){if(m!=='end')gameFx?.stopVictory();mode=m;document.body.classList.toggle('in-game',m!=='setup');document.body.classList.toggle('solo-play',m!=='setup'&&soloRunning());$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';$('#question-dock').hidden=m==='setup';syncMusic(m==='count');}
 function start(replay=false){
  audioReady();if(audio&&bus)bus.gain.value=muted?0:.77;
  if($('#finish').open)$('#finish').close();
- if(!replay){quizMode=chosenMode;turnStyle=chosenTurn;roundNotes=[...chosenNotes];}
+ if(!replay){quizMode=chosenMode;turnStyle=chosenTurn;roundNotes=[...chosenNotes];roundSolo=soloMenu;roundDifficulty=chosenDifficulty;}
  if(quizMode==='math'&&mathRemaining?.length===0)mathRemaining=null;
  $('#dock-mode').textContent=quizMode==='math'?'TABLAS DEL 1 AL 10':'OÍDO MUSICAL';
  $('#dock-idle span').textContent='Siguiente pregunta en breve';
- if(!replay)localWins=Array(n).fill(0);
- if(!replay)registered=names.slice(0,n).map((s,i)=>s.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20)||('Jugador '+(i+1)));
+ if(!replay)localWins=Array(roundSolo?2:n).fill(0);
+ if(!replay)registered=names.slice(0,roundSolo?1:n).map((s,i)=>s.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20)||(roundSolo?'Tú':'Jugador '+(i+1)));
+ if(!replay&&roundSolo)registered.push('Ordenador');
+ $('#setup').textContent=roundSolo?'VOLVER AL MENÚ':'CAMBIAR JUGADORES';
  try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,turn:chosenTurn,turnPreference:2,notes:chosenNotes,notesPreference:2}));}catch{}
- riders=registered.map((name,i)=>({id:i,name,color:colors[i],steer:null,snapHeading:null,distance:0,speedPct:0,creditUntil:0,correct:0,alive:true}));
+ riders=registered.map((name,i)=>({id:i,name,color:colors[i],steer:null,snapHeading:null,distance:0,speedPct:0,creditUntil:0,correct:0,alive:true,cpu:roundSolo&&i===1}));
+ if(roundSolo)window.MultiFastSolo.setup(riders[1]);
  resetDeck();setMode('count');
  const {width,height}=canvas.getBoundingClientRect();const aspect=width/Math.max(1,height);
  W=aspect>=1?64:Math.max(32,Math.round(64*aspect));H=aspect<1?64:Math.max(21,Math.round(64/aspect));
  const seeds=[[.13,.28,3],[.86,.72,1],[.13,.57,3],[.86,.43,1]].map(([x,y,d])=>[Math.floor(x*W),Math.floor(y*H),d]),t=performance.now();startAt=t+2460;endAt=startAt+ROUND;nextQuiz=startAt+1900;
  tracks.clear();simAt=startAt;sparks=[];rings=[];bag=[];question=null;toastUntil=0;fxEnd=0;questionVisible(false);$('#callout').hidden=true;
  riders.forEach((p,i)=>{const [x,y,d]=seeds[i];Object.assign(p,{x,y,d,heading:Math.atan2(dir[d][1],dir[d][0]),trail:[[x,y]]});});
- controls();resize();window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));$('#clock').textContent='00:45';$('#live-count').textContent=n+' EN PISTA';
+ controls();resize();window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));$('#clock').textContent='00:45';$('#live-count').textContent=riders.length+' EN PISTA';
  [62,64,67,74].forEach((v,i)=>tone(v,.17,(audio?.currentTime||0)+.03+i*.8,.18));
 }
 $('#start').addEventListener('click',()=>{start();void enterFullscreen();});
 $('#replay').addEventListener('click',()=>{if(online?.active){online.rematch();return;}start(true);void enterFullscreen();});
-$('#setup').addEventListener('click',()=>{if(online?.active){online.leave();return;}$('#finish').close();setMode('setup');W=64;H=27;questionVisible(false);$('#callout').hidden=true;$('#live-count').textContent='LOCAL';$('#clock').textContent='00:45';resize();$('#start').focus();});
+$('#setup').addEventListener('click',()=>{if(online?.active){online.leave();return;}$('#finish').close();setMode('setup');W=64;H=27;questionVisible(false);$('#callout').hidden=true;refreshOpponent();$('#clock').textContent='00:45';resize();$('#start').focus();});
 $('#finish').addEventListener('cancel',e=>{e.preventDefault();$('#setup').click();});
 function steerOn(i,d,token,tap=false){
  const p=riders[i];if(!p?.alive||(mode!=='race'&&mode!=='count'))return;
@@ -223,6 +246,10 @@ window.addEventListener('keydown',e=>{if(mode!=='race'&&mode!=='count'||e.repeat
  if(online?.active){
   let j=keys[0].indexOf(e.code);if(j<0)j=keys[1].indexOf(e.code);if(j<0)return;e.preventDefault();
   if(j<4)steerOn(online.me,j,'k'+e.code);else answer(online.me,j===4);return;
+ }
+ if(soloRunning()){
+  let j=keys[0].indexOf(e.code);if(j<0)j=keys[1].indexOf(e.code);if(j<0)return;e.preventDefault();
+  if(j<4)steerOn(0,j,'k'+e.code);else answer(0,j===4);return;
  }
  const alt=['KeyH','KeyB','KeyN','KeyM','KeyT','KeyY'];
  const i=alt.includes(e.code)?3:keys.findIndex(row=>row.includes(e.code));if(i<0||i>=n)return; e.preventDefault();
@@ -552,6 +579,13 @@ function frame(t){
  else if(q?.stage==='open'){if(t>=q.closes)expireQuestion(q,t);else $('#progress').style.transform='scaleX('+((q.closes-t)/4200)+')';}
  else if(q?.stage==='done'&&t>=q.hide){question=null;questionVisible(false);}
  else if(!q&&t>=nextQuiz&&endAt-t>5300)drawQuestion(t);
+ if(soloRunning()){
+  const cpu=riders[1];
+  window.MultiFastSolo.tick(cpu,t,question,roundDifficulty,{
+   dir,snap:turnStyle==='snap',w:W,h:H,moveStep,angleDelta,speedOf,hitTrack,rivals:[riders[0]],
+   turn:d=>steerOn(1,d,'cpu'),answer:value=>answer(1,value)
+  });
+ }
  advance(t);
  }
  }
