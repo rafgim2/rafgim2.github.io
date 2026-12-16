@@ -170,3 +170,7 @@ Practice and competition share each faithful, steady-tempo arrangement; no exist
 - **La mañana · Grieg**: Peer Gynt Suite No. 1, Op. 46, Morning Mood, Peters orchestral score, flute and oboe mm. 1–8 with both cadences. Transposed from E to C and grace notes simplified. [Musical source](https://imslp.org/wiki/Peer_Gynt_Suite_No.1%2C_Op.46_(Grieg%2C_Edvard)).
 - **Marcha del toreador**: Bizet, Carmen, Act II Toreador Song, historical vocal score pp. 5–6, cross-checked against the Schirmer 1895 Prelude quotation (Mutopia #635). Includes the full march refrain and its tonic cadence; grace notes and rapid subdivisions simplified. [Musical source](https://www.sheetmusicsinger.com/wp-content/uploads/2025/04/Song-of-the-Toreador.pdf#page=5).
 - **My Bonnie Lies Over the Ocean**: Traditional verse and chorus. Checked against the printed edition and the customary tune catalogued in Digital Tradition as MYBONNIE. [Musical source](https://hymnary.org/media/fetch/110733).
+
+### 50th easy melody · 16 December 2026
+
+- **Largo del Nuevo Mundo**: Dvořák, Symphony No. 9, Op. 95, Largo, opening English horn solo, mm. 7–18, original instrumental part p. 3. Complete solo and response, excluding the introductory chords, transposed from sounding D-flat to C, original rhythm and Largo quarter = 52. [Musical source](https://s9.imslp.org/files/imglnks/usimg/5/5e/IMSLP27735-PMLP08710-Dvorak_-_Symphony_No._9_%28oboe_2_and_eh%29.pdf#page=3).

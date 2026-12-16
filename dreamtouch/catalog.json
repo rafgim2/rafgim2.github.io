@@ -911,5 +911,20 @@
       "en": "The full verse and chorus, with a one-beat pickup and a clear waltz pulse.",
       "zh": "完整主歌與副歌，保留一拍弱起和清楚的華爾滋節奏。"
     }
+  },
+  {
+    "id": "largo-del-nuevo-mundo",
+    "title": "Largo del Nuevo Mundo",
+    "titleEn": "New World Symphony · Largo",
+    "titleZh": "新世界交響曲・最緩板",
+    "composer": "Antonín Dvořák",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./largo-del-nuevo-mundo-cover.svg",
+    "desc": {
+      "es": "El solo completo del corno inglés y su respuesta, sin la introducción de acordes.",
+      "en": "The complete English horn solo and its answer, without the introductory chords.",
+      "zh": "從英國管的完整獨奏開始，保留應答樂句，略過和弦前奏。"
+    }
   }
 ]
