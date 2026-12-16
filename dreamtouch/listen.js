@@ -373,7 +373,7 @@ async function launchShuffle(){
 if(!document.getElementById('dtGame')){
  const extension=document.createElement('script');
  const mode=document.documentElement.dataset.dtMode;
- extension.src=new URL(mode==='competition'?'game.js?v=36':'guided.js?v=3',document.currentScript.src).href;
+ extension.src=new URL(mode==='competition'?'game.js?v=37':'guided.js?v=3',document.currentScript.src).href;
  extension.addEventListener('load',launchShuffle,{once:true});
  extension.addEventListener('error',launchShuffle,{once:true});
  document.head.append(extension);

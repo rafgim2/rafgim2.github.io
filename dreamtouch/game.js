@@ -35,7 +35,7 @@ css.textContent+='\n#guideTargets .dt-cue-limit{position:absolute;box-sizing:bor
 @keyframes dtPerfectFill{0%{opacity:.42}22%{opacity:1}55%{opacity:.87}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.guidePerfectFill{animation:dtPerfectFillReduced .18s linear both}@keyframes dtPerfectFillReduced{0%,99%{opacity:.88}100%{opacity:0}}}
 `;
-css.textContent+='.dt-rank-badge{display:inline-block;margin-inline-start:.45em;padding:.1em .4em;border:1px solid #aebfe190;border-radius:20px;font:600 .68em/1.2 system-ui,sans-serif;color:inherit;opacity:.88;vertical-align:.12em;white-space:nowrap}';
+css.textContent+='.dt-mark-board{border-top:1px solid #aebfe14d;margin:12px 0 0;padding-top:8px}.dt-mark-heading{font:650 .83rem/1.3 system-ui,sans-serif;text-align:left;margin:0 0 4px;color:inherit}.dt-mark-board[hidden]{display:none!important}.dt-final-board .dt-mark-list,.dt-rank-dialog .dt-mark-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin:0;padding:0;list-style:none}.dt-mark-list li{display:flex;justify-content:space-between;font-size:.81rem;padding:4px 0;gap:4px;min-width:0}.dt-mark-list li::before{content:none!important}.dt-mark-list li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dt-mark-list li b{font-variant-numeric:tabular-nums}';
 document.head.append(css);
 const startEl=document.getElementById('start');
  const introPanel=document.getElementById('intro');
@@ -177,10 +177,21 @@ function setMode(){
  hud.hidden=!enabled||guidedOnly;layer.hidden=!enabled;fx.hidden=!enabled||guidedOnly;if(!enabled)fx.replaceChildren();p.classList.toggle('guide-enabled',enabled);panel.classList.toggle('dt-fixed-competition',fixedPlaying());renderHud();
 }
 const rankPath=mode=>['dreamtouch_game_v1',track+(mode==='fixed'?'-fixed':'')+'_n'+groups.length,'scores'];
- async function starterScores(mode){
+const extraInternational=['Sigrid','Mina','Lucien','Yuna','Marek','Linnea','Kaito','Maeve','Elio','Astrid','Sora','Niamh','Yuki','Mila','Amir','Naomi','Felix','Chloé','Ayumi','Nils','Leon','Romy','Iris','Zora','Luka','Ingrid','Gaël','Emil','Hana','Omar','Zoë','Anouk','Oskar','Ari','Tara','Sana','Enzo','Alma','Fleur','Nikolai','Mika','Noor','Cleo','Svenja','Rami','Maya','Eleni','Fiona','Avery','Hugo','Eda','Oona','Aria','Jin','Neha','Amani','Anya','Ciaran','Silke','Milo'];
+const extraLocal=['Adrián','Mireia','Inés','Celso','Alba','Martí','Laia','Dídac','Vega','Celia','Enric','Ferran','Aina','Pau','Nerea','Blanca','Nicolás','Rocío','Amparo','Iria','Ismael','Helena','Belén','Berta','Mar','Jon','Marc','Núria','Ona','Isaac','Julio','Leo','Mauro','Míriam','Neus','Noelia','Pedro','Rosana','Verónica','Irene'];
+async function starterScores(mode){
  const hash=[...track].reduce((h,ch)=>(Math.imul(h,31)+ch.charCodeAt(0))>>>0,7);
- const names=mode==='fixed'?mixReferenceNames(Array.from({length:5},(_,i)=>futureNamePool[((hash%futureNamePool.length)+i)%futureNamePool.length]),hash%internationalNamePool.length):await availableNames();
- const ratios=[.875,.796,.733,.680,.607];
+ const fixed=mode==='fixed';
+ const first=fixed?mixReferenceNames(Array.from({length:5},(_,i)=>futureNamePool[((hash%futureNamePool.length)+i)%futureNamePool.length]),hash%internationalNamePool.length):await availableNames();
+ const names=[],seen=new Set();
+ const add=name=>{const key=rankAliasKey(name);if(!seen.has(key)){seen.add(key);names.push(name);}};
+ for(const name of first)add(name);
+ const offset=(hash+(fixed?29:0))>>>0;
+ for(let i=0;names.length<10&&i<120;i++){
+  const pool=i%4===2?extraLocal:extraInternational;
+  add(pool[(offset+i*7)%pool.length]);
+ }
+ const ratios=[.875,.796,.733,.680,.607,.571,.536,.493,.452,.409];
  return names.map((alias,i)=>({alias,score:Math.round(groups.length*100*ratios[i]),reference:true}));
 }
  function mergeRanks(real,referenceScores){
@@ -200,8 +211,7 @@ function readChallenges(mode){
  challengePending.set(mode,pending);
  return pending;
 }
-const challengeLabel=()=>({es:'Reto',en:'Challenge',zh:'挑戰'})[document.documentElement.lang.split('-')[0]]||'Reto';
-const withChallenges=(rows,mode)=>mergeRanks(rows,challengeRows.get(mode)||[]);
+const markHeading=()=>({es:'Marcas a batir',en:'Scores to beat',zh:'挑戰目標'})[document.documentElement.lang.split('-')[0]]||'Marcas a batir';
 const rankConfig={apiKey:'AIzaSyD5EAMg-0p54f8bPq8SVdZ_ePg5Xso3cmg',authDomain:'arm1-acbba.firebaseapp.com',projectId:'arm1-acbba',appId:'1:408825932019:web:10f2079b590b4c9ca3af86'};
 const el=id=>document.getElementById(id);
 const gameButton=el('dtGame'),aliasDialog=el('dtAliasDialog'),ranksDialog=el('dtRanksDialog');
@@ -306,7 +316,7 @@ function translateModeControls(){
 }
 const fmt=n=>new Intl.NumberFormat(document.documentElement.lang||'es').format(n);
 function translateRank(){
- document.querySelectorAll('.dt-rank-badge').forEach(b=>b.textContent=challengeLabel());
+ document.querySelectorAll('.dt-mark-heading').forEach(h=>h.textContent=markHeading());
  const x=copy();
  if(guidedButton)guidedButton.textContent=x.guided;
  gameButton.textContent=x.game;
@@ -427,16 +437,29 @@ async function saveRankOnce(payload){
  }finally{payload.busy=false;}
 }
 
+const markBoards=new Map([ranks,finalRanks].map(list=>{
+ const region=document.createElement('section'),heading=document.createElement('h3'),marks=document.createElement('ul');
+ region.className='dt-mark-board';region.hidden=true;
+ heading.className='dt-mark-heading';heading.textContent=markHeading();heading.id=list.id+'-marks-heading';
+ marks.className='dt-mark-list';
+ region.setAttribute('aria-labelledby',heading.id);region.append(heading,marks);list.after(region);
+ return [list,{region,heading,marks}];
+}));
+function paintMarks(list,entries){
+ const {region,heading,marks}=markBoards.get(list);
+ heading.textContent=markHeading();
+ const rows=entries.map(({alias,score})=>{
+  const li=document.createElement('li'),name=document.createElement('span'),value=document.createElement('b');
+  name.textContent=alias;value.textContent=fmt(score);li.append(name,value);return li;
+ });
+ marks.replaceChildren(...rows);region.hidden=!rows.length;
+}
 const rankRequests=new WeakMap();
  function paintRanks(list,entries){
   const rows=document.createDocumentFragment();
   for(const d of entries){
    const row=document.createElement('li'),points=document.createElement('b'),name=document.createElement('span');
    name.textContent=d.alias;points.textContent=fmt(d.score);row.append(name,points);
-   if(d.reference){
-    const tag=document.createElement('small');tag.className='dt-rank-badge';
-    tag.textContent=challengeLabel();name.append(tag);row.dataset.challenge='';
-   }
    rows.append(row);
   }
   list.replaceChildren(rows);
@@ -444,7 +467,7 @@ const rankRequests=new WeakMap();
  function paintFinalSnapshot(){
   const available=finalSnapshot?.rows??lastRankRows(runMode)??[];
   const rows=includeConfirmedRank(available);
-  if(rows.length)paintRanks(finalRanks,withChallenges(rows,runMode));
+  if(rows.length)paintRanks(finalRanks,rows);
  }
  async function readRanks(list,status,isVisible,retry,mode,force=false){
   const request=(rankRequests.get(list)||0)+1;
@@ -457,12 +480,13 @@ const rankRequests=new WeakMap();
    const snapshot=lastRankRows(mode);
    if(!list.childElementCount){
     const visibleRows=withPlayer(snapshot??[]);
-    if(visibleRows.length)paintRanks(list,withChallenges(visibleRows,mode));
+    if(visibleRows.length)paintRanks(list,visibleRows);
    }
    return Boolean(snapshot?.length);
   };
   showLatest();
-  const challenges=readChallenges(mode);
+  paintMarks(list,challengeRows.get(mode)||[]);
+  readChallenges(mode).then(rows=>{if(current())paintMarks(list,rows);});
   status.textContent=copy().loading;
   if(retry)retry.hidden=true;
   const slow=setTimeout(()=>{
@@ -477,18 +501,10 @@ const rankRequests=new WeakMap();
      if(!current())return;
      if(isFinal)finalSnapshot={rows:results};
      const visibleRows=withPlayer(results);
-     paintRanks(list,withChallenges(visibleRows,mode));
+     paintRanks(list,visibleRows);
      status.textContent=list.childElementCount?'':copy().empty;
      if(retry)retry.hidden=true;
      if(isFinal&&rankState?.key==='best')translateRank();
-     // A late catalogue response must not delay the real scores.
-     challenges.then(()=>{
-      if(!current())return;
-      const merged=withChallenges(withPlayer(results),mode);
-      paintRanks(list,merged);
-      if(!merged.length)status.textContent=copy().empty;
-      else if(status.textContent===copy().empty)status.textContent='';
-     });
      return;
     }catch(err){
      if(!current())return;
