@@ -3,7 +3,7 @@ const http=require('node:http');
 const {randomInt}=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws');
 const {step,angleDelta,dir,W,H}=require('./physics');
-const FRAME=1000/120, MATCH=45000, MAX_ROOMS=24, PROTOCOL=2;
+const FRAME=1000/120, MATCH=45000, MAX_ROOMS=24, PROTOCOL=3, SERIES_GOAL=3;
 const rooms=new Map(), facts=Array.from({length:10},(_,i)=>Array.from({length:10-i},(_,j)=>[i+1,i+j+1])).flat();
 const origin=process.env.MF_ORIGIN||'https://rafgim2.github.io';
 const server=http.createServer((req,res)=>{
@@ -82,13 +82,17 @@ function snapshot(r,t){
   q:q&&{id:q.id,stage:q.stage,kind:r.mode,a:q.a,b:q.b,value:q.stage==='done'?q.actual:q.proposal,shown:q.shown,heard:q.stage==='ready'?undefined:q.heard,winner:q.winner,attempts:[...q.attempts],ms:Math.round((q.closes||0)-t)}});
 }
 function replayState(r,type,extra={}){
- return {type,ready:r.members.length>=2,total:r.members.length,
+ return {type,ready:r.members.length>=2,total:r.members.length,seriesChampion:r.seriesChampion??null,
   votes:r.riders.filter(p=>r.votes.has(p.ws)).map(p=>p.id),...extra};
 }
 function finish(r,leaders){
  if(r.phase==='end')return;
  r.phase='end';r.touched=performance.now();r.votes=new Set();
- if(leaders.length===1){const winner=leaders[0].ws;winner.wins=(winner.wins||0)+1;}
+ if(leaders.length===1){
+  const victor=leaders[0],winner=victor.ws;
+  winner.wins=(winner.wins||0)+1;
+  if(r.v>=3&&winner.wins>=SERIES_GOAL)r.seriesChampion=victor.id;
+ }
  snapshot(r,r.touched);
  broadcast(r,replayState(r,'finish',{ids:leaders.map(p=>p.id),wins:r.riders.map(p=>p.ws.wins||0)}));
 }
@@ -137,7 +141,7 @@ wss.on('connection',ws=>{
   let r=ws.room;
   if(!r&&(m.type==='create'||m.type==='join')){
    if(now-lastEntry<700&&lastEntry)return;lastEntry=now;
-   if(m.v!==1&&m.v!==PROTOCOL)return err(ws,'Actualiza la página para usar el modo online.');
+   if(![1,2,PROTOCOL].includes(m.v))return err(ws,'Actualiza la página para usar el modo online.');
    ws.nick=name(m.name);if(!ws.nick)return err(ws,'Escribe tu nombre.');
    if(m.type==='create'){
     if(rooms.size>=MAX_ROOMS)return err(ws,'Hay demasiadas salas abiertas. Vuelve a intentarlo en un momento.');
@@ -164,10 +168,20 @@ wss.on('connection',ws=>{
    begin(r);return;
   }
   if(m.type==='rematch'){
-   if(r.v!==PROTOCOL||r.phase!=='end'||r.members.length<2||r.votes.has(ws))return;
+   if(r.v<2||r.phase!=='end'||r.seriesChampion!=null||r.members.length<2||r.votes.has(ws))return;
    r.votes.add(ws);r.touched=now;
    if(r.members.every(player=>r.votes.has(player)))begin(r);
    else broadcast(r,replayState(r,'rematch-state'));
+   return;
+  }
+  if(m.type==='new-series'){
+   if(r.v<3||r.phase!=='end'||r.seriesChampion==null||r.members.length<2||r.votes.has(ws))return;
+   r.votes.add(ws);r.touched=now;
+   if(r.members.every(player=>r.votes.has(player))){
+    for(const player of r.members)player.wins=0;
+    r.seriesChampion=null;
+    begin(r);
+   }else broadcast(r,replayState(r,'rematch-state'));
    return;
   }
   if(r.phase!=='race'&&r.phase!=='count')return;
