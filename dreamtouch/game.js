@@ -5,6 +5,25 @@
 if(document.documentElement.dataset.dtMode!=='competition'||document.getElementById('dtGame')||typeof score==='undefined'||typeof scoreTimes==='undefined'||typeof hit!=='function'||typeof reset!=='function'||typeof goHome!=='function')return;
 const track=location.pathname.split('/').filter(Boolean).filter(s=>s!=='index.html').at(-1);
 if(!track||!/^[-a-z0-9]{1,70}$/.test(track)||!score.length||scoreTimes.length!==score.length||score.length>50000||scoreTimes.some((t,i)=>!Number.isFinite(t)||(i&&t<scoreTimes[i-1])))return;
+const catalogUrl=new URL('catalog.json',document.currentScript.src);
+const namesByTrack={"broken-note":["Clara","Álvaro","Nuria","Hugo","Elena"],"dream-n14":["Marta","Javi","Sofía","Bruno","Inés"],"dream-n7":["Lucía","Diego","Paula","Mateo","Eva"],"fading-lights":["Daniela","Álex","Celia","Óscar","Lola"],"para-elisa":["Julia","Sergio","Noa","Nico","Vera"],"bach-preludio-1":["Mónica","Iván","Alicia","Samuel","Sara"],"rachmaninov-concierto-2":["Carla","Andrés","Alba","Pau","Irene"],"vuelo-del-moscardon":["Adrián","Lara","Marc","Ana","Rubén"],"gymnopedie-1":["Nerea","Joel","Esther","David","Rocío"],"estrellita-del-lugar":["Marina","Mario","Violeta","Lucas","Olivia"],"hanschen-klein":["Emma","Leo","Valeria","Gael","Aitana"],"passacaglia":["Candela","Eric","Cristina","Raúl","Teresa"],"cumpleanos-feliz":["Ariadna","Felipe","Isabel","Rafael","Berta"],"noche-de-paz":["Belén","Gonzalo","Paloma","Jaime","Maite"]};
+const futureNamePool=["Adela","Amalia","Andrea","Arlet","Aurora","Blanca","Beatriz","Bibiana","Carmen","Casandra","Cecilia","Coral","Dafne","Diana","Edith","Elisa","Elvira","Eloísa","Esmeralda","Gabriela","Gemma","Gloria","Helena","Jimena","Joana","Judith","Laia","Leire","Lidia","Lía","Lorena","Manuela","Mar","Mara","María","Marisa","Mencía","Mireia","Naia","Natalia","Nieves","Ona","Patricia","Rita","Sandra","Sonia","Susana","Tania","Tatiana","Vega","Victoria","Zoe","Abel","Abraham","Aitor","Alberto","Alfonso","Alonso","Antonio","Arnau","Asier","Borja","Carlos","César","Damián","Darío","Domingo","Edgar","Eduardo","Eloy","Emilio","Enric","Esteban","Fabián","Félix","Fernando","Francisco","Gabriel","Gorka","Guillermo","Héctor","Ignacio","Iker","Iñaki","Ismael","Joan","Jordi","Jorge","José","Juan","Julián","Kevin","Lorenzo","Luis","Manu","Martín","Miguel","Moisés","Nelson","Nil","Oliver","Oriol","Pablo","Pedro","Ramón","Rodrigo","Roger","Romeo","Teo","Tomás","Toni","Víctor","Xavi"];
+const internationalNamePool=['Aiko','Amélie','Noah','Minji','Ethan','Leila','Haru','Finn','Mei','Léa','Samira','Theo','Ivy','Kenji','Nora','Anika','Liam','Sven','Juno','Freya','Yuna','Émile','Maya','Ingrid','Sakura','Nadir','Chloe','Aisha','Milo','Nina','Rowan','Anya','Yuki','Mina','Luca','Zuri','Elsa','Nils','Hana','Akira','Owen','Maeve','Linh','Idris','Eeva','Klara','Minae','Zayn'];
+function mixReferenceNames(names,slot){
+ return names.map((name,i)=>i===1||i===3?internationalNamePool[(slot*2+(i===3?1:0))%internationalNamePool.length]:name);
+}
+let futureNames;
+async function availableNames(){
+ if(namesByTrack[track])return mixReferenceNames(namesByTrack[track],Object.keys(namesByTrack).indexOf(track));
+ if(!futureNames)futureNames=fetch(catalogUrl).then(r=>r.ok?r.json():[]).then(entries=>{
+  const future=entries.filter(d=>d.id&&!namesByTrack[d.id]).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.id.localeCompare(b.id));
+  const slot=future.findIndex(d=>d.id===track);
+  if(slot<0)return [];
+  // Reference-only names. Real aliases and stored records are never rewritten.
+  return mixReferenceNames(Array.from({length:5},(_,i)=>futureNamePool[(slot*5+i)%futureNamePool.length]),slot+Object.keys(namesByTrack).length);
+ }).catch(()=>{futureNames=null;return [];});
+ return futureNames;
+}
 const css=document.createElement('style');css.textContent="\n#intro{justify-content:safe center}\n#intro>*{flex-shrink:0}\n#intro .emblem{width:clamp(64px,17dvh,136px);height:clamp(64px,17dvh,136px)}\n#intro .credit{position:static;margin-top:8px}\n#intro #load{margin-top:12px}\n#intro .dt-listen-choices{gap:9px}\n#intro #start,#intro #dtGame,#intro .dt-ranking-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}\n#intro .dt-listen-choices .dt-listen-button{color:var(--dt-ink,inherit)}\n#intro #start,#intro #dtGame{background:transparent;border:1px solid currentColor;border-radius:22px;color:var(--dt-ink,inherit);box-shadow:none;font:600 14px/1.2 system-ui,sans-serif;padding:12px 19px}\n#intro #start:not(:disabled):hover,#intro #dtGame:hover{background:#ffffff14}\n@media(max-height:500px){#intro #start,#intro #dtGame{padding:9px 16px}}\n#intro #start{--mode-icon:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%2018V5l11-2v13%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%2218%22%20rx%3D%223%22%20ry%3D%222%22%2F%3E%3Cellipse%20cx%3D%2217%22%20cy%3D%2216%22%20rx%3D%223%22%20ry%3D%222%22%2F%3E%3C%2Fsvg%3E\")}\n#intro #dtGame{--mode-icon:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%225%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%221%22%2F%3E%3C%2Fsvg%3E\")}\n#intro .dt-ranking-button{margin:22px 0 0;padding:8px 16px;border:1px solid #91b1d363;border-radius:22px;background:#141e30;color:#dcecff;--mode-icon:url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2019h18M4%2019v-7h5v7m0%200V5h6v14m0%200v-9h5v9%22%2F%3E%3C%2Fsvg%3E\")}\n#intro #start::before,#intro #dtGame::before,#intro .dt-ranking-button::before{content:\"\";flex:none;width:17px;height:17px;background:currentColor;mask:var(--mode-icon) center/contain no-repeat}\n@media(max-height:500px){#intro .dt-ranking-button{margin-top:17px}}\n.dt-rank-dialog{box-sizing:border-box;width:min(92vw,410px);max-height:85dvh;margin:auto;padding:21px;border:1px solid #7997bd;border-radius:20px;background:#111b2e;color:#eef6ff;text-align:center;overflow:auto;touch-action:pan-y}\n.dt-rank-dialog::backdrop{background:#030611ba}\n.dt-rank-dialog h2{margin:0 0 12px;color:#e4f0ff;font:25px Georgia,serif}\n.dt-rank-dialog label{display:block;color:#e4f0ff;margin:8px 0}\n.dt-rank-dialog input{box-sizing:border-box;width:100%;border-radius:8px;border:1px solid #859fc2;color:#fff;background:#070e1c;padding:11px;font-size:16px}\n.dt-rank-dialog .primary,.dt-rank-dialog .secondary,#dtRankResult .secondary{min-width:0;margin:5px;padding:8px 14px;min-height:35px}\n#dtAliasInfo,#dtAliasError,#dtRanksStatus,#dtRankStatus{font:13px system-ui;color:#c0d0e7;margin:8px 0}\n#dtAliasError{color:#ffd7b6}\n#dtRanks,#dtFinalRanks{padding:0 4px 0 26px;list-style:decimal;text-align:left;font:14px system-ui}\n#dtRanks li,#dtFinalRanks li{padding:6px 0;border-bottom:1px solid #718aab35}\n#dtRanks li b,#dtFinalRanks li b{float:right;margin-left:12px;font-variant-numeric:tabular-nums}\n#finish.dt-ranked-finish{justify-content:safe center}\n#finish.dt-ranked-finish>*{flex-shrink:0}\n#finish.dt-ranked-finish .finishTitle{margin:8px 0}\n#finish.dt-ranked-finish .copy{margin-bottom:10px}\n#dtRankResult{width:min(100%,390px);margin-bottom:14px}\n.dt-final-board{border:1px solid #7997bd70;border-radius:16px;background:#111b2ed9;padding:12px 14px}\n.dt-final-board h2{margin:0;color:#e4f0ff;font:600 16px system-ui}\n#dtFinalRanksStatus{color:#c0d0e7;font:13px system-ui;margin:8px 0}\n#dtFinalRanks{max-height:min(28dvh,230px);overflow:auto;touch-action:pan-y;margin:6px 0 0;overscroll-behavior:contain}\n#dtFinalRanks:empty,#dtFinalRanksStatus:empty{display:none}\n#dtRankResult[hidden],#dtRankRetry[hidden]{display:none}\n#guideTargets{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}\n.guideTarget{position:absolute;box-sizing:border-box;border:3px solid #ffdc61;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #122039,inset 0 0 0 1px #122039,0 1px 9px #0b15288a;will-change:width,height}\n.guideTarget:after{content:\"\";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:#ffdf72;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #122039}\n#guideStatus{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:20px;margin-top:3px;color:#d4e8ff;font:600 11px system-ui;font-variant-numeric:tabular-nums}\n#guideStatus[hidden],#guideResult[hidden]{display:none}\n#guideLast[data-perfect=\"true\"]{color:#a1ffdb}\n#guideResult{color:#d4e8ff;font:600 16px system-ui;margin:0 0 12px}\n#pad.guide-enabled .hint{visibility:hidden}\n#pad.guide-enabled #verse{display:none}\n#guideScoreFx{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden}\n#guideScoreFx[hidden]{display:none}\n.guideScorePop{position:absolute;display:block;font:750 clamp(14px,4vw,19px)/1 system-ui;font-variant-numeric:tabular-nums;color:#f2faff;text-shadow:0 1px 3px #010613,0 0 5px #010613;white-space:nowrap;transform:translate(-50%,-50%);animation:guide-score-pop .48s ease-out both}\n.guideScorePop[data-points=\"100\"]{color:#a1ffdb}\n.guideScorePop[data-points=\"0\"]{color:#ffd7b6}\n@keyframes guide-score-pop{0%{opacity:0;transform:translate(-50%,-50%)}18%{opacity:1}40%{opacity:1}100%{opacity:0;transform:translate(-50%,calc(-50% - 23px))}}\n@media(prefers-reduced-motion:reduce){.guideScorePop{animation-name:guide-score-fade}@keyframes guide-score-fade{0%,100%{opacity:0}18%,40%{opacity:1}}}\n";css.textContent+='\n#guideTargets .guideTarget.dt-cue-ready::after{background:#bdffd0;width:10px;height:10px;box-shadow:0 0 0 1.5px #122039,0 0 11px #79f5ab85}';
 css.textContent+='\n#guideTargets .dt-cue-limit{position:absolute;box-sizing:border-box;pointer-events:none;left:50%;top:50%;width:var(--dt-hit-diameter);height:var(--dt-hit-diameter);transform:translate(-50%,-50%);border:2px solid #fff4d2;border-radius:50%;box-shadow:0 0 0 1.5px #122039,inset 0 0 0 1px #122039;background:transparent}#guideTargets .dt-cue-aligned .dt-cue-limit{opacity:0}';css.textContent+=`
 .dt-target-pick{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:1px auto 6px}
@@ -16,6 +35,7 @@ css.textContent+='\n#guideTargets .dt-cue-limit{position:absolute;box-sizing:bor
 @keyframes dtPerfectFill{0%{opacity:.42}22%{opacity:1}55%{opacity:.87}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.guidePerfectFill{animation:dtPerfectFillReduced .18s linear both}@keyframes dtPerfectFillReduced{0%,99%{opacity:.88}100%{opacity:0}}}
 `;
+css.textContent+='.dt-rank-badge{display:inline-block;margin-inline-start:.45em;padding:.1em .4em;border:1px solid #aebfe190;border-radius:20px;font:600 .68em/1.2 system-ui,sans-serif;color:inherit;opacity:.88;vertical-align:.12em;white-space:nowrap}';
 document.head.append(css);
 const startEl=document.getElementById('start');
  const introPanel=document.getElementById('intro');
@@ -157,6 +177,31 @@ function setMode(){
  hud.hidden=!enabled||guidedOnly;layer.hidden=!enabled;fx.hidden=!enabled||guidedOnly;if(!enabled)fx.replaceChildren();p.classList.toggle('guide-enabled',enabled);panel.classList.toggle('dt-fixed-competition',fixedPlaying());renderHud();
 }
 const rankPath=mode=>['dreamtouch_game_v1',track+(mode==='fixed'?'-fixed':'')+'_n'+groups.length,'scores'];
+ async function starterScores(mode){
+ const hash=[...track].reduce((h,ch)=>(Math.imul(h,31)+ch.charCodeAt(0))>>>0,7);
+ const names=mode==='fixed'?mixReferenceNames(Array.from({length:5},(_,i)=>futureNamePool[((hash%futureNamePool.length)+i)%futureNamePool.length]),hash%internationalNamePool.length):await availableNames();
+ const ratios=[.875,.796,.733,.680,.607];
+ return names.map((alias,i)=>({alias,score:Math.round(groups.length*100*ratios[i]),reference:true}));
+}
+ function mergeRanks(real,referenceScores){
+  const aliasKey=rankAliasKey;
+  const used=new Set(real.map(d=>aliasKey(d.alias)));
+  const fill=referenceScores.filter(d=>!used.has(aliasKey(d.alias))).slice(0,Math.max(0,20-real.length));
+  return real.concat(fill).sort((a,b)=>b.score-a.score||Number(!!a.reference)-Number(!!b.reference)).slice(0,20);
+ }
+const challengeRows=new Map(),challengePending=new Map();
+function readChallenges(mode){
+ if(challengeRows.has(mode))return Promise.resolve(challengeRows.get(mode));
+ if(challengePending.has(mode))return challengePending.get(mode);
+ const pending=starterScores(mode).then(rows=>{
+  if(rows.length)challengeRows.set(mode,rows);
+  return rows;
+ }).catch(()=>[]).finally(()=>challengePending.delete(mode));
+ challengePending.set(mode,pending);
+ return pending;
+}
+const challengeLabel=()=>({es:'Reto',en:'Challenge',zh:'挑戰'})[document.documentElement.lang.split('-')[0]]||'Reto';
+const withChallenges=(rows,mode)=>mergeRanks(rows,challengeRows.get(mode)||[]);
 const rankConfig={apiKey:'AIzaSyD5EAMg-0p54f8bPq8SVdZ_ePg5Xso3cmg',authDomain:'arm1-acbba.firebaseapp.com',projectId:'arm1-acbba',appId:'1:408825932019:web:10f2079b590b4c9ca3af86'};
 const el=id=>document.getElementById(id);
 const gameButton=el('dtGame'),aliasDialog=el('dtAliasDialog'),ranksDialog=el('dtRanksDialog');
@@ -261,6 +306,7 @@ function translateModeControls(){
 }
 const fmt=n=>new Intl.NumberFormat(document.documentElement.lang||'es').format(n);
 function translateRank(){
+ document.querySelectorAll('.dt-rank-badge').forEach(b=>b.textContent=challengeLabel());
  const x=copy();
  if(guidedButton)guidedButton.textContent=x.guided;
  gameButton.textContent=x.game;
@@ -337,9 +383,10 @@ async function readRanksFromServer(mode){
  }
 }
 async function loadProvisionalRanks(){
- // Use exactly the real scores from this song and target mode.
+ // Use the same real scores and marked challenges as the public table.
  const mode=runMode;
- const rows=await loadRankRows(mode);
+ const [real,reference]=await Promise.all([loadRankRows(mode),withinRankTime(readChallenges(mode),1300).catch(()=>[])]);
+ const rows=mergeRanks(real,reference);
  // The player's previous best remains a benchmark until the current run beats it.
  return rows.map(entry=>entry.score);
 }
@@ -385,14 +432,19 @@ const rankRequests=new WeakMap();
   const rows=document.createDocumentFragment();
   for(const d of entries){
    const row=document.createElement('li'),points=document.createElement('b'),name=document.createElement('span');
-   name.textContent=d.alias;points.textContent=fmt(d.score);row.append(name,points);rows.append(row);
+   name.textContent=d.alias;points.textContent=fmt(d.score);row.append(name,points);
+   if(d.reference){
+    const tag=document.createElement('small');tag.className='dt-rank-badge';
+    tag.textContent=challengeLabel();name.append(tag);row.dataset.challenge='';
+   }
+   rows.append(row);
   }
   list.replaceChildren(rows);
  }
  function paintFinalSnapshot(){
   const available=finalSnapshot?.rows??lastRankRows(runMode)??[];
   const rows=includeConfirmedRank(available);
-  if(rows.length)paintRanks(finalRanks,rows);
+  if(rows.length)paintRanks(finalRanks,withChallenges(rows,runMode));
  }
  async function readRanks(list,status,isVisible,retry,mode,force=false){
   const request=(rankRequests.get(list)||0)+1;
@@ -405,11 +457,12 @@ const rankRequests=new WeakMap();
    const snapshot=lastRankRows(mode);
    if(!list.childElementCount){
     const visibleRows=withPlayer(snapshot??[]);
-    if(visibleRows.length)paintRanks(list,visibleRows);
+    if(visibleRows.length)paintRanks(list,withChallenges(visibleRows,mode));
    }
    return Boolean(snapshot?.length);
   };
   showLatest();
+  const challenges=readChallenges(mode);
   status.textContent=copy().loading;
   if(retry)retry.hidden=true;
   const slow=setTimeout(()=>{
@@ -424,10 +477,18 @@ const rankRequests=new WeakMap();
      if(!current())return;
      if(isFinal)finalSnapshot={rows:results};
      const visibleRows=withPlayer(results);
-     paintRanks(list,visibleRows);
-     status.textContent=visibleRows.length?'':copy().empty;
+     paintRanks(list,withChallenges(visibleRows,mode));
+     status.textContent=list.childElementCount?'':copy().empty;
      if(retry)retry.hidden=true;
      if(isFinal&&rankState?.key==='best')translateRank();
+     // A late catalogue response must not delay the real scores.
+     challenges.then(()=>{
+      if(!current())return;
+      const merged=withChallenges(withPlayer(results),mode);
+      paintRanks(list,merged);
+      if(!merged.length)status.textContent=copy().empty;
+      else if(status.textContent===copy().empty)status.textContent='';
+     });
      return;
     }catch(err){
      if(!current())return;
