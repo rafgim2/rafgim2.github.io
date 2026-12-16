@@ -179,10 +179,14 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 /* Stack the question between each rider and its light trail. */
 #light-trails{z-index:1;pointer-events:none}
 .question-dock{z-index:2}
-.in-game .challenge:has(#staff:not([hidden]),.math-statement:not([hidden]))::before{
- content:"";position:absolute;inset:0;pointer-events:none;
- background:radial-gradient(ellipse 41% 29% at center,#04091d3d 0%,#04091d2b 40%,#04091d0e 74%,#04091d00 100%);
-}
 .in-game .challenge #staff,.in-game .challenge .math-statement{position:relative}
-.in-game .challenge #staff{opacity:.91;filter:drop-shadow(0 1px 2px #030816b8)}
-.in-game .challenge .math-statement{color:#8bbaffdf;text-shadow:0 1px 3px #030816c5,0 0 .11em #286fff9e}
+.in-game .challenge #staff{opacity:.5}
+.in-game .challenge .math-statement{color:#f5ffff;opacity:.5;-webkit-text-stroke:.55px #f5ffff;text-shadow:0 1px 3px #030816c5}
+
+/* Only dim the collision trails under the centered question. */
+.in-game .arena:has(.challenge:not([hidden]) :is(#staff,.math-statement):not([hidden])) #light-trails{
+ --quiz-mask:radial-gradient(ellipse var(--quiz-mask-rx,40%) var(--quiz-mask-ry,26%) at var(--quiz-mask-x,50%) var(--quiz-mask-y,50%),rgba(0,0,0,.5) 0%,rgba(0,0,0,.5) 65%,#000 100%);
+ -webkit-mask-image:var(--quiz-mask);mask-image:var(--quiz-mask);
+}
+.in-game .challenge #staff path,.in-game .challenge #staff line{stroke:#f5ffff;filter:drop-shadow(0 1px 1.5px #030816)}
+.in-game .challenge #staff text,.in-game .challenge #staff ellipse{fill:#f5ffff;filter:drop-shadow(0 1px 1.5px #030816)}

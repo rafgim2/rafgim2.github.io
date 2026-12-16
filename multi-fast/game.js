@@ -416,6 +416,22 @@ function resize(){
  for(const layer of [canvas,trailsCanvas])if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;}
 }
 new ResizeObserver(resize).observe(canvas);
+function positionTrailMask(){
+ const challenge=$('#challenge');
+ if(challenge.hidden)return;
+ const item=challenge.querySelector('#staff:not([hidden]),.math-statement:not([hidden])');
+ if(!item)return;
+ const content=item.getBoundingClientRect(),layer=trailsCanvas.getBoundingClientRect();
+ if(!content.width||!content.height||!layer.width||!layer.height)return;
+ const style=trailsCanvas.style;
+ style.setProperty('--quiz-mask-x',content.left-layer.left+content.width/2+'px');
+ style.setProperty('--quiz-mask-y',content.top-layer.top+content.height/2+'px');
+ style.setProperty('--quiz-mask-rx',Math.max(28,content.width*.64+13)+'px');
+ style.setProperty('--quiz-mask-ry',Math.max(22,content.height*.75+10)+'px');
+}
+const trailMaskResize=new ResizeObserver(positionTrailMask);
+[trailsCanvas,$('#staff'),$('#math-statement')].forEach(e=>trailMaskResize.observe(e));
+
 function trace(path,x,y){ctx.beginPath();for(let i=0;i<path.length;i++)i===0?ctx.moveTo(path[i][0]+.5,path[i][1]+.5):ctx.lineTo(path[i][0]+.5,path[i][1]+.5);if(x!=null)ctx.lineTo(x+.5,y+.5);}
 function floor(ctx){
  const bg=ctx.createRadialGradient(W*.5,H*.47,1,W*.5,H*.52,W*.55);bg.addColorStop(0,'#19233f');bg.addColorStop(.42,'#0e1630');bg.addColorStop(1,'#060b1e');
