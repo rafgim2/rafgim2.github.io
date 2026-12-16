@@ -82,7 +82,7 @@
   try{await navigator.clipboard.writeText(link.href);log(tr('Enlace copiado.'));}
   catch{log(tr('Comparte este código: {code}',{code}));}
  });
- $('#online-start').addEventListener('click',()=>{audioReady();send({type:'start'});void enterFullscreen();});
+ $('#online-start').addEventListener('click',()=>{audioReady();send({type:'start'});});
  const auto=initialQuery.get('sala');if(/^\d{6}$/.test(auto||'')){open('join',auto);allowLegacyRoom=initialQuery.get('red')!=='3';history.replaceState(null,'',location.pathname);}
  function begin(m){
   resetSeriesScreen();

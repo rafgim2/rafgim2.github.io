@@ -222,9 +222,9 @@ function start(replay=false){
  controls();resize();window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));$('#clock').textContent='00:45';$('#live-count').textContent=tr('{count} EN PISTA',{count:riders.length});
  [62,64,67,74].forEach((v,i)=>tone(v,.17,(audio?.currentTime||0)+.03+i*.8,.18));
 }
-$('#start').addEventListener('click',()=>{start();void enterFullscreen();});
-$('#replay').addEventListener('click',()=>{if(online?.active){online.rematch();return;}start(true);void enterFullscreen();});
-$('#new-series').addEventListener('click',()=>{if(!seriesFinished)return;if(online?.active){online.newSeries();return;}start(false);void enterFullscreen();});
+$('#start').addEventListener('click',()=>{start();});
+$('#replay').addEventListener('click',()=>{if(online?.active){online.rematch();return;}start(true);});
+$('#new-series').addEventListener('click',()=>{if(!seriesFinished)return;if(online?.active){online.newSeries();return;}start(false);});
 $('#setup').addEventListener('click',()=>{if(online?.active){online.leave();return;}$('#finish').close();setMode('setup');W=64;H=27;questionVisible(false);$('#callout').hidden=true;refreshOpponent();$('#clock').textContent='00:45';resize();$('#start').focus();});
 $('#finish').addEventListener('cancel',e=>{e.preventDefault();$('#setup').click();});
 function steerOn(i,d,token,tap=false){
