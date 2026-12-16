@@ -79,3 +79,4 @@ dialog{border:0;color:white;inset:0;margin:0;max-width:none;max-height:none;widt
  .in-game .challenge svg{max-height:72%}
 }
 @media(prefers-reduced-motion:reduce){.in-game .challenge svg,.math-statement{animation:none}}
+.dpad button{touch-action:none;-webkit-touch-callout:none}

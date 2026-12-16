@@ -138,7 +138,10 @@ $('#finish').addEventListener('cancel',e=>{e.preventDefault();$('#setup').click(
 function steerOn(i,d,token,tap=false){
  const p=riders[i];if(!p?.alive||(mode!=='race'&&mode!=='count'))return;
  const begins=Math.max(performance.now(),startAt);
- p.steer={direction:d,token,begins,minUntil:begins+MIN_TAP,released:tap};controls();
+ const [dx,dy]=dir[d],initialDelta=angleDelta(p.heading,Math.atan2(dy,dx));
+ const bias=(d===0||d===1)?-1:1;
+ const spin=(Math.abs(initialDelta)<1e-8||Math.abs(Math.abs(initialDelta)-Math.PI)<1e-8)?bias:Math.sign(initialDelta);
+ p.steer={direction:d,token,begins,minUntil:begins+MIN_TAP,released:tap,spin};controls();
 }
 function steerOff(token){
  for(const p of riders)if(p.steer?.token===token){p.steer.released=true;controls();}
@@ -154,6 +157,7 @@ function dispatch(e,held){
   steerOn(i,+b.dataset.d,'p'+e.pointerId,!held);
  }else if(b.dataset.a!=null)answer(i,b.dataset.a==='true');
 }
+$('#deck').addEventListener('contextmenu',e=>{if(e.target.closest('.dpad'))e.preventDefault();});
 $('#deck').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();dispatch(e,true);});
 for(const event of ['pointerup','pointercancel','lostpointercapture'])$('#deck').addEventListener(event,e=>steerOff('p'+e.pointerId));
 $('#deck').addEventListener('click',e=>{if(!e.detail&&(!e.pointerType||e.pointerType===''))dispatch(e,false);});
@@ -245,10 +249,9 @@ function moveStep(p,t,dt){
  if(steer){
   const end=steer.released?Math.min(t,steer.minUntil):t;
   const elapsed=Math.max(0,end-Math.max(t-dt,steer.begins));
-  const [dx,dy]=dir[steer.direction],raw=angleDelta(p.heading,Math.atan2(dy,dx));
-  const difference=Math.abs(Math.abs(raw)-Math.PI)<1e-8?Math.PI:raw;
-  const limit=elapsed*STEER_RATE;
-  change=Math.max(-limit,Math.min(limit,difference));
+  // The chosen turn direction is locked for this press; crossing the arrow's
+  // absolute heading is not a stopping condition.
+  change=steer.spin*elapsed*STEER_RATE;
   if(steer.released&&t>=steer.minUntil)p.steer=null;
  }
  const midpoint=p.heading+change/2,length=speedOf(p)*dt;
