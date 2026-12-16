@@ -11,12 +11,12 @@ const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','de
 const canvas=$('#board'),ctx=canvas.getContext('2d');
 const background=$('#terrain'), bgCtx=background.getContext('2d',{alpha:false});let backdropKey='';
 const lessMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let chosenMode='ear',quizMode='ear',mathRemaining=null;
+let chosenMode='ear',quizMode='ear',chosenTurn='progressive',turnStyle='progressive',mathRemaining=null;
 let n=2,names=['','','',''], riders=[], tracks=new Map(),simAt=0,sparks=[], rings=[], bag=[], question=null;
 const NOTE_LENGTH=1.85;
 let noteUntil=0,music,scaleUntil=0;
 let startAt=0,nextQuiz=0,endAt=0,last=0,mode='setup', muted=false,audio,bus, fxEnd=0, registered=[], toastUntil=0, hiddenAt=0;
-try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;chosenMode=saved.quiz==='math'?'math':'ear';}}catch{}
+try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;chosenMode=saved.quiz==='math'?'math':'ear';chosenTurn=saved.turn==='snap'?'snap':'progressive';}}catch{}
 const esc=s=>s.replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[v]);
 function registration(){
  $('#players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.count===n)));
@@ -34,6 +34,12 @@ function refreshMode(){
 }
 $('#modes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;chosenMode=b.dataset.mode;refreshMode();});
 refreshMode();
+function refreshTurn(){
+ $$('#turn-modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.turn===chosenTurn)));
+ $('#controls-tip').textContent=chosenTurn==='snap'?'Las flechas giran la moto 90° al instante. No puedes dar media vuelta de golpe.':'Mantén la flecha para girar en curva. Si sueltas antes, conserva el ángulo.';
+}
+$('#turn-modes').addEventListener('click',e=>{const b=e.target.closest('[data-turn]');if(!b)return;chosenTurn=b.dataset.turn;refreshTurn();});
+refreshTurn();
 const allFacts=Array.from({length:10},(_,i)=>Array.from({length:10-i},(_,j)=>[i+1,i+j+1])).flat();
 try {
  const deck=JSON.parse(sessionStorage.getItem('ritmo-neon-tablas-v1')||'null');
@@ -123,13 +129,13 @@ function setMode(m){mode=m;document.body.classList.toggle('in-game',m!=='setup')
 function start(replay=false){
  audioReady();if(audio&&bus)bus.gain.value=muted?0:.77;
  if($('#finish').open)$('#finish').close();
- if(!replay)quizMode=chosenMode;
+ if(!replay){quizMode=chosenMode;turnStyle=chosenTurn;}
  if(quizMode==='math'&&mathRemaining?.length===0)mathRemaining=null;
  $('#dock-mode').textContent=quizMode==='math'?'TABLAS DEL 1 AL 10':'OÍDO MUSICAL';
  $('#dock-idle span').textContent='Siguiente pregunta en breve';
  if(!replay)registered=names.slice(0,n).map((s,i)=>s.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20)||('Jugador '+(i+1)));
- try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,quiz:chosenMode}));}catch{}
- riders=registered.map((name,i)=>({id:i,name,color:colors[i],steer:null,distance:0,speedPct:0,creditUntil:0,correct:0,alive:true}));
+ try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,quiz:chosenMode,turn:chosenTurn}));}catch{}
+ riders=registered.map((name,i)=>({id:i,name,color:colors[i],steer:null,snapHeading:null,distance:0,speedPct:0,creditUntil:0,correct:0,alive:true}));
  resetDeck();setMode('count');
  const {width,height}=canvas.getBoundingClientRect();const aspect=width/Math.max(1,height);
  W=aspect>=1?64:Math.max(32,Math.round(64*aspect));H=aspect<1?64:Math.max(21,Math.round(64/aspect));
@@ -144,6 +150,11 @@ $('#setup').addEventListener('click',()=>{$('#finish').close();setMode('setup');
 $('#finish').addEventListener('cancel',e=>{e.preventDefault();$('#setup').click();});
 function steerOn(i,d,token,tap=false){
  const p=riders[i];if(!p?.alive||(mode!=='race'&&mode!=='count'))return;
+ if(turnStyle==='snap'){
+  const [dx,dy]=dir[d],next=Math.atan2(dy,dx);
+  if(p.snapHeading===null&&Math.abs(Math.abs(angleDelta(p.heading,next))-Math.PI/2)<.00001)p.snapHeading=next;
+  return;
+ }
  const begins=Math.max(performance.now(),startAt);
  p.steer={direction:d,token,begins,minUntil:begins+MIN_TAP,released:tap};controls();
 }
@@ -151,7 +162,7 @@ function steerOff(token){
  for(const p of riders)if(p.steer?.token===token){p.steer.released=true;controls();}
 }
 function releaseSteering(){
- for(const p of riders)if(p.steer)p.steer=null;
+ for(const p of riders){p.steer=null;p.snapHeading=null;}
  if(mode==='race'||mode==='count')controls();
 }
 function dispatch(e,held){
@@ -249,6 +260,7 @@ function angleDelta(from,to){
  return Math.atan2(Math.sin(to-from),Math.cos(to-from));
 }
 function moveStep(p,t,dt){
+ if(p.snapHeading!==null){p.heading=p.snapHeading;p.snapHeading=null;}
  let change=0;const steer=p.steer;
  if(steer){
   const end=steer.released?Math.min(t,steer.minUntil):t;
