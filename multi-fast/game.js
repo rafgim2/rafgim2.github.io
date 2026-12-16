@@ -12,7 +12,8 @@ const keys=[['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'],['ArrowUp','ArrowLeft','
 const keyLabels=['W A S D · Q / E','↑ ← ↓ → · , / .','I J K L · U / O','H B N M · T / Y'];
 const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','derecha'];
 const canvas=$('#board'),boardCtx=canvas.getContext('2d');
-const arena=canvas.closest('.arena');let lastBeatGlow=-1;
+const arena=canvas.closest('.arena');let lastBeatGlow=-1,arenaPulseAt=Infinity;
+const ARENA_PULSE_DELAY=8000;
 const trailsCanvas=$('#light-trails'),trailsCtx=trailsCanvas.getContext('2d');
 let ctx=boardCtx;
 const background=$('#terrain'), bgCtx=background.getContext('2d',{alpha:false});let backdropKey='';
@@ -193,7 +194,7 @@ function controls(){
  p.buttons.forEach(b=>b.disabled=!armed);p.dpad.forEach((b,j)=>{b.disabled=!p.alive;b.classList.toggle('hit',p.steer?.direction===j&&!p.steer.released);});
  }
 }
-function setMode(m){if(m!=='end')gameFx?.stopVictory();mode=m;document.body.classList.toggle('in-game',m!=='setup');document.body.classList.toggle('solo-play',m!=='setup'&&soloRunning());$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';$('#question-dock').hidden=m==='setup';syncMusic(m==='count');}
+function setMode(m){if(m==='race'&&mode!=='race')arenaPulseAt=performance.now()+ARENA_PULSE_DELAY;if(m!=='end')gameFx?.stopVictory();mode=m;document.body.classList.toggle('in-game',m!=='setup');document.body.classList.toggle('solo-play',m!=='setup'&&soloRunning());$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';$('#question-dock').hidden=m==='setup';syncMusic(m==='count');}
 function start(replay=false){
  audioReady();if(audio&&bus)bus.gain.value=muted?0:.77;
  if($('#finish').open)$('#finish').close();
@@ -209,7 +210,7 @@ function start(replay=false){
  riders=registered.map((name,i)=>({id:i,name,color:colors[i],steer:null,snapHeading:null,distance:0,speedPct:0,creditUntil:0,correct:0,alive:true,cpu:roundSolo&&i===1}));
  if(roundSolo)window.MultiFastSolo.setup(riders[1]);
  resetDeck();setMode('count');
- const {width,height}=canvas.getBoundingClientRect();const aspect=width/Math.max(1,height);
+ const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
  W=aspect>=1?64:Math.max(32,Math.round(64*aspect));H=aspect<1?64:Math.max(21,Math.round(64/aspect));
  const seeds=[[.13,.28,3],[.86,.72,1],[.13,.57,3],[.86,.43,1]].map(([x,y,d])=>[Math.floor(x*W),Math.floor(y*H),d]),t=performance.now();startAt=t+2460;endAt=startAt+ROUND;nextQuiz=startAt+1900;
  tracks.clear();simAt=startAt;sparks=[];rings=[];bag=[];question=null;toastUntil=0;fxEnd=0;questionVisible(false);$('#callout').hidden=true;
@@ -464,7 +465,7 @@ function end(leaders,onlineWins){
 }
 const star=Array.from({length:92},()=>[Math.random(),Math.random(),.05+Math.random()*.1,Math.random()]);
 function resize(){
- const box=canvas.getBoundingClientRect(),px=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(box.width*px)),h=Math.max(1,Math.round(box.height*px));
+ const px=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(canvas.clientWidth*px)),h=Math.max(1,Math.round(canvas.clientHeight*px));
  for(const layer of [canvas,trailsCanvas])if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;}
 }
 new ResizeObserver(resize).observe(canvas);
@@ -475,11 +476,11 @@ function positionTrailMask(){
  if(!item)return;
  const content=item.getBoundingClientRect(),layer=trailsCanvas.getBoundingClientRect();
  if(!content.width||!content.height||!layer.width||!layer.height)return;
- const style=trailsCanvas.style;
- style.setProperty('--quiz-mask-x',content.left-layer.left+content.width/2+'px');
- style.setProperty('--quiz-mask-y',content.top-layer.top+content.height/2+'px');
- style.setProperty('--quiz-mask-rx',Math.max(28,content.width*.64+13)+'px');
- style.setProperty('--quiz-mask-ry',Math.max(22,content.height*.75+10)+'px');
+ const style=trailsCanvas.style,sx=trailsCanvas.clientWidth/layer.width,sy=trailsCanvas.clientHeight/layer.height;
+ style.setProperty('--quiz-mask-x',(content.left-layer.left+content.width/2)*sx+'px');
+ style.setProperty('--quiz-mask-y',(content.top-layer.top+content.height/2)*sy+'px');
+ style.setProperty('--quiz-mask-rx',Math.max(28,content.width*sx*.64+13)+'px');
+ style.setProperty('--quiz-mask-ry',Math.max(22,content.height*sy*.75+10)+'px');
 }
 const trailMaskResize=new ResizeObserver(positionTrailMask);
 [trailsCanvas,$('#staff'),$('#math-statement')].forEach(e=>trailMaskResize.observe(e));
@@ -555,9 +556,8 @@ function renderSignals(t){
 }
 
 function render(t,dt){
- // Update only the ambient layer within the arena. Never move controls,
- // riders, collision lines or text to fake the pulse.
- const glow=mode==='race'&&!muted&&!lessMotion&&!document.hidden
+ // One beat moves the whole clipped arena scene together, independently of controls.
+ const glow=mode==='race'&&t>=arenaPulseAt&&!muted&&!lessMotion&&!document.hidden
   ?Math.round((music?.beat?.()||0)*1000)/1000:0;
  if(glow!==lastBeatGlow){arena.style.setProperty('--arena-beat',String(glow));lastBeatGlow=glow;}
  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);paintFloor(t);
@@ -612,7 +612,7 @@ document.addEventListener('visibilitychange',()=>{
  if(online?.active){if(document.hidden)releaseSteering();return;}
  if(document.hidden&&mode==='race'){releaseSteering();mode='paused';hiddenAt=performance.now();controls();}
  else if(!document.hidden&&mode==='paused'){
- const dur=performance.now()-hiddenAt;endAt+=dur;nextQuiz+=dur;simAt+=dur;riders.forEach(p=>{if(p.creditUntil)p.creditUntil+=dur;});
+ const dur=performance.now()-hiddenAt;endAt+=dur;nextQuiz+=dur;simAt+=dur;arenaPulseAt+=dur;riders.forEach(p=>{if(p.creditUntil)p.creditUntil+=dur;});
  if(question){if(question.stage==='open'){if(question.kind==='math'){question.closes+=dur;}else{question.stage='ready';question.cueAt=performance.now()+360;$('#staff').setAttribute('hidden','');$('#cue').textContent=tr('DUELO DE OÍDO');$('#question').textContent=tr('Prepárate para escuchar');}}else if(question.stage==='ready'){question.cueAt=performance.now()+360;}else if(question.hide)question.hide+=dur;}
  mode='race';controls();}
  syncMusic();
