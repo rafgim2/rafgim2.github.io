@@ -111,3 +111,4 @@ dialog{border:0;color:white;inset:0;margin:0;max-width:none;max-height:none;widt
 
 .victory-credit{color:#c1d9ee;margin:9px auto 0;padding:0 6px max(2px,env(safe-area-inset-bottom))}
 @media (max-height:460px){.victory{padding:9px 0}.victory h2{font-size:clamp(34px,8vw,72px)}.victory-credit{margin-top:5px}}
+@media (max-height:460px){#finish{padding:9px 12px}.victory .victory-bike{max-height:25dvh}.victory h2{font-size:clamp(34px,8vw,64px)}.victory #summary{margin:9px 0}}
