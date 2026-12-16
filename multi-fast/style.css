@@ -268,7 +268,7 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 
 /* Move the scene as a unit, clipped to the arena. The HUD and control deck stay still. */
 .arena-action{position:absolute;inset:0;pointer-events:none;z-index:0;isolation:isolate}
-.in-game .arena-action{transform:translateY(calc(-2px * var(--arena-beat,0))) scale(calc(1 + .034 * var(--arena-beat,0)))}
+.in-game .arena-action{transform:translateY(calc(-.65px * var(--arena-beat,0))) scale(calc(1 + .014 * var(--arena-beat,0)))}
 /* Light swell above the floor, behind trails and bikes. */
 .arena-action::after{
  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;border-radius:inherit;

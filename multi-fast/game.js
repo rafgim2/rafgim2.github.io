@@ -15,7 +15,7 @@ const keyLabels=['W A S D · Q / E','↑ ← ↓ → · , / .','I J K L · U / O
 const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','derecha'];
 const canvas=$('#board'),boardCtx=canvas.getContext('2d');
 const arena=canvas.closest('.arena');let lastBeatGlow=-1,arenaPulseAt=Infinity;
-const ARENA_PULSE_DELAY=8000;
+const ARENA_PULSE_DELAY=7000;
 const trailsCanvas=$('#light-trails'),trailsCtx=trailsCanvas.getContext('2d');
 let ctx=boardCtx;
 const background=$('#terrain'), bgCtx=background.getContext('2d',{alpha:false});let backdropKey='';
