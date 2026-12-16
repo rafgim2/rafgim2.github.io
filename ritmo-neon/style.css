@@ -50,3 +50,40 @@ dialog{border:0;color:white;inset:0;margin:0;max-width:none;max-height:none;widt
 .player.boost .player-top span{color:#281007;background:#ffbc7a;box-shadow:0 0 9px #ffa45f66}
 .player.credit{box-shadow:inset 0 0 0 1px var(--p),inset 0 0 18px color-mix(in srgb,var(--p),transparent 82%)}
 .player.credit .player-top span{background:var(--p);color:#061829}
+.mode-pick{margin:0 auto 10px;width:max-content;max-width:100%}.mode-pick .number{justify-content:center;flex-wrap:wrap}
+.in-game main{padding-block:3px max(3px,env(safe-area-inset-bottom))}
+.in-game .top{display:none}
+.in-game .rig{display:grid;grid-template-areas:"arena question" "deck deck";grid-template-columns:minmax(0,1fr) clamp(124px,18vw,220px);grid-template-rows:minmax(0,1fr) auto;gap:6px}
+.in-game .arena{grid-area:arena;min-height:0;height:100%;margin:0}
+.in-game canvas{inset:0;height:100%}
+.in-game .deck{grid-area:deck;margin:0}
+.question-dock{grid-area:question;align-self:stretch;min-height:0;min-width:0;border:1px solid #3c537e;border-radius:12px;background:radial-gradient(ellipse at 70% 40%,#202e54,#0b1229 75%);display:flex;flex-direction:column;justify-content:center;gap:7px;position:relative;text-align:center;padding:30px 6px 12px;color:#e8f4ff}
+.dock-hud{position:absolute;inset:6px 7px auto;display:flex;justify-content:space-between;align-items:center;gap:4px;font:800 clamp(7px,1vw,10px) ui-monospace,monospace;color:#c1d5f7;white-space:nowrap}
+.dock-hud span:first-child{color:#8dffed}
+.dock-idle{display:grid;gap:5px;font:850 clamp(10px,1.3vw,15px) ui-monospace,monospace;color:#7afce6}
+.dock-idle span{font:500 10px system-ui;color:#b8c5e1}
+.in-game .challenge{position:relative;inset:auto;transform:none;width:100%;max-width:none;padding:6px 0 8px;display:flex;flex-direction:column;justify-content:center;gap:4px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.challenge-copy{width:100%;min-width:0;gap:4px}
+.in-game .challenge b{font-size:clamp(10px,1.35vw,15px);overflow-wrap:anywhere;letter-spacing:.015em}
+.in-game .challenge span{font-size:clamp(9px,1.25vw,12px);color:#e1ebff}
+.in-game .challenge svg{width:min(100%,190px);height:auto;max-height:106px;display:block;margin:auto}
+.math-statement{color:#fff3ac;font:1000 clamp(20px,3.8vw,42px)/1.13 ui-monospace,monospace;letter-spacing:-.08em;white-space:nowrap;text-shadow:0 0 15px #ffd75e55}
+.in-game .challenge .meter{inset:auto 0 0}
+@media(orientation:portrait){
+ .in-game .rig{grid-template-areas:"arena" "question" "deck";grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(140px,1fr) 88px auto}
+ .question-dock{padding:9px 45px 7px 8px}
+ .dock-hud{inset:8px 7px auto auto;flex-direction:column;align-items:flex-end;gap:7px}
+ .in-game .challenge{display:grid;grid-template-columns:minmax(70px,1fr) minmax(125px,148px);gap:3px;align-items:center;min-height:70px}
+ .in-game .challenge svg{max-height:68px}
+ .math-statement{font-size:clamp(21px,6.4vw,36px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .in-game .rig{grid-template-columns:minmax(0,1fr) clamp(111px,17vw,160px);gap:4px}
+ .in-game .arena{min-height:0}
+ .in-game .challenge b{font-size:clamp(9px,1.3vw,12px)}
+ .in-game .challenge span{font-size:10px}
+ .in-game .challenge svg{max-height:82px}
+ .math-statement{font-size:clamp(18px,3vw,29px)}
+}
+.math-statement{font-size:clamp(16px,2.1vw,28px)}
+@media(orientation:portrait){.math-statement{font-size:clamp(18px,5.6vw,27px)}}

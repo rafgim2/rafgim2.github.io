@@ -11,11 +11,12 @@ const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','de
 const canvas=$('#board'),ctx=canvas.getContext('2d',{alpha:false});
 const background=document.createElement('canvas'), bgCtx=background.getContext('2d',{alpha:false});let backdropKey='';
 const lessMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let chosenMode='ear',quizMode='ear',mathRemaining=null;
 let n=2,names=['','','',''], riders=[], occupied=new Uint8Array(W*H), sparks=[], rings=[], bag=[], question=null;
 const NOTE_LENGTH=1.85;
 let noteUntil=0;
 let startAt=0,nextQuiz=0,endAt=0,last=0,mode='setup', muted=false,audio,bus, fxEnd=0, registered=[], toastUntil=0, hiddenAt=0;
-try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;}}catch{}
+try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;chosenMode=saved.quiz==='math'?'math':'ear';}}catch{}
 const esc=s=>s.replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[v]);
 function registration(){
  $('#players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.count===n)));
@@ -24,6 +25,36 @@ function registration(){
 }
 $('#players').addEventListener('click',e=>{const b=e.target.closest('[data-count]');if(!b)return;n=+b.dataset.count;registration();});
 registration();
+function refreshMode(){
+ const math=chosenMode==='math';
+ $$('#modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===chosenMode)));
+ $('#practice').hidden=math;
+ $('#lobby-pitch').textContent=math?'Pilota sin chocar. Cuando aparezca la multiplicación, decide si el resultado es correcto. El primer acierto acelera a los demás.':'Pilota sin chocar. Cuando suene una nota, decide si coincide con el pentagrama. El primer acierto acelera a los demás.';
+ $('#lobby-tip').textContent=math?'Las operaciones no se repiten ni al cambiar el orden de los factores.':'Puedes escuchar la escala antes de empezar.';
+}
+$('#modes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;chosenMode=b.dataset.mode;refreshMode();});
+refreshMode();
+const allFacts=Array.from({length:10},(_,i)=>Array.from({length:10-i},(_,j)=>[i+1,i+j+1])).flat();
+try {
+ const deck=JSON.parse(sessionStorage.getItem('ritmo-neon-tablas-v1')||'null');
+ if(Array.isArray(deck)&&deck.length<=allFacts.length&&new Set(deck).size===deck.length&&deck.every(i=>Number.isInteger(i)&&i>=0&&i<allFacts.length))mathRemaining=deck;
+}catch{}
+function drawMathQuestion(){
+ if(mathRemaining===null){
+  mathRemaining=allFacts.map((_,i)=>i);
+  for(let i=mathRemaining.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[mathRemaining[i],mathRemaining[j]]=[mathRemaining[j],mathRemaining[i]];}
+ }
+ if(!mathRemaining.length)return null;
+ const id=mathRemaining.pop(),[lo,hi]=allFacts[id],reversed=Math.random()<.5;
+ const [a,b]=reversed?[hi,lo]:[lo,hi],actual=a*b;
+ const candidates=[actual+a,actual-a,actual+b,actual-b,actual+1,actual-1,actual+2,actual-2].filter(v=>v>=1&&v<=100&&v!==actual);
+ const match=Math.random()<.5,proposal=match?actual:candidates[Math.floor(Math.random()*candidates.length)];
+ try{sessionStorage.setItem('ritmo-neon-tablas-v1',JSON.stringify(mathRemaining));}catch{}
+ return {kind:'math',a,b,actual,proposal,match,id};
+}
+function questionVisible(show){
+ $('#challenge').hidden=!show;$('#dock-idle').hidden=show;
+}
 function audioReady(){
  if(muted)return;
  try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();bus=audio.createGain();bus.gain.value=.77;const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-14;bus.connect(limiter).connect(audio.destination);}
@@ -81,24 +112,28 @@ function controls(){
  p.buttons.forEach(b=>b.disabled=!armed);p.dpad.forEach((b,j)=>{b.disabled=!p.alive;b.classList.toggle('hit',p.turns.at(-1)===j);});
  }
 }
-function setMode(m){mode=m;document.body.classList.toggle('in-game',m!=='setup');$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';}
+function setMode(m){mode=m;document.body.classList.toggle('in-game',m!=='setup');$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';$('#question-dock').hidden=m==='setup';}
 function start(replay=false){
  audioReady();if(audio&&bus)bus.gain.value=muted?0:.77;
  if($('#finish').open)$('#finish').close();
+ if(!replay)quizMode=chosenMode;
+ if(quizMode==='math'&&mathRemaining?.length===0)mathRemaining=null;
+ $('#dock-mode').textContent=quizMode==='math'?'TABLAS DEL 1 AL 10':'OÍDO MUSICAL';
+ $('#dock-idle span').textContent='Siguiente pregunta en breve';
  if(!replay)registered=names.slice(0,n).map((s,i)=>s.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20)||('Jugador '+(i+1)));
- try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n}));}catch{}
+ try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,quiz:chosenMode}));}catch{}
  riders=registered.map((name,i)=>({id:i,name,color:colors[i],turns:[],boostUntil:0,creditUntil:0,correct:0,alive:true}));
  resetDeck();setMode('count');
  const {width,height}=canvas.getBoundingClientRect();const aspect=width/Math.max(1,height);
  W=aspect>=1?64:Math.max(32,Math.round(64*aspect));H=aspect<1?64:Math.max(21,Math.round(64/aspect));
  const seeds=[[.13,.19,3],[.86,.78,1],[.13,.59,3],[.86,.37,1]].map(([x,y,d])=>[Math.floor(x*W),Math.floor(y*H),d]),t=performance.now();startAt=t+2460;endAt=startAt+ROUND;nextQuiz=startAt+1900;
- occupied=new Uint8Array(W*H);sparks=[];rings=[];bag=[];question=null;toastUntil=0;fxEnd=0;$('#challenge').hidden=true;$('#callout').hidden=true;
+ occupied=new Uint8Array(W*H);sparks=[];rings=[];bag=[];question=null;toastUntil=0;fxEnd=0;questionVisible(false);$('#callout').hidden=true;
  riders.forEach((p,i)=>{const [x,y,d]=seeds[i];occupied[y*W+x]=i+1;Object.assign(p,{x,y,d,trail:[[x,y]],segAt:startAt,due:startAt+STEP});});
  controls();resize();window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));$('#clock').textContent='00:45';$('#live-count').textContent=n+' EN PISTA';
  [62,64,67,74].forEach((v,i)=>tone(v,.17,(audio?.currentTime||0)+.03+i*.8,.18));
 }
 $('#start').addEventListener('click',()=>start());$('#replay').addEventListener('click',()=>start(true));
-$('#setup').addEventListener('click',()=>{$('#finish').close();setMode('setup');W=64;H=27;$('#challenge').hidden=true;$('#callout').hidden=true;$('#live-count').textContent='LOCAL';$('#clock').textContent='00:45';resize();$('#start').focus();});
+$('#setup').addEventListener('click',()=>{$('#finish').close();setMode('setup');W=64;H=27;questionVisible(false);$('#callout').hidden=true;$('#live-count').textContent='LOCAL';$('#clock').textContent='00:45';resize();$('#start').focus();});
 $('#finish').addEventListener('cancel',e=>{e.preventDefault();$('#setup').click();});
 function turn(i,d){
  const p=riders[i];if(!p?.alive||(mode!=='race'&&mode!=='count'))return;
@@ -121,17 +156,33 @@ function drawFromBag(){
  return {shown,match,heard};
 }
 function drawQuestion(t){
- question={...drawFromBag(),stage:'ready',cueAt:t+360,closes:0,attempts:new Set()};
- $('#challenge').hidden=false;$('#staff').style.visibility='hidden';$('#staff').setAttribute('aria-label','Nota en el pentagrama');$('#cue').textContent='DUELO DE OÍDO';$('#question').textContent='Prepárate para escuchar';$('#progress').style.transform='scaleX(1)';controls();
+ const seed=quizMode==='math'?drawMathQuestion():{...drawFromBag(),kind:'ear'};
+ if(!seed){nextQuiz=Infinity;$('#dock-idle span').textContent='Tablas completadas';return;}
+ question={...seed,stage:'ready',cueAt:t+360,closes:0,attempts:new Set()};
+ questionVisible(true);$('#staff').hidden=true;$('#math-statement').hidden=true;
+ $('#staff').setAttribute('aria-label','Nota en el pentagrama');
+ $('#cue').textContent=seed.kind==='math'?'DUELO DE TABLAS':'DUELO DE OÍDO';
+ $('#question').textContent=seed.kind==='math'?'Prepárate para calcular':'Prepárate para escuchar';
+ $('#progress').style.transform='scaleX(1)';controls();
 }
 function reveal(q,t){
- q.stage='open';q.closes=t+4200;setNote(q.shown);
- $('#staff').style.visibility='visible';$('#staff').setAttribute('aria-label','Nota escrita: '+notes[q.shown]);$('#cue').textContent='◉ VERDADERO O FALSO';$('#question').textContent='¿Coincide con la nota del pentagrama?';playQuizNote(pitches[q.heard]);controls();
+ q.stage='open';q.closes=t+4200;$('#cue').textContent='VERDADERO O FALSO';
+ if(q.kind==='math'){
+  $('#math-statement').textContent=q.a+' × '+q.b+' = '+q.proposal;$('#math-statement').hidden=false;
+  $('#question').textContent='¿Es correcta la multiplicación?';
+ }else{
+  setNote(q.shown);$('#staff').hidden=false;$('#staff').setAttribute('aria-label','Nota escrita: '+notes[q.shown]);
+  $('#question').textContent='¿Es la nota que suena?';playQuizNote(pitches[q.heard]);
+ }
+ controls();
 }
 function result(q,t,winner){
  q.stage='done';q.hide=t+1750;nextQuiz=t+4400;
- $('#cue').textContent=winner?'⚡ '+winner.name+' ACERTÓ': 'FIN DEL DUELO';
- $('#question').textContent='Escrita: '+notes[q.shown]+' · Sonó: '+notes[q.heard];
+ $('#cue').textContent=winner?'⚡ '+winner.name+' ACERTÓ':'FIN DEL DUELO';
+ if(q.kind==='math'){
+  $('#math-statement').textContent=q.a+' × '+q.b+' = '+q.actual;
+  $('#question').textContent='Resultado correcto';
+ }else $('#question').textContent='Escrita: '+notes[q.shown]+' · Sonó: '+notes[q.heard];
  $('#progress').style.transform='scaleX(0)';controls();
 }
 function answer(i,value){
@@ -184,7 +235,7 @@ function advance(t){
  }
 }
 function end(leaders){
- setMode('end');controls();$('#challenge').hidden=true;$('#callout').hidden=true;
+ setMode('end');controls();questionVisible(false);$('#callout').hidden=true;
  const win=leaders.length===1?leaders[0]:null,d=$('#finish');d.style.setProperty('--champ',win?.color||'#69fce9');
  $('#resultTag').textContent=win?'CAMPEÓN DE LA ARENA':'EMPATE EN LA ARENA';
  $('#winner').textContent=win?win.name:'¡Empate!';
@@ -294,7 +345,7 @@ function frame(t){
  const q=question;
  if(q?.stage==='ready'&&t>=q.cueAt)reveal(q,t);
  else if(q?.stage==='open'){if(t>=q.closes)result(q,t,null);else $('#progress').style.transform='scaleX('+((q.closes-t)/4200)+')';}
- else if(q?.stage==='done'&&t>=q.hide){question=null;$('#challenge').hidden=true;}
+ else if(q?.stage==='done'&&t>=q.hide){question=null;questionVisible(false);}
  else if(!q&&t>=nextQuiz&&endAt-t>5300)drawQuestion(t);
  advance(t);
  }
@@ -307,7 +358,7 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&mode==='race'){mode='paused';hiddenAt=performance.now();controls();}
  else if(!document.hidden&&mode==='paused'){
  const dur=performance.now()-hiddenAt;endAt+=dur;nextQuiz+=dur;riders.forEach(p=>{p.segAt+=dur;p.due+=dur;if(p.boostUntil)p.boostUntil+=dur;if(p.creditUntil)p.creditUntil+=dur;});
- if(question){if(question.stage==='open'){question.stage='ready';question.cueAt=performance.now()+360;$('#staff').style.visibility='hidden';$('#cue').textContent='DUELO DE OÍDO';$('#question').textContent='Prepárate para escuchar';}else if(question.stage==='ready'){question.cueAt=performance.now()+360;}else if(question.hide)question.hide+=dur;}
+ if(question){if(question.stage==='open'){if(question.kind==='math'){question.closes+=dur;}else{question.stage='ready';question.cueAt=performance.now()+360;$('#staff').hidden=true;$('#cue').textContent='DUELO DE OÍDO';$('#question').textContent='Prepárate para escuchar';}}else if(question.stage==='ready'){question.cueAt=performance.now()+360;}else if(question.hide)question.hide+=dur;}
  mode='race';controls();}
 });
 resize();requestAnimationFrame(frame);
