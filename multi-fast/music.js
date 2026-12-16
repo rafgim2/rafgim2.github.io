@@ -2,6 +2,17 @@
 // Beat timing uses seconds on the race recording, not time since the browser
 // drew a frame. The asset's first kick is at 120 ms and beats are ~509 ms apart.
 const NEON_KICK=.120,NEON_BEAT=.509;
+const NEON_MAX_RATE=1.35,NEON_BOOST_GAP=.70;
+function neonRaceTempo(){
+ let steps=0,last=-Infinity;
+ return {
+  speed:()=>Math.min(NEON_MAX_RATE,1+.78*(1-.89**steps)),
+  reset(){steps=0;last=-Infinity;},
+  // A cluster of wrong answers can speed up several bikes, but is one
+  // musical accent. Later misses still increase the tempo normally.
+  bump(t){if(t-last<NEON_BOOST_GAP||steps>=6)return false;last=t;steps++;return true;}
+ };
+}
 function neonBeatStrength(age,interval){
  if(age<0||!Number.isFinite(age)||!Number.isFinite(interval)||interval<=0)return 0;
  const phase=age/interval;
@@ -23,13 +34,13 @@ if(window.neonTrackFiles?.race)preloadNeonRace(window.neonTrackFiles.race);
 function buildRecordedNeonMusic(ac,output,files){
  const master=ac.createGain(),mediaGain=ac.createGain();
  master.gain.value=0;master.connect(output);mediaGain.connect(master);
- let scene=null,misses=0,mix=-1,decoded=null,playing=null,raceOffset=0;
+ let scene=null,mix=-1,decoded=null,playing=null,raceOffset=0;
  const tracks={};
  for(const name of ['menu','race']){
   const el=new Audio(files[name]);el.preload=name==='menu'?'auto':'none';el.loop=true;el.playsInline=true;
   ac.createMediaElementSource(el).connect(name==='race'?mediaGain:master);tracks[name]=el;
  }
- const race=tracks.race,speed=()=>1+.78*(1-.89**misses),RAMP=.16;
+ const race=tracks.race,tempo=neonRaceTempo(),speed=tempo.speed,RAMP=.34;
  function play(el){el.play().catch(()=>{});}
  function duration(){return decoded?.duration||race.duration;}
  function wrapped(pos){
@@ -88,7 +99,7 @@ function buildRecordedNeonMusic(ac,output,files){
    if(s!=='menu')tracks.menu.pause();
    scene=s;mix=-1;
    if(s==='race'){
-    if(reset){misses=0;raceOffset=0;}
+    if(reset){tempo.reset();raceOffset=0;}
     activateRace();
    }else if(s==='menu')play(tracks.menu);
   },
@@ -104,7 +115,8 @@ function buildRecordedNeonMusic(ac,output,files){
    return played<0?0:neonBeatStrength(played%NEON_BEAT,NEON_BEAT);
   },
   miss(){
-   misses++;const p=playing;if(!p)return;
+   if(scene!=='race'||!tempo.bump(ac.currentTime))return;
+   const p=playing;if(!p)return;
    // Ramp the running Web Audio source instead of restarting or changing
    // the pitch-preserving decoder. Anchor the beat to the same rate ramp.
    const now=ac.currentTime,base=offsetAt(p,now),from=rateAt(p,now),to=speed();
@@ -119,7 +131,8 @@ window.createNeonMusic=function(ac,output){
   try{return buildRecordedNeonMusic(ac,output,window.neonTrackFiles);}catch{}
  }
  const master=ac.createGain();master.gain.value=0;master.connect(output);
- let lane=null,scene=null,next=0,k=0,misses=0,mix=-1,raceBeats=[];
+ let lane=null,scene=null,next=0,k=0,mix=-1,raceBeats=[];
+ const tempo=neonRaceTempo(),speed=tempo.speed;
  const bpm={menu:96,race:118};
  const hz=m=>440*2**((m-69)/12);
  const noise=ac.createBuffer(1,Math.floor(ac.sampleRate*.32),ac.sampleRate),samples=noise.getChannelData(0);
@@ -173,7 +186,6 @@ window.createNeonMusic=function(ac,output){
   }
   if(j===0&&i%32===0)osc('triangle',m+12,t,.045,step*10,.17,530);
  }
- function speed(){return 1+.78*(1-.89**misses);}
  function setScene(s,t=0,force=false){
   if(scene===s&&!force)return;
   const now=ac.currentTime;
@@ -182,7 +194,7 @@ window.createNeonMusic=function(ac,output){
    setTimeout(()=>old.disconnect(),420);
   }
   scene=s;k=0;next=now+.035;mix=-1;raceBeats=[];
-  if(force&&s==='race')misses=0;
+  if(force&&s==='race')tempo.reset();
   if(!s){lane=null;return;}
   lane=ac.createGain();lane.gain.value=1;lane.connect(master);
  }
@@ -203,5 +215,5 @@ window.createNeonMusic=function(ac,output){
   let last;for(const kick of raceBeats)if(kick.at<=t)last=kick;
   return last?neonBeatStrength(t-last.at,last.length):0;
  }
- return{setScene,tick,beat,miss(){misses++;},speed,get scene(){return scene;}};
+ return{setScene,tick,beat,miss(){if(scene==='race')tempo.bump(ac.currentTime);},speed,get scene(){return scene;}};
 };

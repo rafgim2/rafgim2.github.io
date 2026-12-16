@@ -124,5 +124,70 @@ window.MultiFastGhost=(()=>{
    env.turn(best.d);p.cpuTurnAt=t;
   }
  }
- return Object.freeze({plan});
+ // The tactical planner may take risks. This final guard runs at the actual physics
+ // tick and can overrule it, without changing speed, walls, or collision rules.
+ function protect(p,t,dt,env){
+  const first=t-dt;
+  const actionList=q=>{
+   if(env.snap){
+    return [null,...(q.snapHeading!==null?[-2]:[]),...env.dir.slice(0,4).flatMap(([x,y],i)=>
+     Math.abs(Math.abs(env.angleDelta(q.heading,Math.atan2(y,x)))-Math.PI/2)<.00001?[i]:[])];
+   }
+   return [null,...(q.steer&&!q.steer.released?[-1]:[]),...env.dir.flatMap(([x,y],i)=>
+    q.steer?.direction!==i&&Math.abs(env.angleDelta(q.heading,Math.atan2(y,x)))>.025?[i]:[])];
+  };
+  function apply(q,act,at){
+   if(act===null)return;
+   if(act===-2){q.snapHeading=null;return;}
+   if(act===-1){q.steer.released=true;return;}
+   if(env.snap){const [x,y]=env.dir[act];q.snapHeading=Math.atan2(y,x);return;}
+   q.steer={direction:act,token:'cpu',begins:at,minUntil:at+env.minTap,released:false};
+  }
+  function probe(from,act,n,depth=0,history=[]){
+   const q={...from,steer:from.steer?{...from.steer}:null};
+   apply(q,act,first+depth*dt);
+   const path=history.slice();
+   let done=0;
+   for(let i=1;i<=n;i++){
+    const m=env.moveStep(q,first+(depth+i)*dt,dt);
+    if(!env.safe(m,depth+i===1)||path.some(s=>m.distance-s.distance>=.88&&env.trackCross(m,s)))break;
+    path.push(m);
+    Object.assign(q,{x:m.bx,y:m.by,heading:m.heading,distance:m.distance});done++;
+   }
+   return {q,depth:depth+done,done,path,act};
+  }
+  // Ordinarily leave the hunting planner completely in charge.
+  const horizon=Math.ceil(440/dt);
+  const preferred=probe(p,null,horizon);
+  if(preferred.done===horizon)return;
+  // Search varied checkpoints down to one tick, allowing a last-moment change
+  // even when a longer movement would hit a wall. Save the exact first action.
+  let beam=[{q:p,depth:0,path:[],root:null}],best={depth:preferred.done,root:null};
+  for(let layer=0;layer<5;layer++){
+   const choices=[];
+   for(const node of beam)for(const act of actionList(node.q)){
+    const maxSteps=Math.min(horizon-node.depth,act===null?14:10);
+    if(maxSteps<=0)continue;
+    const candidate=probe(node.q,act,maxSteps,node.depth,node.path);
+    if(!candidate.done)continue;
+    const root=layer===0?act:node.root;
+    if(candidate.depth>best.depth)best={depth:candidate.depth,root};
+    if(best.depth>=horizon){apply(p,best.root,first);return;}
+    choices.push({...candidate,root});
+    if(candidate.done>2&&candidate.done<maxSteps){
+     const n=probe(node.q,act,Math.max(1,candidate.done>>1),node.depth,node.path);
+     if(n.done)choices.push({...n,root});
+    }
+   }
+   const seen=new Set();
+   beam=choices.sort((a,b)=>b.depth-a.depth).filter(n=>{
+    const key=[Math.round(n.q.x*5),Math.round(n.q.y*5),Math.round(n.q.heading*12),n.q.steer?.direction].join(',');
+    if(seen.has(key))return false;
+    seen.add(key);return true;
+   }).slice(0,8);
+   if(!beam.length)break;
+  }
+  apply(p,best.root,first);
+ }
+ return Object.freeze({plan,protect});
 })();

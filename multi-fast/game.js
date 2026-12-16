@@ -424,6 +424,15 @@ function hitTrack(move){
  });
 }
 function raceStep(t,dt){
+ const cpu=riders[1];
+ if(roundSolo&&roundDifficulty==='ghost'&&cpu?.alive&&window.MultiFastGhost?.protect){
+  const rival=riders[0],forecast=rival?.alive?moveStep({...rival,steer:rival.steer?{...rival.steer}:null},t,dt):null;
+  window.MultiFastGhost.protect(cpu,t,dt,{
+   dir,snap:turnStyle==='snap',minTap:MIN_TAP,moveStep,angleDelta,
+   trackCross:(m,s)=>segmentDist2(m,s)<TRAIL_HIT2,
+   safe:(m,now)=>!(m.bx<-.10||m.bx>W-1+.10||m.by<-.10||m.by>H-1+.10||hitTrack(m)||(now&&forecast&&segmentDist2(m,forecast)<HEAD_HIT2))
+  });
+ }
  const moves=riders.filter(p=>p.alive).map(p=>moveStep(p,t,dt));
  for(const m of moves)m.crash=m.bx<-.10||m.bx>W-1+.10||m.by<-.10||m.by>H-1+.10||moves.some(o=>o!==m&&segmentDist2(m,o)<HEAD_HIT2)||hitTrack(m);
  let hit=false;
