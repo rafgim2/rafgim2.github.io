@@ -11,7 +11,9 @@ const dir=[[0,-1],[-1,0],[0,1],[1,0],[1,-1],[-1,-1],[-1,1],[1,1]];
 const keys=[['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'],['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','Comma','Period'],['KeyI','KeyJ','KeyK','KeyL','KeyU','KeyO'],['Numpad8','Numpad4','Numpad5','Numpad6','Numpad7','Numpad9']];
 const keyLabels=['W A S D · Q / E','↑ ← ↓ → · , / .','I J K L · U / O','H B N M · T / Y'];
 const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','derecha'];
-const canvas=$('#board'),ctx=canvas.getContext('2d');
+const canvas=$('#board'),boardCtx=canvas.getContext('2d');
+const trailsCanvas=$('#light-trails'),trailsCtx=trailsCanvas.getContext('2d');
+let ctx=boardCtx;
 const background=$('#terrain'), bgCtx=background.getContext('2d',{alpha:false});let backdropKey='';
 const lessMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let chosenMode='math',quizMode='math',chosenTurn='snap',turnStyle='snap',mathRemaining=null;
@@ -411,7 +413,7 @@ function end(leaders){
 const star=Array.from({length:92},()=>[Math.random(),Math.random(),.05+Math.random()*.1,Math.random()]);
 function resize(){
  const box=canvas.getBoundingClientRect(),px=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(box.width*px)),h=Math.max(1,Math.round(box.height*px));
- if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+ for(const layer of [canvas,trailsCanvas])if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;}
 }
 new ResizeObserver(resize).observe(canvas);
 function trace(path,x,y){ctx.beginPath();for(let i=0;i<path.length;i++)i===0?ctx.moveTo(path[i][0]+.5,path[i][1]+.5):ctx.lineTo(path[i][0]+.5,path[i][1]+.5);if(x!=null)ctx.lineTo(x+.5,y+.5);}
@@ -424,8 +426,6 @@ function floor(ctx){
  ctx.strokeStyle='#44659c6b';ctx.lineWidth=.065;ctx.beginPath();
  for(let x=0;x<=W;x+=8){ctx.moveTo(x,0);ctx.lineTo(x,H);}
  for(let y=0;y<=H;y+=5){ctx.moveTo(0,y);ctx.lineTo(W,y);}ctx.stroke();
- for(const [x,y,size,alpha] of star){ctx.globalAlpha=.15+.36*alpha;ctx.fillStyle='#b7d4ff';ctx.fillRect(x*W,y*H,size,size);}
- ctx.globalAlpha=1;
  ctx.strokeStyle='#81b5ff92';ctx.lineWidth=.13;ctx.strokeRect(.14,.14,W-.28,H-.28);
  ctx.strokeStyle='#63eafdcb';ctx.lineWidth=.18;ctx.beginPath();
  for(const [x,y,dx,dy] of [[.5,.5,1,1],[W-.5,.5,-1,1],[.5,H-.5,1,-1],[W-.5,H-.5,-1,-1]]){ctx.moveTo(x,y+dy*1.1);ctx.lineTo(x,y);ctx.lineTo(x+dx*2.35,y);}ctx.stroke();
@@ -436,17 +436,18 @@ function paintFloor(time){
  ctx.clearRect(0,0,W,H);
  if(time<fxEnd){ctx.fillStyle='#ffcb6310';ctx.fillRect(0,0,W,H);}
 }
-function introTrails(time){
+function introTrails(time,bikes){
  const routes=[[[1,20],[8,20],[8,16],[15,16],[15,9],[18,9]],[[62,7],[56,7],[56,11],[49,11],[49,17],[46,17]],[[0,8],[6,8],[6,4],[12,4],[12,1]],[[63,22],[55,22],[55,25],[50,25],[50,26]]];
- routes.forEach((v,i)=>{const a=lessMotion?1:.88+.12*Math.sin(time/750+i);ctx.globalAlpha=a;renderRider({trail:v,x:v.at(-1)[0],y:v.at(-1)[1],color:colors[i],alive:true,d:[3,1,0,2][i],speedPct:0},time);});ctx.globalAlpha=1;
+ routes.forEach((v,i)=>{const a=lessMotion?1:.88+.12*Math.sin(time/750+i);ctx.globalAlpha=a;renderRider({trail:v,x:v.at(-1)[0],y:v.at(-1)[1],color:colors[i],alive:true,d:[3,1,0,2][i],speedPct:0},time,bikes);});ctx.globalAlpha=1;
 }
-function renderRider(p,t){
- const a=ctx.globalAlpha;const [px,py]=mode==='race'&&p.alive?positionAt(p,t):[p.x,p.y];trace(p.trail,p.alive?px:null,py);ctx.lineCap='round';ctx.lineJoin='round';
+function renderRider(p,t,bikes){
+ const a=ctx.globalAlpha;const [px,py]=mode==='race'&&p.alive?positionAt(p,t):[p.x,p.y];
+ if(!bikes){trace(p.trail,p.alive?px:null,py);ctx.lineCap='round';ctx.lineJoin='round';
  if(!p.alive)ctx.globalAlpha=a*.49;
  ctx.strokeStyle=p.color+'25';ctx.lineWidth=1.37;ctx.stroke();
  ctx.strokeStyle=p.color+'5a';ctx.lineWidth=.81;ctx.stroke();
  ctx.strokeStyle=p.color;ctx.lineWidth=.32;ctx.stroke();
- ctx.strokeStyle='#f0feffba';ctx.lineWidth=.095;ctx.stroke();ctx.globalAlpha=a;
+ ctx.strokeStyle='#f0feffba';ctx.lineWidth=.095;ctx.stroke();ctx.globalAlpha=a;return;}
  if(!p.alive)return;
  ctx.save();ctx.translate(px+.5,py+.5);const [dx,dy]=dir[p.d];ctx.rotate(p.heading??Math.atan2(dy,dx));
  ctx.fillStyle=p.color+'4c';ctx.beginPath();ctx.arc(0,0,.91,0,Math.PI*2);ctx.fill();
@@ -487,7 +488,15 @@ function renderSignals(t){
 
 function render(t,dt){
  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);paintFloor(t);
- if(mode==='setup')introTrails(t);else for(const p of riders)renderRider(p,t);
+ ctx=trailsCtx;
+ ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
+ const starsGain=(question?.stage==='open'||question?.stage==='done')?.27:1;
+ ctx.fillStyle='#b7d4ff';
+ for(const [x,y,size,alpha] of star){ctx.globalAlpha=(.15+.36*alpha)*starsGain;ctx.fillRect(x*W,y*H,size,size);}
+ ctx.globalAlpha=1;
+ if(mode==='setup')introTrails(t,false);else for(const p of riders)renderRider(p,t,false);
+ ctx=boardCtx;
+ if(mode==='setup')introTrails(t,true);else for(const p of riders)renderRider(p,t,true);
  renderSignals(t);
  for(const p of sparks){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96**dt;p.vy*=.96**dt;p.life-=.045*dt;
  ctx.fillStyle=p.c;ctx.globalAlpha=Math.max(0,Math.min(p.life,1));ctx.fillRect(p.x+.5,p.y+.5,p.size,p.size);}sparks=sparks.filter(p=>p.life>0);ctx.globalAlpha=1;

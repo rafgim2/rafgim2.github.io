@@ -175,3 +175,14 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
  .dock-hud{inset:12px 13px auto;font-size:12px}
  .dock-hud span{padding:5px 8px}
 }
+
+/* Stack the question between each rider and its light trail. */
+#light-trails{z-index:1;pointer-events:none}
+.question-dock{z-index:2}
+.in-game .challenge:has(#staff:not([hidden]),.math-statement:not([hidden]))::before{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse 52% 43% at center,#04091de0 0%,#04091db0 32%,#04091d5e 60%,#04091d00 100%);
+}
+.in-game .challenge #staff,.in-game .challenge .math-statement{position:relative}
+.in-game .challenge #staff{opacity:.94}
+.in-game .challenge .math-statement{color:#8bbaffef}
