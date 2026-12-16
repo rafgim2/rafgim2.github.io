@@ -181,8 +181,8 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 .question-dock{z-index:2}
 .in-game .challenge:has(#staff:not([hidden]),.math-statement:not([hidden]))::before{
  content:"";position:absolute;inset:0;pointer-events:none;
- background:radial-gradient(ellipse 52% 43% at center,#04091de0 0%,#04091db0 32%,#04091d5e 60%,#04091d00 100%);
+ background:radial-gradient(ellipse 41% 29% at center,#04091d3d 0%,#04091d2b 40%,#04091d0e 74%,#04091d00 100%);
 }
 .in-game .challenge #staff,.in-game .challenge .math-statement{position:relative}
-.in-game .challenge #staff{opacity:.94}
-.in-game .challenge .math-statement{color:#8bbaffef}
+.in-game .challenge #staff{opacity:.91;filter:drop-shadow(0 1px 2px #030816b8)}
+.in-game .challenge .math-statement{color:#8bbaffdf;text-shadow:0 1px 3px #030816c5,0 0 .11em #286fff9e}
