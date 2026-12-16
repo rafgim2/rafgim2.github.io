@@ -11,12 +11,12 @@ const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','de
 const canvas=$('#board'),ctx=canvas.getContext('2d');
 const background=$('#terrain'), bgCtx=background.getContext('2d',{alpha:false});let backdropKey='';
 const lessMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let chosenMode='ear',quizMode='ear',chosenTurn='progressive',turnStyle='progressive',mathRemaining=null;
+let chosenMode='ear',quizMode='ear',chosenTurn='snap',turnStyle='snap',mathRemaining=null;
 let n=2,names=['','','',''], riders=[], tracks=new Map(),simAt=0,sparks=[], rings=[], bag=[], question=null;
 const NOTE_LENGTH=1.85;
 let noteUntil=0,music,scaleUntil=0;
 let startAt=0,nextQuiz=0,endAt=0,last=0,mode='setup', muted=false,audio,bus, fxEnd=0, registered=[], toastUntil=0, hiddenAt=0;
-try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;chosenMode=saved.quiz==='math'?'math':'ear';chosenTurn=saved.turn==='snap'?'snap':'progressive';}}catch{}
+try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;chosenMode=saved.quiz==='math'?'math':'ear';chosenTurn=saved.turnPreference===2&&saved.turn==='progressive'?'progressive':'snap';}}catch{}
 const esc=s=>s.replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[v]);
 function registration(){
  $('#players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.count===n)));
@@ -134,7 +134,7 @@ function start(replay=false){
  $('#dock-mode').textContent=quizMode==='math'?'TABLAS DEL 1 AL 10':'OÍDO MUSICAL';
  $('#dock-idle span').textContent='Siguiente pregunta en breve';
  if(!replay)registered=names.slice(0,n).map((s,i)=>s.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20)||('Jugador '+(i+1)));
- try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,quiz:chosenMode,turn:chosenTurn}));}catch{}
+ try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,quiz:chosenMode,turn:chosenTurn,turnPreference:2}));}catch{}
  riders=registered.map((name,i)=>({id:i,name,color:colors[i],steer:null,snapHeading:null,distance:0,speedPct:0,creditUntil:0,correct:0,alive:true}));
  resetDeck();setMode('count');
  const {width,height}=canvas.getBoundingClientRect();const aspect=width/Math.max(1,height);
