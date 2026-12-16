@@ -3,7 +3,7 @@
 <meta name="description" content="Multi-Fast: carreras de luz con retos de oído y matemáticas para jugar en solitario contra el ordenador o de 2 a 4 personas, online o en una pantalla.">
 <link rel="canonical" href="https://rafgim2.github.io/multi-fast/">
 <meta name="theme-color" content="#070917"><title>Multi-Fast · Acierta o acelera</title>
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 <body><main>
 <header class="top"><div class="brand"><svg viewBox="0 0 42 46" aria-hidden="true"><path d="M25 2 4 26h15l-4 18 23-26H24z"/></svg><div><h1>MULTI-<em>FAST</em></h1><small>OÍDO Y MATEMÁTICAS / MULTIJUGADOR</small></div></div><div class="tools"><button id="mute" aria-label="Silenciar sonido" title="Sonido">♫</button><button id="full" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
 <section class="rig" id="rig">
@@ -80,7 +80,7 @@
 <dialog id="online-dialog" aria-labelledby="online-title">
 <div class="online-box">
 <p class="eyebrow">MULTI-FAST · ONLINE</p>
-<h2 id="online-title">Crear sala online</h2>
+<h2 id="online-title" tabindex="-1">Crear sala online</h2>
 <p id="online-form-info">Cada jugador juega desde su propio dispositivo.</p>
 <form id="online-form">
 <label>Tu nombre<input id="online-name" type="text" maxlength="20" required autocomplete="off"></label>
@@ -91,6 +91,7 @@
 <p>Código de sala</p><output id="online-code-show"></output>
 <button id="online-copy" type="button" class="secondary">Copiar enlace de invitación</button>
 <p id="online-rules"></p>
+<p id="online-arrival" role="status" aria-live="polite" aria-atomic="true" hidden></p>
 <ol id="online-roster"></ol>
 <button id="online-start" type="button" class="primary" disabled>Empezar partida</button>
 </div>
@@ -98,4 +99,4 @@
 <button type="button" class="secondary" id="online-close">Volver</button>
 </div>
 </dialog>
-<script src="tracks.js?v=3" defer></script><script src="music.js?v=1" defer></script><script src="effects.js?v=2" defer></script><script src="solo.js?v=1" defer></script><script src="game.js?v=28" defer></script><script src="online.js?v=1" defer></script></body></html>
+<script src="tracks.js?v=3" defer></script><script src="music.js?v=1" defer></script><script src="effects.js?v=2" defer></script><script src="solo.js?v=1" defer></script><script src="game.js?v=28" defer></script><script src="online.js?v=2" defer></script></body></html>

@@ -5,7 +5,7 @@
  const dev=['localhost','127.0.0.1'].includes(location.hostname);
  const api=dev?'http://'+location.hostname+':10000':'https://'+domain;
  const endpoint=api.replace(/^http/,'ws')+'/rooms';
- let ws,host=false,code='',entry='create',pending,inRoom=false,token=null,retry,epoch=0,stamp=0,remaining=0,questionKey='',lastLive=-1,shownStatus='',localN=2;
+ let ws,host=false,code='',entry='create',pending,inRoom=false,token=null,retry,epoch=0,stamp=0,remaining=0,questionKey='',lastLive=-1,shownStatus='',localN=2,lobbyCount=0;
  const visible=(id,on)=>{$(id).toggleAttribute('hidden',!on);};
  const log=s=>{status.textContent=s;};
  const send=obj=>{if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));};
@@ -14,7 +14,7 @@
   if(ws){const s=ws;ws=null;if(s.readyState<=WebSocket.OPEN)s.close();}
  }
  function open(kind,inputCode='',message=''){
-  entry=kind;form.hidden=false;room.hidden=true;$('#online-submit').disabled=false;
+  entry=kind;lobbyCount=0;dialog.classList.remove('guest-waiting');visible('#online-arrival',false);form.hidden=false;room.hidden=true;$('#online-submit').disabled=false;
   $('#online-title').textContent=kind==='create'?'Crear sala online':'Unirse a una sala';
   $('#online-submit').textContent=kind==='create'?'Crear sala':'Entrar en la sala';
   const c=$('#online-code');c.required=kind==='join';c.value=inputCode;visible('#online-code-label',kind==='join');
@@ -150,11 +150,24 @@
   if(m.type==='closed'){quit(m.message);return;}
   if(m.type==='joined'){host=m.host;inRoom=true;pending=null;return;}
   if(m.type==='lobby'){
-   code=m.code;form.hidden=true;room.hidden=false;$('#online-title').textContent='Sala online';$('#online-close').textContent='Salir de la sala';$('#online-code-show').textContent=code;
+   code=m.code;form.hidden=true;
+   if(!host){
+    const first=!dialog.classList.contains('guest-waiting');
+    room.hidden=true;dialog.classList.add('guest-waiting');log('');
+    $('#online-title').textContent='Esperando a que el anfitrión empiece la partida';
+    if(first)$('#online-title').focus();
+    return;
+   }
+   const count=m.members.length;
+   const arrival=count>lobbyCount&&count>1?m.members[count-1]:null;
+   lobbyCount=count;room.hidden=false;$('#online-title').textContent='Sala online';$('#online-close').textContent='Salir de la sala';$('#online-code-show').textContent=code;
    $('#online-rules').textContent=(m.mode==='math'?'Tablas del 1 al 10':'Oído musical · '+m.notes.map(i=>notes[i]).join(', '))+' · '+(m.turn==='snap'?'Giro de 90°':'Giro progresivo');
    $('#online-roster').replaceChildren(...m.members.map((name,i)=>{const li=document.createElement('li');li.textContent=name+(i===0?' · anfitrión':'');li.style.color=colors[i];return li;}));
-   $('#online-start').hidden=!host;$('#online-start').disabled=m.members.length<2;
-   log(host?(m.members.length<2?'Comparte el código y espera a otro jugador.':m.members.length+' de 4 jugadores en la sala.'):'Esperando a que el anfitrión empiece.');
+   $('#online-start').hidden=false;$('#online-start').disabled=count<2;
+   const banner=$('#online-arrival');
+   visible('#online-arrival',count>1);
+   banner.textContent=arrival?'✓ Se ha unido '+arrival+' · '+count+' de 4 jugadores':count+' de 4 jugadores en la sala';
+   log(count<2?'Comparte el código y espera a otro jugador.':'');
    return;
   }
   if(m.type==='begin'){begin(m);return;}

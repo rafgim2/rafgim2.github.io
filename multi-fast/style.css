@@ -226,3 +226,7 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 .solo-play .player.cpu-card{display:flex;flex-direction:column;justify-content:center;gap:.45rem}
 .solo-play .player.cpu-card .player-top{flex-wrap:wrap}
 @media(min-width:700px){.solo-play .deck{width:min(100%,45rem);margin-inline:auto}}
+
+#online-arrival{padding:.55rem .65rem;border:1px solid #6affdae8;border-radius:.6rem;background:#123e3d;color:#dcfff6;font-size:clamp(.8rem,3.8vw,1.05rem);font-weight:850;overflow-wrap:anywhere;box-shadow:0 0 15px #52ffce2a}
+#online-dialog.guest-waiting .online-box>*:not(#online-title){display:none!important}
+#online-dialog.guest-waiting #online-title{outline:0;font-size:clamp(1.05rem,5vw,1.4rem);line-height:1.35;padding:.6rem 0}
