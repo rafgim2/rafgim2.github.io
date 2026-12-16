@@ -199,18 +199,23 @@ function withinRankTime(promise,ms){
  const end=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Rank request timed out')),ms);});
  return Promise.race([promise,end]).finally(()=>clearTimeout(timer));
 }
-function loadRankRows(mode){
- if(readsInProgress.has(mode))return readsInProgress.get(mode);
- const request=withinRankTime(readBestRanks(mode),4500)
-  .then(rows=>{rememberRankRows(mode,rows);return rows;})
+function loadRankRows(mode,force=false){
+ if(!force&&readsInProgress.has(mode))return readsInProgress.get(mode);
+ // Keep one full cold-start read alive; the screen can offer a retry without
+ // discarding a result that arrives after its short UI timer.
+ const request=withinRankTime(readRanksFromServer(mode),35000)
+  .then(rows=>{
+   if(readsInProgress.get(mode)===request)rememberRankRows(mode,rows);
+   return rows;
+  })
   .finally(()=>{if(readsInProgress.get(mode)===request)readsInProgress.delete(mode);});
  readsInProgress.set(mode,request);
  return request;
 }
 const statusCopy={
- es:{retrySave:'Reintentar guardado',retryRead:'Recargar clasificación',retrying:'Reintentando cargar la clasificación…',stale:'Última clasificación disponible. No se pudo actualizar.'},
- en:{retrySave:'Retry saving',retryRead:'Reload leaderboard',retrying:'Retrying leaderboard…',stale:'Last available leaderboard. Could not refresh.'},
- zh:{retrySave:'重試儲存',retryRead:'重新載入排行榜',retrying:'正在重新載入排行榜…',stale:'顯示上次的排行榜，暫時無法更新。'}
+ es:{retrySave:'Reintentar guardado',retryRead:'Recargar clasificación',retrying:'Reintentando cargar la clasificación…',slow:'La clasificación está tardando más de lo habitual…',stale:'Última clasificación disponible. No se pudo actualizar.'},
+ en:{retrySave:'Retry saving',retryRead:'Reload leaderboard',retrying:'Retrying leaderboard…',slow:'The leaderboard is taking longer than usual…',stale:'Last available leaderboard. Could not refresh.'},
+ zh:{retrySave:'重試儲存',retryRead:'重新載入排行榜',retrying:'正在重新載入排行榜…',slow:'排行榜載入時間較長…',stale:'顯示上次的排行榜，暫時無法更新。'}
 };
 const statusWords=()=>statusCopy[document.documentElement.lang.split('-')[0]]||statusCopy.es;
 const ui={
@@ -321,6 +326,16 @@ async function readBestRanks(mode){
  }
  return [...best.values()].sort((a,b)=>b.score-a.score).slice(0,20);
 }
+async function readRanksFromServer(mode){
+ try{return await readBestRanks(mode);}
+ catch(error){
+  if(error?.code!=='permission-denied'&&error?.code!=='unauthenticated')throw error;
+  // Do not block public boards on sign-in, but handle a credential race if
+  // Firebase rejects the first read while restoring the anonymous account.
+  await account();
+  return readBestRanks(mode);
+ }
+}
 async function loadProvisionalRanks(){
  // Use exactly the real scores from this song and target mode.
  const mode=runMode;
@@ -357,7 +372,6 @@ async function saveRankOnce(payload){
   confirmedRank={alias:result.alias,score:result.score};
   paintFinalSnapshot();
   translateRank();
-  refreshFinalRanks();
  });
  try{
   await withinRankTime(write,9500);
@@ -380,7 +394,7 @@ const rankRequests=new WeakMap();
   const rows=includeConfirmedRank(available);
   if(rows.length)paintRanks(finalRanks,rows);
  }
- async function readRanks(list,status,isVisible,retry,mode){
+ async function readRanks(list,status,isVisible,retry,mode,force=false){
   const request=(rankRequests.get(list)||0)+1;
   rankRequests.set(list,request);
   const current=()=>rankRequests.get(list)===request&&isVisible();
@@ -398,48 +412,56 @@ const rankRequests=new WeakMap();
   showLatest();
   status.textContent=copy().loading;
   if(retry)retry.hidden=true;
-  for(let attempt=0;attempt<2;attempt++){
-   try{
-    const results=await loadRankRows(mode);
-    if(!current())return;
-    if(isFinal)finalSnapshot={rows:results};
-    const visibleRows=withPlayer(results);
-    paintRanks(list,visibleRows);
-    status.textContent=visibleRows.length?'':copy().empty;
-    if(isFinal&&rankState?.key==='best')translateRank();
-    return;
-   }catch(err){
-    if(!current())return;
-    if(attempt===0){
-     status.textContent=statusWords().retrying;
-     await new Promise(resolve=>setTimeout(resolve,700));
+  const slow=setTimeout(()=>{
+   if(!current())return;
+   status.textContent=statusWords().slow;
+   if(retry)retry.hidden=false;
+  },3600);
+  try{
+   for(let attempt=0;attempt<2;attempt++){
+    try{
+     const results=await loadRankRows(mode,force&&attempt===0);
      if(!current())return;
-     continue;
+     if(isFinal)finalSnapshot={rows:results};
+     const visibleRows=withPlayer(results);
+     paintRanks(list,visibleRows);
+     status.textContent=visibleRows.length?'':copy().empty;
+     if(retry)retry.hidden=true;
+     if(isFinal&&rankState?.key==='best')translateRank();
+     return;
+    }catch(err){
+     if(!current())return;
+     if(attempt===0){
+      status.textContent=statusWords().retrying;
+      await new Promise(resolve=>setTimeout(resolve,700));
+      if(!current())return;
+      continue;
+     }
+     const previous=showLatest();
+     status.textContent=previous?statusWords().stale:copy().loadError;
+     if(retry)retry.hidden=false;
     }
-    const previous=showLatest();
-    status.textContent=previous?statusWords().stale:copy().loadError;
-    if(retry)retry.hidden=false;
    }
-  }
+  }finally{clearTimeout(slow);}
  }
- function readBoard(mode){
+ function readBoard(mode,force=false){
+  if(boardMode!==mode)ranks.replaceChildren();
   boardMode=mode;translateModeControls();
-  ranks.replaceChildren();
-  return readRanks(ranks,ranksStatus,()=>ranksDialog.open&&boardMode===mode,ranksRetry,mode);
+  return readRanks(ranks,ranksStatus,()=>ranksDialog.open&&boardMode===mode,ranksRetry,mode,force);
  }
  function openRanks(){
   if(!ranksDialog.open)ranksDialog.showModal();
   return readBoard(pickedMode);
  }
- function refreshFinalRanks(){
+ function refreshFinalRanks(force=false){
   const currentRun=run,mode=runMode;
-  return readRanks(finalRanks,finalRanksStatus,()=>run===currentRun&&!rankResult.hidden,finalRanksRetry,mode);
+  return readRanks(finalRanks,finalRanksStatus,()=>run===currentRun&&!rankResult.hidden,finalRanksRetry,mode,force);
  }
- finalRanksRetry.onclick=refreshFinalRanks;
- ranksRetry.onclick=()=>readBoard(boardMode);
+ finalRanksRetry.onclick=()=>refreshFinalRanks(true);
+ ranksRetry.onclick=()=>readBoard(boardMode,true);
  window.addEventListener('online',()=>{
-  if(!rankResult.hidden)refreshFinalRanks();
-  if(ranksDialog.open)readBoard(boardMode);
+  if(!rankResult.hidden)refreshFinalRanks(true);
+  if(ranksDialog.open)readBoard(boardMode,true);
  });
  document.querySelectorAll('[data-dt-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.querySelectorAll('[data-dt-ranking]').forEach(b=>b.onclick=openRanks);
@@ -449,6 +471,7 @@ function playRanked(alias,targetMode){
  playerAlias=alias;runMode=targetMode;enabled=true;guidedOnly=false;
  if(aliasDialog.open)aliasDialog.close();
  const ready=beginPerformance();
+ loadRankRows(targetMode).catch(()=>{});
  rankProgress?.refresh(alias);
  sdk().then(account).catch(()=>{});
  return ready;
@@ -466,6 +489,7 @@ window.dtShuffleGame={
  }
 };
 gameButton.onclick=()=>{
+ loadRankRows(pickedMode).catch(()=>{});
  translateRank();
  aliasError.textContent='';
  aliasInput.value=playerAlias;
