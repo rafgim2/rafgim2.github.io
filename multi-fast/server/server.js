@@ -3,7 +3,7 @@ const http=require('node:http');
 const {randomInt}=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws');
 const {step,angleDelta,dir,W,H}=require('./physics');
-const FRAME=1000/120, MATCH=45000, MAX_ROOMS=24, PROTOCOL=1;
+const FRAME=1000/120, MATCH=45000, MAX_ROOMS=24, PROTOCOL=2;
 const rooms=new Map(), facts=Array.from({length:10},(_,i)=>Array.from({length:10-i},(_,j)=>[i+1,i+j+1])).flat();
 const origin=process.env.MF_ORIGIN||'https://rafgim2.github.io';
 const server=http.createServer((req,res)=>{
@@ -45,16 +45,16 @@ function remove(ws){
   for(const p of r.members){if(p===ws)continue;tell(p,{type:'closed',message:'El anfitrión salió de la sala.'});p.room=null;}
  }else{
   const p=r.riders?.find(p=>p.ws===ws);
-  if(r.phase==='lobby'){r.members=r.members.filter(s=>s!==ws);lobby(r);}
-  else if(p){
-   if(r.phase==='count'||r.phase==='race'){
-    const wasAlive=p.alive;p.alive=false;p.steer=null;
-    if(wasAlive)event(r,'crash',{ids:[p.id]});
-    const left=r.riders.filter(p=>p.alive);
-    if(left.length<=1)finish(r,left);
-   }
-   r.members=r.members.filter(s=>s!==ws);
-   if(r.phase==='end')broadcast(r,{type:'replay-ready',ready:r.members.length>=2});
+  r.members=r.members.filter(s=>s!==ws);
+  if(r.phase==='lobby')lobby(r);
+  else if(r.phase==='end'){
+   r.votes.clear();
+   broadcast(r,r.v===1?{type:'replay-ready',ready:r.members.length>=2}:replayState(r,'rematch-state',{left:ws.nick}));
+  }else if(p&&(r.phase==='count'||r.phase==='race')){
+   const wasAlive=p.alive;p.alive=false;p.steer=null;
+   if(wasAlive)event(r,'crash',{ids:[p.id]});
+   const left=r.riders.filter(p=>p.alive);
+   if(left.length<=1)finish(r,left);
   }
  }
 }
@@ -81,12 +81,16 @@ function snapshot(r,t){
  broadcast(r,{type:'state',phase:r.phase,go:Math.round(r.start-t),rem,players,
   q:q&&{id:q.id,stage:q.stage,kind:r.mode,a:q.a,b:q.b,value:q.stage==='done'?q.actual:q.proposal,shown:q.shown,heard:q.stage==='ready'?undefined:q.heard,winner:q.winner,attempts:[...q.attempts],ms:Math.round((q.closes||0)-t)}});
 }
+function replayState(r,type,extra={}){
+ return {type,ready:r.members.length>=2,total:r.members.length,
+  votes:r.riders.filter(p=>r.votes.has(p.ws)).map(p=>p.id),...extra};
+}
 function finish(r,leaders){
  if(r.phase==='end')return;
- r.phase='end';r.touched=performance.now();
+ r.phase='end';r.touched=performance.now();r.votes=new Set();
  if(leaders.length===1){const winner=leaders[0].ws;winner.wins=(winner.wins||0)+1;}
  snapshot(r,r.touched);
- broadcast(r,{type:'finish',ids:leaders.map(p=>p.id),wins:r.riders.map(p=>p.ws.wins||0),ready:r.members.length>=2});
+ broadcast(r,replayState(r,'finish',{ids:leaders.map(p=>p.id),wins:r.riders.map(p=>p.ws.wins||0)}));
 }
 function boost(p){p.speedPct=p.speedPct?p.speedPct+48:96;}
 function newQuestion(r,t){
@@ -133,17 +137,18 @@ wss.on('connection',ws=>{
   let r=ws.room;
   if(!r&&(m.type==='create'||m.type==='join')){
    if(now-lastEntry<700&&lastEntry)return;lastEntry=now;
-   if(m.v!==PROTOCOL)return err(ws,'Actualiza la página para usar el modo online.');
+   if(m.v!==1&&m.v!==PROTOCOL)return err(ws,'Actualiza la página para usar el modo online.');
    ws.nick=name(m.name);if(!ws.nick)return err(ws,'Escribe tu nombre.');
    if(m.type==='create'){
     if(rooms.size>=MAX_ROOMS)return err(ws,'Hay demasiadas salas abiertas. Vuelve a intentarlo en un momento.');
     let code;do{code=String(randomInt(100000,1000000));}while(rooms.has(code));
     const notes=Array.from({length:8},(_,i)=>i).filter(i=>Array.isArray(m.notes)&&m.notes.includes(i));
-    r={code,host:ws,members:[],mode:m.mode==='ear'?'ear':'math',turn:m.turn==='progressive'?'progressive':'snap',notes:notes.length>=2?notes:[0,2,4],phase:'lobby',touched:now,facts:[]};
+    r={code,v:m.v,host:ws,members:[],mode:m.mode==='ear'?'ear':'math',turn:m.turn==='progressive'?'progressive':'snap',notes:notes.length>=2?notes:[0,2,4],phase:'lobby',touched:now,facts:[]};
     rooms.set(code,r);
    }else{
     if(typeof m.code!=='string'||!/^\d{6}$/.test(m.code))return err(ws,'El código tiene seis cifras.');
     r=rooms.get(m.code);if(!r)return err(ws,'Esa sala no existe o ya se cerró.');
+    if(r.v!==m.v)return err(ws,'Actualizad la página para usar la misma versión del juego.');
     if(r.phase!=='lobby')return err(ws,'Ya han empezado. Cread otra sala para jugar juntos.');
     if(r.members.length>=4)return err(ws,'La sala ya tiene cuatro jugadores.');
    }
@@ -154,9 +159,16 @@ wss.on('connection',ws=>{
   if(m.type==='leave'){remove(ws);return;}
   if(m.type==='start'){
    if(ws!==r.host)return;
-   if(!['lobby','end'].includes(r.phase))return;
+   if(r.phase!=='lobby'&&!(r.phase==='end'&&r.v===1))return;
    if(r.members.length<2)return err(ws,'Hace falta al menos otro jugador.');
    begin(r);return;
+  }
+  if(m.type==='rematch'){
+   if(r.v!==PROTOCOL||r.phase!=='end'||r.members.length<2||r.votes.has(ws))return;
+   r.votes.add(ws);r.touched=now;
+   if(r.members.every(player=>r.votes.has(player)))begin(r);
+   else broadcast(r,replayState(r,'rematch-state'));
+   return;
   }
   if(r.phase!=='race'&&r.phase!=='count')return;
   const p=r.riders.find(p=>p.ws===ws);if(!p?.alive)return;
