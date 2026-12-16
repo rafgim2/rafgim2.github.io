@@ -31,21 +31,6 @@ window.MultiFastSolo=(()=>{
    return a>=.37&&a<=2.42&&(!env.snap||Math.abs(a-Math.PI/2)<=.00001)?[d]:[];
   });
   const straight=preview(null);
-  if(level.lookAhead){
-   // Look past the next corner. Prefer routes with a second safe option instead of blind alleys.
-   if(straight.safe>=1370&&p.x>3&&p.x<env.w-4&&p.y>3&&p.y<env.h-4)return;
-   const routes=[null,...directions(p)].map(d=>{
-    const lead=preview(d,675);
-    if(lead.safe<225)return {d,score:lead.safe-800,safe:lead.safe};
-    const exits=[null,...directions(lead.p)].map(dir=>preview(dir,900,lead.p,lead.safe).safe).sort((a,b)=>b-a);
-    const room=Math.min(lead.p.x,env.w-1-lead.p.x,lead.p.y,env.h-1-lead.p.y);
-    return {d,safe:lead.safe,score:lead.safe+.78*(exits[0]||0)+.26*(exits[1]||0)+Math.max(0,room)*8+Math.random()*level.noise};
-   }).sort((a,b)=>b.score-a.score);
-   const stay=routes.find(r=>r.d===null),pick=routes[0];
-   if(pick.d!==null&&pick.safe>=180&&(straight.safe<level.margin||pick.score>stay.score+245)&&
-       (straight.safe<450||t-p.cpuTurnAt>280)){env.turn(pick.d);p.cpuTurnAt=t;}
-   return;
-  }
   if(straight.safe>=level.margin&&(t-p.cpuTurnAt<950||Math.random()>.17))return;
   for(const d of directions(p)){
    const candidate=preview(d),q=candidate.p;
@@ -68,7 +53,8 @@ window.MultiFastSolo=(()=>{
   }
   if(t<p.cpuNext)return;
   p.cpuNext=t+level.reaction;
-  plan(p,t,level,env);
+  if(level.lookAhead&&window.MultiFastGhost)window.MultiFastGhost.plan(p,t,env);
+  else plan(p,t,level,env);
  }
  return Object.freeze({levels,setup,tick});
 })();
