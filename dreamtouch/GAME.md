@@ -160,3 +160,13 @@ Written ties remain visible, and tied continuations do not add targets.
 The terminal pickup leading to the repeated strain is replaced by a rest.
 All sixteen measures use the original 2/4 time; the game keeps both
 leaderboards and the existing competition tempo.
+
+### Five more easy melodies · 16 December 2026
+
+Practice and competition share each faithful, steady-tempo arrangement; no existing song or ranking is changed.
+
+- **La Bamba**: Traditional Veracruz melody, Ottis Loan, La música mágica 1, p. 112; recast in the original 6/8. Starts at the sung copla and includes the contrasting refrain, not the pop recording. The silent first eighth is removed from the countdown; the remaining five eighths are shown as a pickup. [Musical source](https://www.ottisloan.com/wp-content/uploads/2025/03/La-Musica-Magica-1o-2021-muestra.pdf#page=113).
+- **Kalinka**: Public-domain transcription, opening refrain, steady 4/4 (the source’s extended last bar is regularized for play). [Musical source](https://commons.wikimedia.org/wiki/File:Kalinka_-_trascrizione_per_pianoforte.pdf).
+- **La mañana · Grieg**: Peer Gynt Suite No. 1, Op. 46, Morning Mood, Peters orchestral score, flute and oboe mm. 1–8 with both cadences. Transposed from E to C and grace notes simplified. [Musical source](https://imslp.org/wiki/Peer_Gynt_Suite_No.1%2C_Op.46_(Grieg%2C_Edvard)).
+- **Marcha del toreador**: Bizet, Carmen, Act II Toreador Song, historical vocal score pp. 5–6, cross-checked against the Schirmer 1895 Prelude quotation (Mutopia #635). Includes the full march refrain and its tonic cadence; grace notes and rapid subdivisions simplified. [Musical source](https://www.sheetmusicsinger.com/wp-content/uploads/2025/04/Song-of-the-Toreador.pdf#page=5).
+- **My Bonnie Lies Over the Ocean**: Traditional verse and chorus. Checked against the printed edition and the customary tune catalogued in Digital Tradition as MYBONNIE. [Musical source](https://hymnary.org/media/fetch/110733).

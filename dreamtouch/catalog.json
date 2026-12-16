@@ -833,5 +833,83 @@
       "en": "The famous celesta theme from The Nutcracker, with both phrases.",
       "zh": "《胡桃鉗》著名的鋼片琴主題，含兩個完整樂句。"
     }
+  },
+  {
+    "id": "la-bamba",
+    "title": "La Bamba",
+    "titleEn": "La Bamba",
+    "titleZh": "拉班巴",
+    "composer": "Son jarocho tradicional de Veracruz",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./la-bamba-cover.svg",
+    "desc": {
+      "es": "La melodía tradicional de Veracruz: copla y estribillo completos, con su balanceo en 6/8.",
+      "en": "The traditional Veracruz melody, with its complete verse and refrain in a lilting 6/8.",
+      "zh": "韋拉克魯斯的傳統旋律，含完整主歌與副歌，以六八拍演奏。"
+    },
+    "date": "2026-12-16",
+    "spotlight": true,
+    "spotlightUntil": "2026-12-23T09:49:00Z"
+  },
+  {
+    "id": "kalinka",
+    "title": "Kalinka",
+    "titleEn": "Kalinka",
+    "titleZh": "卡林卡",
+    "composer": "Iván Lariónov",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./kalinka-cover.svg",
+    "desc": {
+      "es": "El estribillo ruso completo, con la anacrusa ligada y un pulso constante.",
+      "en": "The complete Russian refrain, with its tied pickup and a steady tempo.",
+      "zh": "俄羅斯名曲的完整副歌，保留弱起連音，速度穩定、不加速。"
+    }
+  },
+  {
+    "id": "la-manana-grieg",
+    "title": "La mañana · Grieg",
+    "titleEn": "Morning Mood",
+    "titleZh": "晨景",
+    "composer": "Edvard Grieg",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./la-manana-grieg-cover.svg",
+    "desc": {
+      "es": "El tema de flauta y la respuesta del oboe, con sus dos finales y un pulso tranquilo.",
+      "en": "The flute theme and oboe response, with both cadences at a gentle pace.",
+      "zh": "長笛主題與雙簧管應答，保留兩段句尾，以舒緩速度演奏。"
+    }
+  },
+  {
+    "id": "marcha-del-toreador",
+    "title": "Marcha del toreador",
+    "titleEn": "Toreador Song · Carmen",
+    "titleZh": "鬥牛士之歌・卡門",
+    "composer": "Georges Bizet",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./marcha-del-toreador-cover.svg",
+    "desc": {
+      "es": "El estribillo de «Toréador, en garde», hasta su cierre vocal, en una marcha fácil de seguir.",
+      "en": "The “Toréador, en garde” refrain, through the vocal cadence, at a playable march tempo.",
+      "zh": "《卡門》的鬥牛士副歌，保留完整終止句，以好上手的進行曲速度演奏。"
+    }
+  },
+  {
+    "id": "my-bonnie",
+    "title": "My Bonnie Lies Over the Ocean",
+    "titleEn": "My Bonnie Lies Over the Ocean",
+    "titleZh": "我的邦妮在遠洋彼岸",
+    "composer": "Tradicional",
+    "category": "simple",
+    "theme": "generic",
+    "image": "./my-bonnie-cover.svg",
+    "desc": {
+      "es": "Estrofa y estribillo completos, con anacrusa y un balanceo claro de vals.",
+      "en": "The full verse and chorus, with a one-beat pickup and a clear waltz pulse.",
+      "zh": "完整主歌與副歌，保留一拍弱起和清楚的華爾滋節奏。"
+    }
   }
 ]
