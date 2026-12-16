@@ -22,10 +22,10 @@
 <p class="lobby-tagline">Acierta o acelera</p>
 <div class="lobby-settings">
 <div class="setup-choices">
-<fieldset class="mode-pick"><legend>MODO DE JUEGO</legend><div class="number" id="modes"><button type="button" data-mode="ear">♫ Oído musical</button><button type="button" data-mode="math">× Tablas del 1 al 10</button></div></fieldset>
+<fieldset class="mode-pick"><legend>MODO DE JUEGO</legend><div class="number" id="modes"><button type="button" data-mode="math" aria-pressed="true">× Tablas del 1 al 10</button><button type="button" data-mode="ear" aria-pressed="false">♫ Oído musical</button></div></fieldset>
 <fieldset class="turn-pick"><legend>TIPO DE GIRO</legend><div class="number" id="turn-modes"><button type="button" data-turn="snap">90° al instante</button><button type="button" data-turn="progressive">Giro progresivo</button></div></fieldset>
 </div>
-<fieldset class="notes-pick" id="notes-pick" aria-describedby="notes-count"><legend>NOTAS DEL DUELO</legend><div class="number" id="note-options"></div><div class="notes-row"><p id="notes-count" class="notes-count" aria-live="polite"></p><button type="button" id="practice" class="secondary">♫ Escuchar las notas</button></div></fieldset>
+<fieldset class="notes-pick" id="notes-pick" hidden aria-describedby="notes-count"><legend>NOTAS DEL DUELO</legend><div class="number" id="note-options"></div><div class="notes-row"><p id="notes-count" class="notes-count" aria-live="polite"></p><button type="button" id="practice" class="secondary">♫ Escuchar las notas</button></div></fieldset>
 <div class="setup-players">
 <fieldset><legend>JUGADORES</legend><div class="number" id="players"><button type="button" data-count="2">2</button><button type="button" data-count="3">3</button><button type="button" data-count="4">4</button></div></fieldset>
 <div class="register" id="names"></div>
@@ -67,4 +67,4 @@
 <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" filter="url(#bike-glow)"><path d="m126 114 23-8 43-3 42 13 31-25 51-10 45-3 39 8 41 16" stroke-width="4"/><path d="m249 135 58-5 43-30 30-7M145 145l30 1m215 11 19 1" stroke-width="2.8"/><path d="m440 103 20 8" stroke="#e9ffff" stroke-width="4"/></g>
 <g fill="currentColor"><circle cx="80" cy="132" r="2"/><circle cx="112" cy="75" r="2.5" opacity=".55"/><circle cx="476" cy="78" r="2.1"/><circle cx="486" cy="146" r="1.5"/><path d="m459 55 4 5 5 1-5 2-2 5-1-5-5-2 5-1z" opacity=".8"/></g>
 </svg><p id="resultTag" class="eyebrow">CAMPEÓN DE LA ARENA</p><h2 id="winner"></h2><p id="resultDetail"></p><div id="summary"></div><div class="finish-buttons"><button class="primary" id="replay">REVANCHA ↗</button><button class="secondary" id="setup">CAMBIAR JUGADORES</button></div></div><footer class="creator-credit victory-credit">© By Rafael Gimeno</footer></dialog>
-<script src="tracks.js?v=3" defer></script><script src="music.js?v=1" defer></script><script src="effects.js?v=1" defer></script><script src="game.js?v=21" defer></script></body></html>
+<script src="tracks.js?v=3" defer></script><script src="music.js?v=1" defer></script><script src="effects.js?v=1" defer></script><script src="game.js?v=22" defer></script></body></html>
