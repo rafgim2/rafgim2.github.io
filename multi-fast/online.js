@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const dialog=$('#online-dialog'), form=$('#online-form'), room=$('#online-room'), status=$('#online-status');
- const domain='multi-fast-salas.onrender.com';
+ const domain='multi-fast-revancha.onrender.com';
  const dev=['localhost','127.0.0.1'].includes(location.hostname);
  const api=dev?'http://'+location.hostname+':10000':'https://'+domain;
  const endpoint=api.replace(/^http/,'ws')+'/rooms';
@@ -29,7 +29,7 @@
   const name=$('#online-name').value.trim(),inputCode=$('#online-code').value;
   if(!name)return log('Escribe tu nombre.');
   try{sessionStorage.setItem('mf-online-name',name);}catch{}
-  clearSocket();pending={type:entry,v:1,name,code:inputCode,mode:chosenMode,turn:chosenTurn,notes:chosenNotes};
+  clearSocket();pending={type:entry,v:2,name,code:inputCode,mode:chosenMode,turn:chosenTurn,notes:chosenNotes};
   $('#online-submit').disabled=true;$('#online-close').textContent='Cancelar';
   const id=epoch,until=performance.now()+80000;
   log('Conectando… El primer acceso puede tardar un poco.');
@@ -54,7 +54,7 @@
   if(online.active){
    online.active=false;n=localN;registration();document.body.classList.remove('online-play');visible('#online-strip',false);
    if($('#finish').open)$('#finish').close();
-   $('#replay').hidden=false;$('#replay').disabled=false;$('#replay').textContent='REVANCHA ↗';$('#setup').textContent='CAMBIAR JUGADORES';
+   visible('#rematch-status',false);$('#replay').hidden=false;$('#replay').disabled=false;$('#replay').textContent='REVANCHA ↗';$('#setup').textContent='CAMBIAR JUGADORES';
    $('#setup').click();
   }
   if(message)open('join',code,message);else if(dialog.open)dialog.close();
@@ -80,7 +80,7 @@
   $('#callout').hidden=true;questionVisible(false);resetDeck();
   document.body.classList.add('online-play');visible('#online-strip',true);
   $('#online-you').textContent='Sala '+code+' · Tú: '+m.names[m.me];$('#online-you').style.color=colors[m.me];
-  $('#replay').hidden=!host;$('#replay').disabled=false;$('#replay').textContent='REVANCHA ↗';$('#setup').textContent='SALIR DE LA SALA';
+  visible('#rematch-status',false);$('#replay').hidden=false;$('#replay').disabled=false;$('#replay').textContent='REVANCHA ↗';$('#setup').textContent='SALIR DE LA SALA';
   setMode('count');controls();resize();window.scrollTo(0,0);
  }
  function showQuestion(q,t){
@@ -145,6 +145,18 @@
    ridersFor.forEach(p=>burst(p.x,p.y,'#ffb05d',24,true));music?.miss();toast('Se acabó el tiempo · Todas las motos aceleran',3000);
   }
  }
+ function showRematch(m){
+  const button=$('#replay'),note=$('#rematch-status'),votes=m.votes||[];
+  const accepted=votes.includes(online.me),rival=votes.find(id=>id!==online.me);
+  button.hidden=false;button.disabled=!m.ready||accepted;
+  button.textContent=accepted?'ESPERANDO REVANCHA':rival!=null?'ACEPTAR REVANCHA':'REVANCHA ↗';
+  const tally=m.total>2?' · '+votes.length+' de '+m.total+' listos':'';
+  if(!m.ready)note.textContent=m.left?m.left+' salió de la sala. No hay revancha.':'Ya no queda otro jugador en la sala.';
+  else if(accepted)note.textContent='Esperando a que el resto acepte'+tally+'.';
+  else if(rival!=null)note.textContent=riders[rival].name+' ha pedido revancha'+tally+'.';
+  else note.textContent=m.left?m.left+' salió. Podéis pedir otra revancha.':'';
+  visible('#rematch-status',!!note.textContent);
+ }
  function receive(m){
   if(m.type==='error'){if(pending){clearSocket();$('#online-submit').disabled=false;$('#online-close').textContent='Volver';}log(m.message);return;}
   if(m.type==='closed'){quit(m.message);return;}
@@ -176,11 +188,9 @@
   if(m.type==='event')fx(m);
   if(m.type==='finish'){
    end(m.ids.map(i=>riders[i]),m.wins);
-   if(!host)$('#replay').hidden=false;
-   $('#replay').disabled=!host||!m.ready;
-   if(!host)$('#replay').textContent=m.ready?'ESPERANDO REVANCHA':'SALA SIN RIVALES';
+   showRematch(m);
   }
-  if(m.type==='replay-ready'){ $('#replay').disabled=!host||!m.ready;if(!host&&!m.ready)$('#replay').textContent='SALA SIN RIVALES'; }
+  if(m.type==='rematch-state')showRematch(m);
  }
  online={
   active:false,me:0,beat:0,
@@ -195,7 +205,7 @@
   steer(d,key,tap){token=key;send({type:'steer',d,tap});},
   release(key){if(token!==null&&(key===null||key===token)){token=null;send({type:'release'});}},
   answer(value){if(question?.stage==='open')send({type:'answer',id:question.id,value});},
-  rematch(){if(host){audioReady();send({type:'start'});}},
+  rematch(){if(!$('#replay').disabled){audioReady();send({type:'rematch'});}},
   leave:quit
  };
 })();
