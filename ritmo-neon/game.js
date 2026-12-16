@@ -15,6 +15,7 @@ let chosenMode='ear',quizMode='ear',chosenTurn='snap',turnStyle='snap',mathRemai
 let n=2,names=['','','',''], riders=[], tracks=new Map(),simAt=0,sparks=[], rings=[], bag=[], question=null;
 const NOTE_LENGTH=1.85;
 let noteUntil=0,music,scaleUntil=0;
+let gameFx;
 let startAt=0,nextQuiz=0,endAt=0,last=0,mode='setup', muted=false,audio,bus, fxEnd=0, registered=[], toastUntil=0, hiddenAt=0;
 try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;chosenMode=saved.quiz==='math'?'math':'ear';chosenTurn=saved.turnPreference===2&&saved.turn==='progressive'?'progressive':'snap';}}catch{}
 const esc=s=>s.replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[v]);
@@ -63,7 +64,7 @@ function questionVisible(show){
 }
 function audioReady(){
  if(muted)return;
- try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();bus=audio.createGain();bus.gain.value=.77;const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-14;bus.connect(limiter).connect(audio.destination);music=window.createNeonMusic?.(audio,bus);syncMusic();}
+ try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();bus=audio.createGain();bus.gain.value=.77;const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-14;bus.connect(limiter).connect(audio.destination);music=window.createNeonMusic?.(audio,bus);gameFx=window.createMultiFastEffects?.(audio,bus);gameFx?.prepareVictory();syncMusic();}
  if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{});}catch{}
 }
 function syncMusic(reset=false){
@@ -94,18 +95,14 @@ function playQuizNote(midi){
 }
 
 function crashSound(){
- if(muted||!audio)return;
- const time=audio.currentTime, buf=audio.createBuffer(1,Math.floor(audio.sampleRate*.29),audio.sampleRate), dat=buf.getChannelData(0);
- for(let i=0;i<dat.length;i++)dat[i]=(Math.random()*2-1)*(1-i/dat.length)**2;
- const source=audio.createBufferSource(), gain=audio.createGain(),filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=1140;gain.gain.value=time<noteUntil?.065:.23;
- source.buffer=buf;source.connect(filter).connect(gain).connect(bus);source.start(time);if(time>=noteUntil)tone(33,.32,0,.2,'triangle');
+ if(!muted&&audio)gameFx?.crash(audio.currentTime<noteUntil);
 }
 $('#practice').addEventListener('click',()=>{
  audioReady();if(!audio||muted)return;
  const t=audio.currentTime+.025;scaleUntil=t+2.55;pitches.forEach((v,i)=>piano(v,t+i*.26)); $('#practice').textContent='♫ DO · RE · MI · FA · SOL · LA · SI · DO';
  setTimeout(()=>$('#practice').textContent='♫ Escuchar la escala',2500);
 });
-$('#mute').addEventListener('click',()=>{muted=!muted;$('#mute').setAttribute('aria-pressed',String(muted));$('#mute').setAttribute('aria-label',muted?'Activar sonido':'Silenciar sonido');$('#mute').textContent=muted?'⊘':'♫';if(!muted)audioReady();if(bus)bus.gain.value=muted?0:.77;syncMusic();});
+$('#mute').addEventListener('click',()=>{muted=!muted;$('#mute').setAttribute('aria-pressed',String(muted));$('#mute').setAttribute('aria-label',muted?'Activar sonido':'Silenciar sonido');$('#mute').textContent=muted?'⊘':'♫';if(!muted)audioReady();else gameFx?.stopVictory();if(bus)bus.gain.value=muted?0:.77;syncMusic();});
 $('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('En móvil: gira la pantalla para tener más espacio.',2500);}catch{toast('El navegador no permite pantalla completa.',2500);}});
 function setNote(index){
  const y=62-index*4;$('#head').setAttribute('cy',y);$('#stem').setAttribute('y1',y);$('#stem').setAttribute('y2',y-24);
@@ -125,7 +122,7 @@ function controls(){
  p.buttons.forEach(b=>b.disabled=!armed);p.dpad.forEach((b,j)=>{b.disabled=!p.alive;b.classList.toggle('hit',p.steer?.direction===j&&!p.steer.released);});
  }
 }
-function setMode(m){mode=m;document.body.classList.toggle('in-game',m!=='setup');$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';$('#question-dock').hidden=m==='setup';syncMusic(m==='count');}
+function setMode(m){if(m!=='end')gameFx?.stopVictory();mode=m;document.body.classList.toggle('in-game',m!=='setup');$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';$('#question-dock').hidden=m==='setup';syncMusic(m==='count');}
 function start(replay=false){
  audioReady();if(audio&&bus)bus.gain.value=muted?0:.77;
  if($('#finish').open)$('#finish').close();
@@ -341,7 +338,17 @@ function end(leaders){
  $('#resultDetail').textContent=win?(riders.filter(p=>p.alive).length===1?'Última moto en pie.':'Tiempo cumplido. Más duelos acertados entre quienes siguieron en pista.'):(leaders.length?leaders.map(p=>p.name).join(' y ')+' terminan igualados.':'Las últimas motos chocaron a la vez.');
  $('#summary').replaceChildren(...riders.map(p=>{const s=document.createElement('span');s.textContent=p.name+': '+p.correct+(p.correct===1?' acierto':' aciertos');s.style.color=p.color;return s;}));
  const art=$('.finish-art');art.innerHTML='';for(let i=0;i<70&&!lessMotion;i++){const p=document.createElement('i');p.style.cssText='--x:'+((Math.random()-.5)*140)+'vw;--y:'+((Math.random()-.4)*130)+'vh;--r:'+(Math.random()*1100-550)+'deg;--lag:'+(Math.random()*.38)+'s;--d:'+(1.45+Math.random()*1.55)+'s;--c:'+(i%3===0?(win?.color||'#69fce9'):colors[i%4]);art.append(p);}
- for(const [i,note] of [60,64,67,72,76,79,84].entries())tone(note,.52,(audio?.currentTime||0)+.11+i*.09,.11,'triangle');
+ if(!muted&&audio){
+  const fallback=()=>{for(const [i,note] of [60,64,67,72,76,79,84].entries())tone(note,.52,audio.currentTime+.11+i*.09,.11,'triangle');};
+  if(!win){fallback();}
+  else if(!gameFx?.victory(lessMotion?.09:.52)){
+   const flight=gameFx?.prepareVictory();
+   if(!flight)fallback();
+   else Promise.race([flight,new Promise(resolve=>setTimeout(resolve,950))]).then(()=>{
+    if(mode==='end'&&!muted&&!gameFx.victory(.03))fallback();
+   });
+  }
+ }
  setTimeout(()=>{if(mode==='end'&&!d.open)d.showModal();},lessMotion?40:510);
 }
 const star=Array.from({length:92},()=>[Math.random(),Math.random(),.05+Math.random()*.1,Math.random()]);

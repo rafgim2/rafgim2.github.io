@@ -92,3 +92,10 @@ dialog{border:0;color:white;inset:0;margin:0;max-width:none;max-height:none;widt
 
 .lobby .lobby-title{font-size:clamp(38px,11vw,95px);margin:7px 0 11px;letter-spacing:-.08em;white-space:nowrap}
 .lobby-tagline{margin:0 0 14px;font-size:clamp(17px,3vw,26px);font-weight:750;line-height:1.15;letter-spacing:.025em;color:#d9f6ff}
+
+.lobby .lobby-title{font-size:clamp(34px,10.5vw,95px)}
+
+.creator-credit{text-align:center;margin:10px auto 0;padding:2px 6px max(3px,env(safe-area-inset-bottom));font:600 clamp(11px,1.9vw,14px)/1.35 ui-monospace,Consolas,monospace}
+.creator-credit a{color:#c1d9ee;text-underline-offset:.2em;text-decoration-color:#c1d9ee88}
+.creator-credit a:hover,.creator-credit a:focus-visible{color:var(--cyan);text-decoration-color:currentColor}
+.in-game .creator-credit{flex:none;margin-top:4px;padding-bottom:0}
