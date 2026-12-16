@@ -86,9 +86,9 @@ dialog{border:0;color:white;inset:0;margin:0;max-width:none;max-height:none;widt
 .turn-pick{margin:0 auto 10px;width:max-content;max-width:100%}
 .turn-pick .number{justify-content:center;flex-wrap:wrap}
 .in-game .challenge svg{opacity:.79}
-.in-game .challenge svg path,.in-game .challenge svg line{stroke:#76fff1;filter:drop-shadow(0 0 2px #28e6ffbd)}
-.in-game .challenge svg text,.in-game .challenge svg ellipse{fill:#b8fff6;filter:drop-shadow(0 0 2px #24e9ff)}
-.math-statement{color:#8ffff0b8;-webkit-text-stroke:.65px #c5fff68c;text-shadow:0 0 .065em #2dffeba0,0 0 .24em #17beff65,0 2px 6px #05071a80}
+.in-game .challenge svg path,.in-game .challenge svg line{stroke:#7caeff;filter:drop-shadow(0 0 3px #317bffb8)}
+.in-game .challenge svg text,.in-game .challenge svg ellipse{fill:#afcfff;filter:drop-shadow(0 0 3px #347eff)}
+.math-statement{color:#78aeffbf;-webkit-text-stroke:.65px #c0d8ffac;text-shadow:0 0 .065em #367dffd0,0 0 .24em #2261f88a,0 2px 6px #05071a80}
 
 .lobby .lobby-title{font-size:clamp(38px,11vw,95px);margin:7px 0 11px;letter-spacing:-.08em;white-space:nowrap}
 .lobby-tagline{margin:0 0 14px;font-size:clamp(17px,3vw,26px);font-weight:750;line-height:1.15;letter-spacing:.025em;color:#d9f6ff}
@@ -119,3 +119,18 @@ dialog{border:0;color:white;inset:0;margin:0;max-width:none;max-height:none;widt
 #note-options button[aria-disabled=true]{cursor:default}
 .notes-count{margin:4px 0 0;color:#a6bad7;font-size:10px;line-height:1.3}
 @media (max-width:420px){#note-options{grid-template-columns:repeat(4,minmax(0,1fr))}#note-options button{min-width:46px}}
+
+/* Keep the signature outside the arena and the celebration controls. */
+body:not(.in-game) main{min-height:100dvh;display:flex;flex-direction:column}
+body:not(.in-game) main>.creator-credit{margin:clamp(20px,4dvh,42px) 0 0}
+body:not(.in-game) main>.rig{margin-bottom:auto}
+main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border-top:1px solid #718cb342;padding:10px 6px max(3px,env(safe-area-inset-bottom))}
+.in-game main>.creator-credit{margin:9px 0 0;padding:7px 6px 0}
+#finish[open]{grid-template-rows:minmax(min-content,1fr) auto;row-gap:clamp(18px,4dvh,36px);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#finish>.victory-credit{margin:0;align-self:end;z-index:2;padding:10px 6px 0}
+@media (max-height:460px){
+ .in-game main>.creator-credit{margin-top:5px;padding-top:5px}
+ #finish[open]{row-gap:14px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ #finish>.victory{padding:3px 0}
+ #finish>.victory-credit{padding-top:6px}
+}
