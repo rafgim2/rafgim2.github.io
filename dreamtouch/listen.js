@@ -157,12 +157,33 @@ function markVisited(song){
  visited.add(song);
  try{sessionStorage.setItem(shuffleKey,JSON.stringify([...visited]));}catch(e){}
 }
+function shuffleToggle(id){
+ const value=document.getElementById(id)?.getAttribute('aria-pressed');
+ return value==='true'?true:value==='false'?false:null;
+}
+function shufflePreferences(){
+ return {
+  metronome:shuffleToggle('dt-intro-metronome'),
+  score:shuffleToggle('dt-intro-score'),
+  pedal:shuffleToggle('pedal'),
+  target:intro.querySelector('.dt-target-pick [aria-pressed="true"]')?.dataset.targetMode
+ };
+}
+function applyShufflePreferences(prefs){
+ if(!prefs)return;
+ for(const [key,id] of [['metronome','dt-intro-metronome'],['score','dt-intro-score'],['pedal','pedal']]){
+  const wanted=prefs[key],current=shuffleToggle(id);
+  if(typeof wanted==='boolean'&&current!==null&&current!==wanted)document.getElementById(id).click();
+ }
+ if(prefs.target==='fixed'||prefs.target==='mobile')
+  intro.querySelector('.dt-target-pick [data-target-mode="'+prefs.target+'"]')?.click();
+}
 let queued=null;
 try{
  const q=JSON.parse(sessionStorage.getItem(nextKey)||'null');
  if(q?.song===thisSong&&['play','listen','fixed','mobile'].includes(q.mode)&&
     new URLSearchParams(location.search).get('from')==='shuffle'){
-  queued={mode:q.mode,image:shuffleImage(q.image)};sessionStorage.removeItem(nextKey);
+  queued={mode:q.mode,image:shuffleImage(q.image),prefs:q.prefs};sessionStorage.removeItem(nextKey);
  }
 }catch(e){}
 let completedMode='play';
@@ -194,7 +215,7 @@ more.addEventListener('click',async()=>{
  shuffleBusy=true;more.disabled=true;shuffleStatus=1;translateShuffle();
  if(songPattern.test(thisSong))markVisited(thisSong);
  const game=window.dtShuffleGame;
- const mode=game?.finishedMode()||completedMode;
+ const mode=game?.finishedMode()||completedMode,prefs=shufflePreferences();
  try{
   const result=await fetch(catalogueURL,{cache:'no-cache'});
   if(!result.ok)throw Error('catalogue');
@@ -207,7 +228,7 @@ more.addEventListener('click',async()=>{
   await game?.waitForScore();
   if(finish.hidden){shuffleStatus=0;return;}
   markVisited(song);
-  try{sessionStorage.setItem(nextKey,JSON.stringify({song,mode,image:shuffleImage(selected.image)}));}catch(e){}
+  try{sessionStorage.setItem(nextKey,JSON.stringify({song,mode,image:shuffleImage(selected.image),prefs}));}catch(e){}
   location.assign(new URL('../'+song+'/?from=shuffle',catalogueURL).href);
  }catch(e){shuffleStatus=3;}
  finally{shuffleBusy=false;more.disabled=shuffleEnded||(shuffleStatus===1);translateShuffle();}
@@ -254,7 +275,7 @@ async function showShuffleIntro(image){
 
 function launchShuffle(){
  if(!queued)return;
- const {mode:requested,image}=queued;continuationMode=requested;queued=null;
+ const {mode:requested,image,prefs}=queued;continuationMode=requested;queued=null;
  let busy=false;
  const runNext=async(event)=>{
   if(busy||intro.hidden)return;
@@ -270,7 +291,12 @@ function launchShuffle(){
  choices.before(continuation);continuation.addEventListener('click',runNext);
  translateShuffle();
  // Use the ordinary audio start path; a user gesture remains available where autoplay is blocked.
- showShuffleIntro(image).catch(()=>{}).then(()=>runNext()).catch(()=>{});
+ showShuffleIntro(image).catch(()=>{}).then(async()=>{
+  if(document.readyState==='loading')
+   await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+  applyShufflePreferences(prefs);
+  return runNext();
+ }).catch(()=>{});
 }
 
 if(!document.getElementById('dtGame')){
