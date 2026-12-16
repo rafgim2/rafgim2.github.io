@@ -30,7 +30,7 @@ function refreshMode(){
  const math=chosenMode==='math';
  $$('#modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===chosenMode)));
  $('#practice').hidden=math;
- $('#lobby-pitch').textContent=math?'Pilota sin chocar. Cuando aparezca la multiplicación, decide si el resultado es correcto. Si fallas, aceleras tú; si aciertas primero, aceleran los demás.':'Pilota sin chocar. Cuando suene una nota, decide si coincide con el pentagrama. Si fallas, aceleras tú; si aciertas primero, aceleran los demás.';
+ $('#lobby-pitch').textContent=math?'Pilota sin chocar. Cuando aparezca la multiplicación, decide si el resultado es correcto. Si fallas, aceleras tú; si aciertas primero, aceleran los demás. Si nadie responde, aceleráis todos.':'Pilota sin chocar. Cuando suene una nota, decide si coincide con el pentagrama. Si fallas, aceleras tú; si aciertas primero, aceleran los demás. Si nadie responde, aceleráis todos.';
  $('#lobby-tip').textContent=math?'La velocidad que ganas se mantiene hasta el final de la ronda.':'La velocidad extra dura toda la ronda. Puedes escuchar la escala antes de empezar.';
 }
 $('#modes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;chosenMode=b.dataset.mode;refreshMode();});
@@ -215,6 +215,15 @@ function result(q,t,winner){
   $('#question').textContent='Resultado correcto';
  }else $('#question').textContent='Escrita: '+notes[q.shown]+' · Sonó: '+notes[q.heard];
  $('#progress').style.transform='scaleX(0)';controls();
+}
+function expireQuestion(q,t){
+ if(q.stage!=='open')return;
+ if(q.attempts.size===0){
+  for(const p of riders)if(p.alive)penalize(p,t);
+  music?.miss();
+  toast('Se acabó el tiempo · Todas las motos aceleran',3000);
+ }
+ result(q,t,null);
 }
 function answer(i,value){
  const p=riders[i],q=question,t=performance.now();
@@ -450,7 +459,7 @@ function frame(t){
  else{
  const q=question;
  if(q?.stage==='ready'&&t>=q.cueAt)reveal(q,t);
- else if(q?.stage==='open'){if(t>=q.closes)result(q,t,null);else $('#progress').style.transform='scaleX('+((q.closes-t)/4200)+')';}
+ else if(q?.stage==='open'){if(t>=q.closes)expireQuestion(q,t);else $('#progress').style.transform='scaleX('+((q.closes-t)/4200)+')';}
  else if(q?.stage==='done'&&t>=q.hide){question=null;questionVisible(false);}
  else if(!q&&t>=nextQuiz&&endAt-t>5300)drawQuestion(t);
  advance(t);
