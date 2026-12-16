@@ -134,3 +134,30 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
  #finish>.victory{padding:3px 0}
  #finish>.victory-credit{padding-top:6px}
 }
+
+/* Configuración en grupos breves, sin instrucciones encima ni debajo. */
+.lobby .lobby-tagline{margin-bottom:20px}
+.lobby-settings{width:min(590px,100%);margin:auto;display:grid;gap:12px}
+.setup-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.setup-choices>fieldset,.lobby-settings .notes-pick,.setup-players{min-width:0;width:100%;margin:0;padding:9px 10px 10px;border:1px solid #47608a80;border-radius:12px;background:#101b348c}
+.lobby-settings legend{padding:0 6px;font-weight:800;margin:0}
+.setup-choices .number{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.setup-choices .number button{min-width:0;padding:8px 5px;line-height:1.16;font-size:clamp(10px,2.4vw,13px)}
+.lobby-settings #note-options{grid-template-columns:repeat(8,minmax(0,1fr))}
+.lobby-settings #note-options button{min-width:0}
+.notes-row{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:31px}
+.notes-row #practice{margin-top:4px;padding:4px 8px;min-height:27px;font-size:10px}
+.notes-row .notes-count{margin:0;color:#c3d6f1}
+.setup-players{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:10px;text-align:left}
+.setup-players .register{width:100%;max-width:none;margin:0}
+.setup-players .number button{min-width:30px;padding:6px 9px}
+.lobby-settings #start{display:block;width:min(330px,100%);margin:2px auto 0}
+@media (max-width:570px){
+ .setup-choices{grid-template-columns:1fr;gap:7px}
+ .lobby-settings{gap:9px}
+ .lobby .lobby-tagline{margin-bottom:12px}
+ .setup-players{grid-template-columns:1fr;gap:7px}
+ .setup-players>fieldset{display:flex;align-items:center;gap:8px}
+ .setup-players>fieldset legend{float:left;align-self:center}
+}
+@media (max-width:360px){.lobby-settings #note-options{grid-template-columns:repeat(4,minmax(0,1fr))}}

@@ -55,14 +55,11 @@ function refreshMode(){
  $$('#modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===chosenMode)));
  $('#practice').hidden=math;
  $('#notes-pick').hidden=math;
- $('#lobby-pitch').textContent=math?'Pilota sin chocar. Cuando aparezca la multiplicación, decide si el resultado es correcto. Si fallas, aceleras tú; si aciertas primero, aceleran los demás. Si nadie responde, aceleráis todos.':'Pilota sin chocar. Cuando suene una nota, decide si coincide con el pentagrama. Si fallas, aceleras tú; si aciertas primero, aceleran los demás. Si nadie responde, aceleráis todos.';
- $('#lobby-tip').textContent=math?'La velocidad que ganas se mantiene hasta el final de la ronda.':'La velocidad extra dura toda la ronda. Puedes escuchar tus notas antes de empezar.';
 }
 $('#modes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;chosenMode=b.dataset.mode;refreshMode();});
 refreshMode();
 function refreshTurn(){
  $$('#turn-modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.turn===chosenTurn)));
- $('#controls-tip').textContent=chosenTurn==='snap'?'Las flechas giran la moto 90° al instante. No puedes dar media vuelta de golpe.':'Mantén la flecha para girar en curva. Si sueltas antes, conserva el ángulo.';
 }
 $('#turn-modes').addEventListener('click',e=>{const b=e.target.closest('[data-turn]');if(!b)return;chosenTurn=b.dataset.turn;refreshTurn();});
 refreshTurn();
