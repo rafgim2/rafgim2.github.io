@@ -52,14 +52,18 @@ window.createMultiFastEffects = function (ac, bus) {
   gain.gain.setTargetAtTime(.0001,t,.015);
   try{src.stop(t+.075);}catch{}
  }
+ const victoryFade=Float32Array.from({length:48},(_,i)=>(1+Math.cos(Math.PI*i/47))/2);
  function victory(delay=.08){
   if(!fanfare)return false;
   stopVictory();
-  const src=ac.createBufferSource(),gain=ac.createGain();
+  const src=ac.createBufferSource(),gain=ac.createGain(),tail=ac.createGain();
+  const start=ac.currentTime+delay,fade=Math.min(1.15,fanfare.duration*.32);
   src.buffer=fanfare;gain.gain.value=.78;
-  src.connect(gain).connect(bus);winVoice={src,gain};
-  src.onended=()=>{if(winVoice?.src===src)winVoice=null;src.disconnect();gain.disconnect();};
-  src.start(ac.currentTime+delay);
+  tail.gain.value=1;
+  tail.gain.setValueCurveAtTime(victoryFade,start+fanfare.duration-fade,fade);
+  src.connect(gain).connect(tail).connect(bus);winVoice={src,gain};
+  src.onended=()=>{if(winVoice?.src===src)winVoice=null;src.disconnect();gain.disconnect();tail.disconnect();};
+  src.start(start);
   return true;
  }
  return {crash,prepareVictory,victory,stopVictory};
