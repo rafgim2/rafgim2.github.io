@@ -194,7 +194,7 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 /* Private online rooms */
 .online-options{display:flex;justify-content:center;flex-wrap:wrap;gap:.45rem;margin-top:.56rem}
 .online-options .secondary{border-color:#57dcca85;color:#d7fffa;background:#0c1e31;font-size:clamp(.65rem,2.4vw,.84rem);padding:.46rem .7rem}
-#online-dialog{color:#eef8ff;border:1px solid #53ffe285;border-radius:20px;max-width:min(28rem, calc(100vw - 1.4rem));width:100%;max-height:calc(100dvh - 1.4rem);padding:clamp(.8rem,4vw,1.8rem);background:linear-gradient(150deg,#10213b,#070c22);box-shadow:0 0 42px #34ffdf26}
+#online-dialog{height:fit-content;margin:auto;color:#eef8ff;border:1px solid #53ffe285;border-radius:20px;max-width:min(28rem, calc(100vw - 1.4rem));width:100%;max-height:calc(100dvh - 1.4rem);padding:clamp(.8rem,4vw,1.8rem);background:linear-gradient(150deg,#10213b,#070c22);box-shadow:0 0 42px #34ffdf26}
 #online-dialog::backdrop{background:#010719bf;backdrop-filter:blur(5px)}
 .online-box{display:grid;gap:.65rem}
 .online-box h2,.online-box p{margin:0}
