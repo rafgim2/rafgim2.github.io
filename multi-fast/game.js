@@ -322,6 +322,8 @@ function answer(i,value){
  if(mode!=='race'||!p?.alive||q?.stage!=='open'||q.attempts.has(i)||t>=q.closes)return;
  q.attempts.add(i);
  if(value!==q.match){
+ // Solo feedback is private to the human; the computer can still answer.
+ if(soloRunning()&&!p.cpu)showVerdict(q.match);
  penalize(p,t);music?.miss();if(!audio||audio.currentTime>=noteUntil)tone(46,.18,0,.14,'triangle');
  toast(tr('{name} falló · Su moto: +{speed} %',{name:p.name,speed:p.speedPct}),2200);controls();
  if(riders.filter(v=>v.alive).every(v=>q.attempts.has(v.id)))result(q,t,null);

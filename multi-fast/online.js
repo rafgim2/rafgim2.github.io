@@ -5,7 +5,7 @@
  const dev=['localhost','127.0.0.1'].includes(location.hostname);
  const api=dev?'http://'+location.hostname+':10000':'https://'+domain;
  const endpoint=api.replace(/^http/,'ws')+'/rooms';
- let ws,host=false,code='',entry='create',pending,inRoom=false,token=null,retry,epoch=0,stamp=0,remaining=0,questionKey='',lastLive=-1,shownStatus='',localN=2,lobbyCount=0;
+ let ws,host=false,code='',entry='create',pending,inRoom=false,token=null,retry,epoch=0,stamp=0,remaining=0,questionKey='',lastLive=-1,shownStatus='',localN=2,lobbyCount=0,submittedQuestion=null;
  const visible=(id,on)=>{$(id).toggleAttribute('hidden',!on);};
  const log=s=>{status.textContent=tr(s);};
  const send=obj=>{if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));};
@@ -74,7 +74,7 @@
  function begin(m){
   if(dialog.open)dialog.close();if($('#finish').open)$('#finish').close();
   if(!online.active)localN=n;
-  online.active=true;online.me=m.me;host=m.host;token=null;stamp=0;online.beat=0;lastLive=-1;questionKey='';shownStatus='';
+  online.active=true;online.me=m.me;host=m.host;token=null;stamp=0;online.beat=0;lastLive=-1;questionKey='';shownStatus='';submittedQuestion=null;
   n=m.names.length;W=m.w;H=m.h;quizMode=m.mode;turnStyle=m.turn;question=null;toastUntil=0;fxEnd=0;sparks=[];rings=[];
   riders=m.names.map((name,i)=>({id:i,name,color:colors[i],speedPct:0,correct:0,creditUntil:0,alive:true,x:0,y:0,d:3,heading:0,trail:[]}));
   $('#dock-mode').textContent=quizMode==='math'?tr('TABLAS DEL 1 AL 10'):tr('OÍDO MUSICAL');
@@ -93,6 +93,7 @@
   // Keep the proposition received while this question was active; never show the product.
   const proposal=q.kind!=='math'?undefined:q.stage!=='done'?q.value:question?.id===q.id?question.proposal:undefined;
   questionKey=key;question={...q,proposal,attempts:new Set(q.attempts),closes:t+q.ms};
+  if(q.id===submittedQuestion)question.attempts.add(online.me);
   if(!changed)return;
   questionVisible(true);visible('#staff',q.kind==='ear'&&q.stage!=='ready');
   visible('#math-statement',q.kind==='math'&&q.stage!=='ready'&&Number.isFinite(proposal));
@@ -133,7 +134,7 @@
    p.trail.splice(offset,p.trail.length-offset,...tail);if(alive)live++;
   }
   showQuestion(m.q,t);
-  const label=mode+'|'+questionKey+'|'+m.players.map(r=>[r[3],r[4],r[6],r[9]].join()).join(';')+'|'+(m.q?.attempts.join()||'');
+  const label=mode+'|'+questionKey+'|'+m.players.map(r=>[r[3],r[4],r[6],r[9]].join()).join(';')+'|'+(question?[...question.attempts].join():'');
   if(label!==shownStatus){shownStatus=label;controls();}
   if(live!==lastLive){lastLive=live;$('#live-count').textContent=tr('{count} EN PISTA',{count:live});}
  }
@@ -210,7 +211,15 @@
   },
   steer(d,key,tap){token=key;send({type:'steer',d,tap});},
   release(key){if(token!==null&&(key===null||key===token)){token=null;send({type:'release'});}},
-  answer(value){if(question?.stage==='open')send({type:'answer',id:question.id,value});},
+  answer(value){
+   const q=question;
+   if(mode!=='race'||q?.stage!=='open'||submittedQuestion===q.id||q.attempts.has(online.me)
+      ||!riders[online.me]?.alive||performance.now()>=q.closes||ws?.readyState!==WebSocket.OPEN)return;
+   send({type:'answer',id:q.id,value});
+   submittedQuestion=q.id;q.attempts.add(online.me);controls();
+   // Only the player who answered sees this early result. Everybody else can still answer.
+   showVerdict(q.kind==='math'?(Number.isFinite(q.proposal)?q.proposal===q.a*q.b:undefined):q.shown===q.heard);
+  },
   rematch(){if(!$('#replay').disabled){audioReady();send({type:'rematch'});}},
   leave:quit
  };
