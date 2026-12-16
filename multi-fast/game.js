@@ -4,6 +4,8 @@ const ROUND=45000,STEP=196,FRAME_STEP=1000/120,STEER_RATE=Math.PI/420,MIN_TAP=46
 let W=64,H=27;
 const colors=['#50fce6','#ff72bf','#ffe37f','#9d8aff'];
 const pitches=[60,62,64,65,67,69,71,72], notes=['DO','RE','MI','FA','SOL','LA','SI','DO agudo'];
+const allNoteIndices=pitches.map((_,i)=>i);
+let chosenNotes=[...allNoteIndices],roundNotes=[...allNoteIndices];
 const dir=[[0,-1],[-1,0],[0,1],[1,0],[1,-1],[-1,-1],[-1,1],[1,1]];
 const keys=[['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'],['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','Comma','Period'],['KeyI','KeyJ','KeyK','KeyL','KeyU','KeyO'],['Numpad8','Numpad4','Numpad5','Numpad6','Numpad7','Numpad9']];
 const keyLabels=['W A S D · Q / E','↑ ← ↓ → · , / .','I J K L · U / O','H B N M · T / Y'];
@@ -17,7 +19,10 @@ const NOTE_LENGTH=1.85;
 let noteUntil=0,music,scaleUntil=0;
 let gameFx;
 let startAt=0,nextQuiz=0,endAt=0,last=0,mode='setup', muted=false,audio,bus, fxEnd=0, registered=[], toastUntil=0, hiddenAt=0;
-try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;chosenMode=saved.quiz==='math'?'math':'ear';chosenTurn=saved.turnPreference===2&&saved.turn==='progressive'?'progressive':'snap';}}catch{}
+try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;chosenMode=saved.quiz==='math'?'math':'ear';chosenTurn=saved.turnPreference===2&&saved.turn==='progressive'?'progressive':'snap';
+ const clean=Array.isArray(saved.notes)?allNoteIndices.filter(i=>saved.notes.includes(i)):[];
+ if(clean.length>=2)chosenNotes=clean;
+}}catch{}
 const esc=s=>s.replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[v]);
 function registration(){
  $('#players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.count===n)));
@@ -26,12 +31,32 @@ function registration(){
 }
 $('#players').addEventListener('click',e=>{const b=e.target.closest('[data-count]');if(!b)return;n=+b.dataset.count;registration();});
 registration();
+function refreshNotes(){
+ $('#notes-count').textContent=chosenNotes.length+' de 8 seleccionadas · mínimo 2';
+ $$('#note-options button').forEach(b=>{
+  const selected=chosenNotes.includes(+b.dataset.note);
+  b.setAttribute('aria-pressed',String(selected));
+  b.setAttribute('aria-disabled',String(selected&&chosenNotes.length===2));
+ });
+}
+$('#note-options').innerHTML=notes.map((name,i)=>'<button type="button" data-note="'+i+'" aria-label="'+name+'">'+(i===7?'DO ↑':name)+'</button>').join('');
+$('#note-options').addEventListener('click',e=>{
+ const b=e.target.closest('[data-note]');if(!b)return;
+ const i=+b.dataset.note;
+ if(chosenNotes.includes(i)){
+  if(chosenNotes.length===2)return;
+  chosenNotes=chosenNotes.filter(v=>v!==i);
+ }else chosenNotes=[...chosenNotes,i].sort((a,b)=>a-b);
+ refreshNotes();
+});
+refreshNotes();
 function refreshMode(){
  const math=chosenMode==='math';
  $$('#modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===chosenMode)));
  $('#practice').hidden=math;
+ $('#notes-pick').hidden=math;
  $('#lobby-pitch').textContent=math?'Pilota sin chocar. Cuando aparezca la multiplicación, decide si el resultado es correcto. Si fallas, aceleras tú; si aciertas primero, aceleran los demás. Si nadie responde, aceleráis todos.':'Pilota sin chocar. Cuando suene una nota, decide si coincide con el pentagrama. Si fallas, aceleras tú; si aciertas primero, aceleran los demás. Si nadie responde, aceleráis todos.';
- $('#lobby-tip').textContent=math?'La velocidad que ganas se mantiene hasta el final de la ronda.':'La velocidad extra dura toda la ronda. Puedes escuchar la escala antes de empezar.';
+ $('#lobby-tip').textContent=math?'La velocidad que ganas se mantiene hasta el final de la ronda.':'La velocidad extra dura toda la ronda. Puedes escuchar tus notas antes de empezar.';
 }
 $('#modes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;chosenMode=b.dataset.mode;refreshMode();});
 refreshMode();
@@ -99,8 +124,12 @@ function crashSound(){
 }
 $('#practice').addEventListener('click',()=>{
  audioReady();if(!audio||muted)return;
- const t=audio.currentTime+.025;scaleUntil=t+2.55;pitches.forEach((v,i)=>piano(v,t+i*.26)); $('#practice').textContent='♫ DO · RE · MI · FA · SOL · LA · SI · DO';
- setTimeout(()=>$('#practice').textContent='♫ Escuchar la escala',2500);
+ if(audio.currentTime<scaleUntil)return;
+ const t=audio.currentTime+.025;
+ scaleUntil=t+(chosenNotes.length-1)*.26+.60;
+ chosenNotes.forEach((v,i)=>piano(pitches[v],t+i*.26));
+ $('#practice').textContent='♫ Sonando…';
+ setTimeout(()=>$('#practice').textContent='♫ Escuchar las notas',Math.round((scaleUntil-audio.currentTime)*1000));
 });
 $('#mute').addEventListener('click',()=>{muted=!muted;$('#mute').setAttribute('aria-pressed',String(muted));$('#mute').setAttribute('aria-label',muted?'Activar sonido':'Silenciar sonido');$('#mute').textContent=muted?'⊘':'♫';if(!muted)audioReady();else gameFx?.stopVictory();if(bus)bus.gain.value=muted?0:.77;syncMusic();});
 $('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('En móvil: gira la pantalla para tener más espacio.',2500);}catch{toast('El navegador no permite pantalla completa.',2500);}});
@@ -126,12 +155,12 @@ function setMode(m){if(m!=='end')gameFx?.stopVictory();mode=m;document.body.clas
 function start(replay=false){
  audioReady();if(audio&&bus)bus.gain.value=muted?0:.77;
  if($('#finish').open)$('#finish').close();
- if(!replay){quizMode=chosenMode;turnStyle=chosenTurn;}
+ if(!replay){quizMode=chosenMode;turnStyle=chosenTurn;roundNotes=[...chosenNotes];}
  if(quizMode==='math'&&mathRemaining?.length===0)mathRemaining=null;
  $('#dock-mode').textContent=quizMode==='math'?'TABLAS DEL 1 AL 10':'OÍDO MUSICAL';
  $('#dock-idle span').textContent='Siguiente pregunta en breve';
  if(!replay)registered=names.slice(0,n).map((s,i)=>s.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20)||('Jugador '+(i+1)));
- try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,quiz:chosenMode,turn:chosenTurn,turnPreference:2}));}catch{}
+ try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,quiz:chosenMode,turn:chosenTurn,turnPreference:2,notes:chosenNotes}));}catch{}
  riders=registered.map((name,i)=>({id:i,name,color:colors[i],steer:null,snapHeading:null,distance:0,speedPct:0,creditUntil:0,correct:0,alive:true}));
  resetDeck();setMode('count');
  const {width,height}=canvas.getBoundingClientRect();const aspect=width/Math.max(1,height);
@@ -181,9 +210,17 @@ window.addEventListener('keydown',e=>{if(mode!=='race'&&mode!=='count'||e.repeat
 window.addEventListener('keyup',e=>steerOff('k'+e.code));
 window.addEventListener('blur',releaseSteering);
 function drawFromBag(){
- if(!bag.length){bag=Array.from({length:14},(_,i)=>[1+i%7,i<7]);for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}}
- const [shown,match]=bag.pop();let heard=shown;if(!match){
- const near=[shown-2,shown-1,shown+1,shown+2].filter(v=>v>=0&&v<8);heard=near[Math.floor(Math.random()*near.length)];}
+ if(!bag.length){
+  bag=roundNotes.flatMap(i=>[[i,true],[i,false]]);
+  for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
+ }
+ const [shown,match]=bag.pop();let heard=shown;
+ if(!match){
+  const alternatives=roundNotes.filter(i=>i!==shown);
+  const close=alternatives.filter(i=>Math.abs(i-shown)<=2);
+  const choices=close.length?close:alternatives;
+  heard=choices[Math.floor(Math.random()*choices.length)];
+ }
  return {shown,match,heard};
 }
 function drawQuestion(t){
