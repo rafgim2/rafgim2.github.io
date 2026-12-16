@@ -105,6 +105,13 @@ function drawMathQuestion(){
 }
 function questionVisible(show){
  $('#challenge').hidden=!show;$('#dock-idle').hidden=show;
+ $('#quiz-verdict').hidden=true;
+}
+function showVerdict(match){
+ if(typeof match!=='boolean')return;
+ const badge=$('#quiz-verdict'),label=tr(match?'Verdadero':'Falso');
+ badge.dataset.truth=String(match);badge.textContent=(match?'✓ ':'✕ ')+label;badge.hidden=false;
+ $('#question').textContent=label;
 }
 function audioReady(){
  if(muted)return;
@@ -297,10 +304,7 @@ function reveal(q,t){
 function result(q,t,winner){
  q.stage='done';q.hide=t+1750;nextQuiz=t+4400;
  $('#cue').textContent=winner?tr('⚡ {name} ACERTÓ',{name:winner.name}):tr('FIN DEL DUELO');
- if(q.kind==='math'){
-  $('#math-statement').textContent=q.a+' × '+q.b+' = '+q.actual;
-  $('#question').textContent=tr('Resultado correcto');
- }else $('#question').textContent=tr('Escrita: {shown} · Sonó: {heard}',{shown:tr(notes[q.shown]),heard:tr(notes[q.heard])});
+ showVerdict(q.match);
  $('#progress').style.transform='scaleX(0)';controls();
 }
 function expireQuestion(q,t){

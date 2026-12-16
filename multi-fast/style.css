@@ -247,3 +247,17 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
  body:not(.solo-play):not(.online-play) .answers .word{display:none}
  body:not(.solo-play):not(.online-play) .answers .answer-abbr{display:inline}
 }
+
+.in-game .challenge .challenge-visual{
+ width:100%;height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(4px,1.3dvh,12px)
+}
+.in-game .quiz-verdict{
+ flex:none;display:flex;align-items:center;justify-content:center;padding:.3em .76em;line-height:1;
+ border:1px solid currentColor;border-radius:.57em;letter-spacing:.07em;
+ font:900 clamp(.94rem,min(4.4vw,8dvh),1.85rem)/1.15 system-ui,sans-serif;text-transform:uppercase;
+ box-shadow:0 2px 9px #080918ba;text-shadow:0 1px 2px #050619;
+}
+.in-game .quiz-verdict[data-truth="true"]{color:#a7ffd0;background:#0b3329f2}
+.in-game .quiz-verdict[data-truth="false"]{color:#ffb5a9;background:#3e1a24f2}
+.in-game .challenge-visual:has(.quiz-verdict:not([hidden])) #staff{max-height:58%}
+.in-game .challenge:has(.challenge-visual){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}

@@ -89,25 +89,29 @@
   if(!q){if(question){question=null;questionKey='';questionVisible(false);}return;}
   const key=q.id+':'+q.stage;
   const changed=key!==questionKey;
-  questionKey=key;question={...q,attempts:new Set(q.attempts),closes:t+q.ms};
+  // During the result the server sends the product, not the original proposition.
+  // Keep the proposition received while this question was active; never show the product.
+  const proposal=q.kind!=='math'?undefined:q.stage!=='done'?q.value:question?.id===q.id?question.proposal:undefined;
+  questionKey=key;question={...q,proposal,attempts:new Set(q.attempts),closes:t+q.ms};
   if(!changed)return;
   questionVisible(true);visible('#staff',q.kind==='ear'&&q.stage!=='ready');
-  visible('#math-statement',q.kind==='math'&&q.stage!=='ready');
+  visible('#math-statement',q.kind==='math'&&q.stage!=='ready'&&Number.isFinite(proposal));
   if(q.stage==='ready'){
    $('#cue').textContent=q.kind==='math'?tr('DUELO DE TABLAS'):tr('DUELO DE OÍDO');
    $('#question').textContent=q.kind==='math'?tr('Prepárate para calcular'):tr('Prepárate para escuchar');
    $('#progress').style.transform='scaleX(1)';
   }else{
    if(q.kind==='math'){
-    $('#math-statement').textContent=q.a+' × '+q.b+' = '+q.value;
-    $('#question').textContent=q.stage==='open'?tr('¿Es correcta la multiplicación?'):tr('Resultado correcto');
+    $('#math-statement').textContent=Number.isFinite(proposal)?q.a+' × '+q.b+' = '+proposal:'';
+    $('#question').textContent=q.stage==='open'?tr('¿Es correcta la multiplicación?'):'';
    }else{
     setNote(q.shown);
     $('#staff').setAttribute('aria-label',tr('Nota escrita: {note}',{note:tr(notes[q.shown])}));
-    $('#question').textContent=q.stage==='open'?tr('¿Es la nota que suena?'):tr('Escrita: {shown} · Sonó: {heard}',{shown:tr(notes[q.shown]),heard:tr(notes[q.heard])});
+    $('#question').textContent=q.stage==='open'?tr('¿Es la nota que suena?'):'';
     if(q.stage==='open')playQuizNote(pitches[q.heard]);
    }
    $('#cue').textContent=q.stage==='open'?tr('VERDADERO O FALSO'):q.winner!=null?tr('⚡ {name} ACERTÓ',{name:riders[q.winner].name}):tr('FIN DEL DUELO');
+   if(q.stage==='done')showVerdict(q.kind==='math'?(Number.isFinite(proposal)?proposal===q.a*q.b:undefined):q.shown===q.heard);
    $('#progress').style.transform=q.stage==='done'?'scaleX(0)':'scaleX(1)';
   }
  }
