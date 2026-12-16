@@ -352,9 +352,14 @@ async function storeRank(payload){
   return {key:'saved',score:payload.score,alias};
  });
 }
-async function saveRank(){
+function saveRank(){
  const payload=pendingRank;
- if(!payload||payload.busy)return;
+ if(!payload||payload.busy)return payload?.write;
+ const result=saveRankOnce(payload);
+ payload.write=result;
+ return result;
+}
+async function saveRankOnce(payload){
  payload.busy=true;rankRetry.hidden=true;rankState={key:'saving'};translateRank();
  // Keep listening for a late confirmation even after offering a retry.
  const write=storeRank(payload).then(result=>{
@@ -456,6 +461,26 @@ const rankRequests=new WeakMap();
 document.querySelectorAll('[data-dt-ranking]').forEach(b=>b.onclick=openRanks);
 rankRetry.onclick=saveRank;
 const playerAliasKey='dreamtouch-player-alias';
+function playRanked(alias,targetMode){
+ playerAlias=alias;runMode=targetMode;enabled=true;guidedOnly=false;
+ if(aliasDialog.open)aliasDialog.close();
+ const ready=beginPerformance();
+ rankProgress?.refresh(alias);
+ sdk().then(account).catch(()=>{});
+ return ready;
+}
+window.dtShuffleGame={
+ finishedMode:()=>!rankResult.hidden?runMode:null,
+ waitForScore:()=>pendingRank?.write,
+ start(mode,showAlias){
+  pickedMode=mode;translateRank();
+  let alias='';
+  try{alias=normalizeAlias(localStorage.getItem(playerAliasKey)||'');}catch(e){}
+  if(alias)return playRanked(alias,mode);
+  // No valid existing alias: the ordinary competition control still asks for one.
+  if(showAlias)gameButton.click();
+ }
+};
 gameButton.onclick=()=>{
  translateRank();
  aliasError.textContent='';
@@ -471,10 +496,7 @@ el('dtGameForm').addEventListener('submit',e=>{
  if(!alias){aliasError.textContent=copy().bad;aliasInput.focus();return;}
  aliasInput.value=alias;playerAlias=alias;
  try{localStorage.setItem(playerAliasKey,alias);}catch(e){}
- runMode=pickedMode;enabled=true;guidedOnly=false;aliasDialog.close();beginPerformance();
- rankProgress?.refresh(alias);
- // Authenticate in background without delaying the native audio gesture.
- sdk().then(account).catch(()=>{});
+ playRanked(alias,pickedMode);
 });
 const choiceRow=el('start').closest('.dt-listen-choices');if(choiceRow)choiceRow.insertBefore(gameButton,el('start').nextSibling);
 let guidedButton=null;

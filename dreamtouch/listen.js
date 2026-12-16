@@ -132,10 +132,108 @@ async function begin(){if(preparing||running||starting)return;preparing=true;con
 // Read-only audio clock for tracks that opt into a score display.
 if(document.documentElement.hasAttribute('data-dt-notation'))window.dtNotationListenClock=()=>running&&ac?ac.currentTime-clock:null;
 listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel();goHome();});for(const id of ['reset','exit','home','again','start'])document.getElementById(id)?.addEventListener('click',()=>{if(running||preparing)cancel();},true);document.addEventListener('visibilitychange',()=>{if(document.hidden&&(running||preparing)){cancel();goHome();}});
+/* A tab-local shuffle across the live catalogue. No personal data is stored here. */
+const shuffleKey='dt-shuffle-played-v1', nextKey='dt-shuffle-next-v1';
+const shuffleLabels={
+ es:['Otra canción al azar','Buscando otra canción…','Ya has pasado por todas las canciones sencillas de esta sesión.','No se ha podido cargar el catálogo. Vuelve a intentarlo.','Empezar esta canción'],
+ en:['Another random song','Finding another song…','You’ve gone through every easy song in this session.','Couldn’t load the catalogue. Please try again.','Start this song'],
+ 'zh-Hant':['隨機換一首','正在挑選下一首…','這次已經輪過所有簡單曲目。','無法載入曲目，請再試一次。','開始這首曲子']
+};
+const shuffleText=()=>shuffleLabels[document.documentElement.lang]||shuffleLabels.es;
+const songPattern=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const thisSong=location.pathname.replace(/\/index\.html$|\/$/,'').split('/').pop();
+const catalogueURL=new URL('catalog.json',document.currentScript.src);
+const visited=readVisited();
+function readVisited(){
+ try{const a=JSON.parse(sessionStorage.getItem(shuffleKey)||'[]');
+ return new Set(Array.isArray(a)?a.filter(s=>typeof s==='string'&&songPattern.test(s)):[]);}
+ catch(e){return new Set();}
+}
+function markVisited(song){
+ visited.add(song);
+ try{sessionStorage.setItem(shuffleKey,JSON.stringify([...visited]));}catch(e){}
+}
+let queued=null;
+try{
+ const q=JSON.parse(sessionStorage.getItem(nextKey)||'null');
+ if(q?.song===thisSong&&['play','listen','fixed','mobile'].includes(q.mode)&&
+    new URLSearchParams(location.search).get('from')==='shuffle'){
+  queued=q.mode;sessionStorage.removeItem(nextKey);
+ }
+}catch(e){}
+let completedMode='play';
+listen.addEventListener('click',()=>{completedMode='listen';},true);
+startEl.addEventListener('click',()=>{completedMode='play';},true);
+const more=document.createElement('button'),moreStatus=document.createElement('p');
+more.id='dt-shuffle-next';more.type='button';more.className='dt-listen-button';
+moreStatus.id='dt-shuffle-status';moreStatus.hidden=true;moreStatus.setAttribute('role','status');
+const after=document.getElementById('again');
+after.after(more,moreStatus);
+const shuffleCSS=document.createElement('style');shuffleCSS.textContent=
+ '#finish{justify-content:safe center}#finish>*{flex-shrink:0}#dt-shuffle-next,#dt-shuffle-status{color:var(--dt-shuffle-ink,inherit)}#dt-shuffle-next{margin:8px 0 2px}#dt-shuffle-status{font:500 13px/1.35 system-ui,sans-serif;max-width:32ch;margin:6px 0}#dt-shuffle-start{font-weight:750;margin:4px 0}';
+document.head.append(shuffleCSS);
+const finishCopy=finish.querySelector('.copy');
+if(finishCopy)finish.style.setProperty('--dt-shuffle-ink',getComputedStyle(finishCopy).color);
+let shuffleStatus=0,shuffleBusy=false,shuffleEnded=false,continuation=null,continuationMode='play';
+function translateShuffle(){
+ const t=shuffleText();more.textContent='⤨ '+t[0];
+ moreStatus.hidden=!shuffleStatus;if(shuffleStatus)moreStatus.textContent=t[shuffleStatus];
+ if(continuation)continuation.textContent=continuationMode==='listen'?words().listen:t[4];
+}
+translateShuffle();
+new MutationObserver(translateShuffle).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+new MutationObserver(()=>{if(!perf.hidden&&idx===0&&songPattern.test(thisSong))markVisited(thisSong);})
+ .observe(perf,{attributes:true,attributeFilter:['hidden']});
+more.addEventListener('click',async()=>{
+ if(shuffleBusy||shuffleEnded||finish.hidden)return;
+ shuffleBusy=true;more.disabled=true;shuffleStatus=1;translateShuffle();
+ if(songPattern.test(thisSong))markVisited(thisSong);
+ const game=window.dtShuffleGame;
+ const mode=game?.finishedMode()||completedMode;
+ try{
+  const result=await fetch(catalogueURL,{cache:'no-cache'});
+  if(!result.ok)throw Error('catalogue');
+  const catalogue=await result.json();
+  const available=[...new Set(catalogue.filter(x=>x.category==='simple'&&
+    typeof x.id==='string'&&songPattern.test(x.id)&&!visited.has(x.id)).map(x=>x.id))];
+  if(!available.length){shuffleEnded=true;shuffleStatus=2;return;}
+  const song=available[Math.floor(Math.random()*available.length)];
+  // Keep the existing competition save alive until it settles.
+  await game?.waitForScore();
+  if(finish.hidden){shuffleStatus=0;return;}
+  markVisited(song);
+  try{sessionStorage.setItem(nextKey,JSON.stringify({song,mode}));}catch(e){}
+  location.assign(new URL('../'+song+'/?from=shuffle',catalogueURL).href);
+ }catch(e){shuffleStatus=3;}
+ finally{shuffleBusy=false;more.disabled=shuffleEnded||(shuffleStatus===1);translateShuffle();}
+});
+function launchShuffle(){
+ if(!queued)return;
+ const requested=continuationMode=queued;queued=null;
+ let busy=false;
+ const runNext=async(event)=>{
+  if(busy||intro.hidden)return;
+  busy=true;continuation.disabled=true;
+  try{
+   if(requested==='listen'){completedMode='listen';await begin();}
+   else if(requested==='play'){completedMode='play';await beginPerformance();}
+   else await window.dtShuffleGame?.start(requested,Boolean(event?.isTrusted));
+  }finally{busy=false;continuation.disabled=false;}
+ };
+ continuation=document.createElement('button');continuation.id='dt-shuffle-start';
+ continuation.type='button';continuation.className='dt-listen-button';
+ choices.before(continuation);continuation.addEventListener('click',runNext);
+ translateShuffle();
+ // Use the ordinary audio start path; a user gesture remains available where autoplay is blocked.
+ runNext().catch(()=>{});
+}
+
 if(!document.getElementById('dtGame')){
  const extension=document.createElement('script');
  const mode=document.documentElement.dataset.dtMode;
- extension.src=new URL(mode==='competition'?(document.documentElement.hasAttribute('data-dt-notation')?'game.js?v=31':'game.js?v=31'):'guided.js?v=3',document.currentScript.src).href;
+ extension.src=new URL(mode==='competition'?'game.js?v=32':'guided.js?v=3',document.currentScript.src).href;
+ extension.addEventListener('load',launchShuffle,{once:true});
+ extension.addEventListener('error',launchShuffle,{once:true});
  document.head.append(extension);
-}
+}else launchShuffle();
 })();
