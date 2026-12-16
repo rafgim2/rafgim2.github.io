@@ -261,3 +261,7 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 .in-game .quiz-verdict[data-truth="false"]{color:#ffb5a9;background:#3e1a24f2}
 .in-game .challenge-visual:has(.quiz-verdict:not([hidden])) #staff{max-height:58%}
 .in-game .challenge:has(.challenge-visual){grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+
+#difficulties{flex-wrap:wrap}
+#difficulties .ghost-level:not([aria-pressed="true"]){color:#eacbff;border-color:#b585e3;background:#251943}
+#difficulties .ghost-level[aria-pressed="true"]{color:#200c36;border-color:#d5a5ff;background:#d5a5ff;box-shadow:0 0 15px #ae71ff72}

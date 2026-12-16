@@ -131,6 +131,10 @@ const mfTranslations=Object.freeze({
   "Normal",
   "普通"
  ],
+ "Máquina Fantasma": [
+  "Phantom Machine",
+  "幽靈機車"
+ ],
  "Difícil": [
   "Hard",
   "困難"
