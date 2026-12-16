@@ -1,5 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const SERIES_WINS=3;
+let seriesFinished=false;
 const ROUND=45000,STEP=196,FRAME_STEP=1000/120,STEER_RATE=Math.PI/420,MIN_TAP=46;
 let W=64,H=27, online=null;
 const colors=['#50fce6','#ff72bf','#ffe37f','#9d8aff'];
@@ -197,6 +199,8 @@ function controls(){
 function setMode(m){if(m==='race'&&mode!=='race')arenaPulseAt=performance.now()+ARENA_PULSE_DELAY;if(m!=='end')gameFx?.stopVictory();mode=m;document.body.classList.toggle('in-game',m!=='setup');document.body.classList.toggle('solo-play',m!=='setup'&&soloRunning());$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';$('#question-dock').hidden=m==='setup';syncMusic(m==='count');}
 function start(replay=false){
  audioReady();if(audio&&bus)bus.gain.value=muted?0:.77;
+ if(replay&&seriesFinished)return;
+ resetSeriesScreen();
  if($('#finish').open)$('#finish').close();
  if(!replay){quizMode=chosenMode;turnStyle=chosenTurn;roundNotes=[...chosenNotes];roundSolo=soloMenu;roundDifficulty=chosenDifficulty;}
  if(quizMode==='math'&&mathRemaining?.length===0)mathRemaining=null;
@@ -220,6 +224,7 @@ function start(replay=false){
 }
 $('#start').addEventListener('click',()=>{start();void enterFullscreen();});
 $('#replay').addEventListener('click',()=>{if(online?.active){online.rematch();return;}start(true);void enterFullscreen();});
+$('#new-series').addEventListener('click',()=>{if(!seriesFinished)return;if(online?.active){online.newSeries();return;}start(false);void enterFullscreen();});
 $('#setup').addEventListener('click',()=>{if(online?.active){online.leave();return;}$('#finish').close();setMode('setup');W=64;H=27;questionVisible(false);$('#callout').hidden=true;refreshOpponent();$('#clock').textContent='00:45';resize();$('#start').focus();});
 $('#finish').addEventListener('cancel',e=>{e.preventDefault();$('#setup').click();});
 function steerOn(i,d,token,tap=false){
@@ -436,23 +441,38 @@ function advance(t){
  if(t-simAt>125)simAt=t-125;
  while(mode==='race'&&simAt+FRAME_STEP<=t){simAt+=FRAME_STEP;raceStep(simAt,FRAME_STEP);}
 }
-function end(leaders,onlineWins){
+function resetSeriesScreen(){
+ seriesFinished=false;
+ $('#finish').classList.remove('series-won');
+ $('#new-series').hidden=true;$('#new-series').disabled=false;
+ $('#replay').hidden=false;$('#replay').disabled=false;$('#replay').textContent=tr('REVANCHA ↗');
+ $('#rematch-status').hidden=true;
+}
+function end(leaders,onlineWins,seriesChampionId=null){
  setMode('end');controls();questionVisible(false);$('#callout').hidden=true;
- const win=leaders.length===1?leaders[0]:null,d=$('#finish');d.style.setProperty('--champ',win?.color||'#69fce9');
- $('#resultTag').textContent=win?tr('CAMPEÓN DE LA ARENA'):tr('EMPATE EN LA ARENA');
- $('#winner').textContent=win?win.name:tr('¡Empate!');
- $('#resultDetail').textContent=win?(riders.filter(p=>p.alive).length===1?tr('Última moto en pie.'):tr('Tiempo cumplido. Más duelos acertados entre quienes siguieron en pista.')):(leaders.length?tr('{name} terminan igualados.',{name:new Intl.ListFormat(mfLanguage).format(leaders.map(p=>p.name))}):tr('Las últimas motos chocaron a la vez.'));
- $('#summary').replaceChildren(...riders.map(p=>{const s=document.createElement('span');s.textContent=p.name+': '+tr(p.correct===1?'{count} acierto':'{count} aciertos',{count:p.correct});s.style.color=p.color;return s;}));
+ const win=leaders.length===1?leaders[0]:null,d=$('#finish');
  if(!online?.active&&win)localWins[win.id]=(localWins[win.id]||0)+1;
  const scores=online?.active?(onlineWins||[]):localWins;
+ const champion=online?.active?(seriesChampionId==null?null:riders[seriesChampionId]):win&&scores[win.id]>=SERIES_WINS?win:null;
+ seriesFinished=!!champion;
+ d.classList.toggle('series-won',seriesFinished);
+ d.style.setProperty('--champ',(champion||win)?.color||'#69fce9');
+ $('#replay').hidden=seriesFinished;
+ $('#new-series').hidden=!seriesFinished;$('#new-series').disabled=false;$('#new-series').textContent=tr('NUEVA SERIE ↗');
+ if(champion&&!online?.active)$('#setup').textContent=tr('VOLVER AL MENÚ');
+ $('#resultTag').textContent=champion?tr('CAMPEÓN DE LA SERIE'):win?tr('CAMPEÓN DE LA ARENA'):tr('EMPATE EN LA ARENA');
+ $('#winner').textContent=champion?champion.name:win?win.name:tr('¡Empate!');
+ $('#resultDetail').textContent=champion?tr('¡Tres victorias! La serie ha terminado.'):win?(riders.filter(p=>p.alive).length===1?tr('Última moto en pie.'):tr('Tiempo cumplido. Más duelos acertados entre quienes siguieron en pista.')):(leaders.length?tr('{name} terminan igualados.',{name:new Intl.ListFormat(mfLanguage).format(leaders.map(p=>p.name))}):tr('Las últimas motos chocaron a la vez.'));
+ $('#summary').replaceChildren(...riders.map(p=>{const s=document.createElement('span');s.textContent=p.name+': '+tr(p.correct===1?'{count} acierto':'{count} aciertos',{count:p.correct});s.style.color=p.color;return s;}));
  $('#match-scores').replaceChildren(...riders.map(p=>{
   const span=document.createElement('span'),count=scores[p.id]||0;
   span.textContent=p.name+': '+tr(count===1?'{count} victoria':'{count} victorias',{count});span.style.color=p.color;return span;
  }));
- const art=$('.finish-art');art.innerHTML='';for(let i=0;i<70&&!lessMotion;i++){const p=document.createElement('i');p.style.cssText='--x:'+((Math.random()-.5)*140)+'vw;--y:'+((Math.random()-.4)*130)+'vh;--r:'+(Math.random()*1100-550)+'deg;--lag:'+(Math.random()*.38)+'s;--d:'+(1.45+Math.random()*1.55)+'s;--c:'+(i%3===0?(win?.color||'#69fce9'):colors[i%4]);art.append(p);}
+ const art=$('.finish-art');art.innerHTML='';for(let i=0;i<(champion?125:70)&&!lessMotion;i++){const p=document.createElement('i');p.style.cssText='--x:'+((Math.random()-.5)*140)+'vw;--y:'+((Math.random()-.4)*130)+'vh;--r:'+(Math.random()*1100-550)+'deg;--lag:'+(Math.random()*(champion?2.45:.38))+'s;--d:'+(champion?(3.2+Math.random()*2.9):(1.45+Math.random()*1.55))+'s;--c:'+(i%3===0?(win?.color||'#69fce9'):colors[i%4]);art.append(p);}
  if(!muted&&audio){
   const fallback=()=>{for(const [i,note] of [60,64,67,72,76,79,84].entries())tone(note,.52,audio.currentTime+.11+i*.09,.11,'triangle');};
-  if(!win){fallback();}
+  if(champion&&gameFx?.seriesVictory){gameFx.seriesVictory(lessMotion?.09:.52);}
+  else if(!win){fallback();}
   else if(!gameFx?.victory(lessMotion?.09:.52)){
    const flight=gameFx?.prepareVictory();
    if(!flight)fallback();

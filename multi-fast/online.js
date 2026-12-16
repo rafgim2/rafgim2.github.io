@@ -1,10 +1,11 @@
 'use strict';
 (()=>{
  const dialog=$('#online-dialog'), form=$('#online-form'), room=$('#online-room'), status=$('#online-status');
- const domain='multi-fast-revancha.onrender.com';
  const dev=['localhost','127.0.0.1'].includes(location.hostname);
- const api=dev?'http://'+location.hostname+':10000':'https://'+domain;
- const endpoint=api.replace(/^http/,'ws')+'/rooms';
+ const api=dev?'http://'+location.hostname+':10000':'https://multi-fast-series.onrender.com';
+ const previous=dev?'http://'+location.hostname+':10001':'https://multi-fast-revancha.onrender.com';
+ const initialQuery=new URLSearchParams(location.search);
+ let allowLegacyRoom=true;
  let ws,host=false,code='',entry='create',pending,inRoom=false,token=null,retry,epoch=0,stamp=0,remaining=0,questionKey='',lastLive=-1,shownStatus='',localN=2,lobbyCount=0,submittedQuestion=null;
  const visible=(id,on)=>{$(id).toggleAttribute('hidden',!on);};
  const log=s=>{status.textContent=tr(s);};
@@ -14,7 +15,7 @@
   if(ws){const s=ws;ws=null;if(s.readyState<=WebSocket.OPEN)s.close();}
  }
  function open(kind,inputCode='',message=''){
-  entry=kind;lobbyCount=0;dialog.classList.remove('guest-waiting');visible('#online-arrival',false);form.hidden=false;room.hidden=true;$('#online-submit').disabled=false;
+  entry=kind;allowLegacyRoom=true;lobbyCount=0;dialog.classList.remove('guest-waiting');visible('#online-arrival',false);form.hidden=false;room.hidden=true;$('#online-submit').disabled=false;
   $('#online-title').textContent=kind==='create'?tr('Crear sala online'):tr('Unirse a una sala');
   $('#online-submit').textContent=kind==='create'?tr('Crear sala'):tr('Entrar en la sala');
   const c=$('#online-code');c.required=kind==='join';c.value=inputCode;visible('#online-code-label',kind==='join');
@@ -31,17 +32,29 @@
   if(!name){$('#online-name').focus();return log('Escribe tu nombre.');}
   if(entry==='join'&&!/^\d{6}$/.test(inputCode)){$('#online-code').focus();return log('El código tiene seis cifras.');}
   try{sessionStorage.setItem('mf-online-name',name);}catch{}
-  clearSocket();pending={type:entry,v:2,name,code:inputCode,mode:chosenMode,turn:chosenTurn,notes:chosenNotes};
+  clearSocket();pending={type:entry,v:3,name,code:inputCode,mode:chosenMode,turn:chosenTurn,notes:chosenNotes};
   $('#online-submit').disabled=true;$('#online-close').textContent=tr('Cancelar');
   const id=epoch,until=performance.now()+80000;
+  let activeApi=api;
   log(tr('Conectando… El primer acceso puede tardar un poco.'));
   const connect=()=>{
    if(id!==epoch||!pending)return;
    if(performance.now()>until){clearSocket();$('#online-submit').disabled=false;return log(tr('No se pudo conectar. Inténtalo otra vez.'));}
-   const socket=new WebSocket(endpoint);ws=socket;
+   const socket=new WebSocket(activeApi.replace(/^http/,'ws')+'/rooms');ws=socket;
    const slow=setTimeout(()=>{if(socket.readyState===WebSocket.CONNECTING)socket.close();},12000);
    socket.addEventListener('open',()=>{clearTimeout(slow);if(ws===socket&&pending)send(pending);});
-   socket.addEventListener('message',e=>{if(ws!==socket)return;let m;try{m=JSON.parse(e.data);}catch{return;}receive(m);});
+   socket.addEventListener('message',e=>{
+    if(ws!==socket)return;
+    let m;try{m=JSON.parse(e.data);}catch{return;}
+    // Existing invite codes continue to work after moving new series to v3.
+    if(m.type==='error'&&m.message==='Esa sala no existe o ya se cerró.'
+       &&pending?.type==='join'&&pending.v===3&&allowLegacyRoom){
+     ws=null;socket.close();pending.v=2;activeApi=previous;
+     fetch(activeApi+'/healthz',{cache:'no-store'}).catch(()=>{});
+     connect();return;
+    }
+    receive(m);
+   });
    socket.addEventListener('close',()=>{
     clearTimeout(slow);if(ws!==socket)return;
     if(inRoom){quit(tr('Se perdió la conexión con la sala.'));return;}
@@ -65,13 +78,14 @@
  $('#online-exit').addEventListener('click',()=>quit());
  dialog.addEventListener('cancel',e=>{e.preventDefault();quit();});
  $('#online-copy').addEventListener('click',async()=>{
-  const link=new URL(location.pathname,location.origin);link.searchParams.set('sala',code);
+  const link=new URL(location.pathname,location.origin);link.searchParams.set('sala',code);link.searchParams.set('red','3');
   try{await navigator.clipboard.writeText(link.href);log(tr('Enlace copiado.'));}
   catch{log(tr('Comparte este código: {code}',{code}));}
  });
  $('#online-start').addEventListener('click',()=>{audioReady();send({type:'start'});void enterFullscreen();});
- const auto=new URLSearchParams(location.search).get('sala');if(/^\d{6}$/.test(auto||'')){open('join',auto);history.replaceState(null,'',location.pathname);}
+ const auto=initialQuery.get('sala');if(/^\d{6}$/.test(auto||'')){open('join',auto);allowLegacyRoom=initialQuery.get('red')!=='3';history.replaceState(null,'',location.pathname);}
  function begin(m){
+  resetSeriesScreen();
   if(dialog.open)dialog.close();if($('#finish').open)$('#finish').close();
   if(!online.active)localN=n;
   online.active=true;online.me=m.me;host=m.host;token=null;stamp=0;online.beat=0;lastLive=-1;questionKey='';shownStatus='';submittedQuestion=null;
@@ -153,12 +167,21 @@
   }
  }
  function showRematch(m){
-  const button=$('#replay'),note=$('#rematch-status'),votes=m.votes||[];
+  const final=m.seriesChampion!=null;
+  const button=$(final?'#new-series':'#replay'),note=$('#rematch-status'),votes=m.votes||[];
+  $('#replay').hidden=final;$('#new-series').hidden=!final;
   const accepted=votes.includes(online.me),rival=votes.find(id=>id!==online.me);
   button.hidden=false;button.disabled=!m.ready||accepted;
-  button.textContent=accepted?tr('ESPERANDO REVANCHA'):rival!=null?tr('ACEPTAR REVANCHA'):tr('REVANCHA ↗');
+  button.textContent=final
+   ?accepted?tr('ESPERANDO NUEVA SERIE'):rival!=null?tr('ACEPTAR NUEVA SERIE'):tr('NUEVA SERIE ↗')
+   :accepted?tr('ESPERANDO REVANCHA'):rival!=null?tr('ACEPTAR REVANCHA'):tr('REVANCHA ↗');
   const tally=m.total>2?' · '+tr('{count} de {total} listos',{count:votes.length,total:m.total}):'';
-  if(!m.ready)note.textContent=m.left?tr('{name} salió de la sala. No hay revancha.',{name:m.left}):tr('Ya no queda otro jugador en la sala.');
+  if(final){
+   if(!m.ready)note.textContent=tr('Ya no queda otro jugador en la sala.');
+   else if(accepted)note.textContent=tr('Esperando a que el resto acepte')+tally;
+   else if(rival!=null)note.textContent=tr('{name} propone una nueva serie',{name:riders[rival].name})+tally;
+   else note.textContent=m.left?tr('{name} salió de la sala.',{name:m.left}):'';
+  }else if(!m.ready)note.textContent=m.left?tr('{name} salió de la sala. No hay revancha.',{name:m.left}):tr('Ya no queda otro jugador en la sala.');
   else if(accepted)note.textContent=tr('Esperando a que el resto acepte')+(mfLanguage==='zh-Hant'?'。':'.')+tally;
   else if(rival!=null)note.textContent=tr('{name} ha pedido revancha',{name:riders[rival].name})+(mfLanguage==='zh-Hant'?'。':'.')+tally;
   else note.textContent=m.left?tr('{name} salió. Podéis pedir otra revancha.',{name:m.left}):'';
@@ -194,7 +217,7 @@
   if(m.type==='state')update(m);
   if(m.type==='event')fx(m);
   if(m.type==='finish'){
-   end(m.ids.map(i=>riders[i]),m.wins);
+   end(m.ids.map(i=>riders[i]),m.wins,m.seriesChampion);
    showRematch(m);
   }
   if(m.type==='rematch-state')showRematch(m);
@@ -220,7 +243,8 @@
    // Only the player who answered sees this early result. Everybody else can still answer.
    showVerdict(q.kind==='math'?(Number.isFinite(q.proposal)?q.proposal===q.a*q.b:undefined):q.shown===q.heard);
   },
-  rematch(){if(!$('#replay').disabled){audioReady();send({type:'rematch'});}},
+  rematch(){if(!seriesFinished&&!$('#replay').disabled){audioReady();send({type:'rematch'});}},
+  newSeries(){if(seriesFinished&&!$('#new-series').disabled){audioReady();send({type:'new-series'});}},
   leave:quit
  };
 })();

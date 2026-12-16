@@ -278,3 +278,31 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
  opacity:calc(.88 * var(--arena-beat,0));transform:scale(calc(1 + .013 * var(--arena-beat,0)));
 }
 @media(prefers-reduced-motion:reduce){.arena-action::after{display:none}.in-game .arena-action{transform:none}}
+
+/* Championship art is reserved for the third win, not individual rounds. */
+.series-hero{display:none;position:relative;isolation:isolate;width:min(100%,760px);margin:-.2rem auto 0;color:var(--champ,#67ffe8)}
+.series-bike{position:relative;z-index:1;display:block;width:100%;height:auto;max-height:36dvh;overflow:visible;filter:drop-shadow(0 13px 15px #18101fbb)}
+.series-orbit{position:absolute;inset:10% 12% 9%;z-index:0;border:1px solid #ffdb8d69;border-radius:49%;transform:rotate(-12deg);box-shadow:0 0 42px #f29e494d,inset 0 0 37px color-mix(in srgb,var(--champ,#67ffe8),transparent 65%)}
+.series-orbit::after{content:"";position:absolute;inset:14% 9%;border:1px dashed #ffdb8d77;border-radius:50%;transform:rotate(18deg)}
+#finish.series-won{background:radial-gradient(ellipse at 50% 32%,#6350307a,transparent 58%),radial-gradient(ellipse at 52% 42%,color-mix(in srgb,var(--champ,#67ffe8) 22%,#130c24),#080916 76%);}
+#finish.series-won .victory{width:min(97%,820px)}
+#finish.series-won .victory-bike{display:none}
+#finish.series-won .series-hero{display:block}
+#finish.series-won .victory h2{max-width:100%;overflow-wrap:anywhere;word-break:normal;color:#fff3cb;font-size:clamp(3.2rem,10.5vw,7.65rem);letter-spacing:-.07em;text-shadow:0 0 .22em #ffbf78b5,0 .04em .04em #261235}
+#finish.series-won #resultTag{color:#ffdc91;letter-spacing:.23em;font-size:clamp(.65rem,2.3vw,1.02rem)}
+#finish.series-won #new-series{background:linear-gradient(115deg,#fff3b4,#ffc86e);color:#322120;box-shadow:0 0 18px #ffa94a59}
+#finish.series-won #new-series:disabled{opacity:.62;box-shadow:none}
+#finish.series-won .finish-art i{box-shadow:0 0 11px var(--c)}
+#finish[open].series-won .series-bike{animation:mf-series-appear 1.15s cubic-bezier(.15,.83,.3,1) both,mf-series-hover 4.7s 1.15s ease-in-out infinite}
+#finish[open].series-won .series-orbit{animation:mf-series-orbit 4.5s ease-in-out infinite}
+@keyframes mf-series-appear{0%{opacity:0;transform:translateX(-22%) scale(.78)}58%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes mf-series-hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes mf-series-orbit{0%,100%{opacity:.6;transform:rotate(-12deg) scale(.96)}50%{opacity:1;transform:rotate(-12deg) scale(1.05)}}
+@media(max-height:460px){
+ #finish.series-won .series-bike{max-height:30dvh}
+ #finish.series-won .victory h2{font-size:clamp(2.4rem,8vw,4.7rem);margin-block:.05em}
+ #finish.series-won .victory #summary{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ #finish[open].series-won .series-bike,#finish[open].series-won .series-orbit{animation:none}
+}

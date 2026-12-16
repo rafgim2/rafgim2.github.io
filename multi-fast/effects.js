@@ -24,7 +24,7 @@ window.createMultiFastEffects = function (ac, bus) {
    data[i]=Math.tanh((crack+body+roll+sparks)*swell)*Math.min(1,(duration-t)/.11)*.87;
   }
  }
- let fanfare=null, loaded=null, winVoice=null, lastCrash=-10;
+ let fanfare=null, loaded=null, winVoice=null, lastCrash=-10, seriesVoice=null;
  function prepareVictory(){
   const url=window.neonTrackFiles?.victory;
   if(!url)return null;
@@ -46,6 +46,11 @@ window.createMultiFastEffects = function (ac, bus) {
   src.start(t+.005);
  }
  function stopVictory(){
+  if(seriesVoice){
+   const {gain,voices}=seriesVoice,t=ac.currentTime;seriesVoice=null;
+   gain.gain.cancelScheduledValues(t);gain.gain.setTargetAtTime(.0001,t,.016);
+   voices.forEach(o=>{try{o.stop(t+.075);}catch{}});
+  }
   if(!winVoice)return;
   const {src,gain}=winVoice,t=ac.currentTime;
   winVoice=null;
@@ -66,5 +71,29 @@ window.createMultiFastEffects = function (ac, bus) {
   src.start(start);
   return true;
  }
- return {crash,prepareVictory,victory,stopVictory};
+ function seriesVictory(delay=.09){
+  stopVictory();
+  const start=ac.currentTime+delay,len=7.15,main=ac.createGain(),voices=[],hz=m=>440*2**((m-69)/12);
+  main.gain.setValueAtTime(.65,start);main.gain.setValueAtTime(.65,start+len-.8);
+  main.gain.exponentialRampToValueAtTime(.0001,start+len);main.connect(bus);
+  const seq=seriesVoice={gain:main,voices};
+  function voice(note,offset,duration,peak,type='triangle'){
+   const t=start+offset,osc=ac.createOscillator(),gain=ac.createGain();
+   osc.type=type;osc.frequency.value=hz(note);gain.gain.setValueAtTime(.0001,t);
+   gain.gain.exponentialRampToValueAtTime(peak,t+.018);
+   gain.gain.exponentialRampToValueAtTime(Math.max(.0002,peak*.54),t+duration*.48);
+   gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+   osc.connect(gain).connect(main);osc.onended=()=>{osc.disconnect();gain.disconnect();};
+   voices.push(osc);osc.start(t);osc.stop(t+duration+.01);
+  }
+  const bass=[[0,48,1.3],[1.35,45,1.08],[2.5,53,.94],[3.55,55,1.19],[4.85,48,2.1]];
+  for(const [t,m,l] of bass){voice(m-12,t,l,.19,'sine');voice(m,t,l,.098);}
+  const chords=[[0,[60,64,67]],[1.35,[57,60,64]],[2.5,[60,65,69]],[3.55,[59,62,67]],[4.85,[60,64,67,72]]];
+  for(const [t,chord] of chords)for(const m of chord)voice(m,t,t<4.85?1.12:2.22,.083,'triangle');
+  [[0,72,.25],[.26,76,.27],[.53,79,.31],[.82,84,.58],[1.36,81,.24],[1.62,79,.27],[1.88,76,.31],[2.16,84,.55],[2.53,77,.26],[2.8,81,.29],[3.08,84,.48],[3.57,86,.23],[3.84,83,.26],[4.12,86,.32],[4.42,89,.38],[4.85,91,2.07],[5.41,88,.87],[5.88,96,.86]]
+   .forEach(([t,m,l])=>{voice(m,t,l,.103);voice(m+12,t,l*.65,.024,'sine');});
+  setTimeout(()=>{if(seriesVoice===seq)seriesVoice=null;main.disconnect();},(delay+len+.1)*1000);
+  return true;
+ }
+ return {crash,prepareVictory,victory,seriesVictory,stopVictory};
 };

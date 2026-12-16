@@ -1,4 +1,32 @@
 const mfTranslations=Object.freeze({
+ "CAMPEÓN DE LA SERIE": [
+  "SERIES CHAMPION",
+  "系列賽冠軍"
+ ],
+ "¡Tres victorias! La serie ha terminado.": [
+  "Three wins! The series is over.",
+  "拿下三勝！系列賽結束。"
+ ],
+ "NUEVA SERIE ↗": [
+  "NEW SERIES ↗",
+  "開始新系列賽 ↗"
+ ],
+ "ESPERANDO NUEVA SERIE": [
+  "WAITING FOR NEW SERIES",
+  "等待新系列賽"
+ ],
+ "ACEPTAR NUEVA SERIE": [
+  "ACCEPT NEW SERIES",
+  "接受新系列賽"
+ ],
+ "{name} propone una nueva serie": [
+  "{name} requested a new series",
+  "{name} 提議開始新系列賽"
+ ],
+ "{name} salió de la sala.": [
+  "{name} left the room.",
+  "{name} 已離開房間。"
+ ],
  "Multi-Fast · Acierta o acelera": [
   "Multi-Fast · Get it right or speed up",
   "Multi-Fast · 答對，否則加速"
