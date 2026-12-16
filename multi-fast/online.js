@@ -1,0 +1,188 @@
+'use strict';
+(()=>{
+ const dialog=$('#online-dialog'), form=$('#online-form'), room=$('#online-room'), status=$('#online-status');
+ const domain='multi-fast-salas.onrender.com';
+ const dev=['localhost','127.0.0.1'].includes(location.hostname);
+ const api=dev?'http://'+location.hostname+':10000':'https://'+domain;
+ const endpoint=api.replace(/^http/,'ws')+'/rooms';
+ let ws,host=false,code='',entry='create',pending,inRoom=false,token=null,retry,epoch=0,stamp=0,remaining=0,questionKey='',lastLive=-1,shownStatus='',localN=2;
+ const visible=(id,on)=>{$(id).toggleAttribute('hidden',!on);};
+ const log=s=>{status.textContent=s;};
+ const send=obj=>{if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));};
+ function clearSocket(){
+  epoch++;clearTimeout(retry);pending=null;
+  if(ws){const s=ws;ws=null;if(s.readyState<=WebSocket.OPEN)s.close();}
+ }
+ function open(kind,inputCode='',message=''){
+  entry=kind;form.hidden=false;room.hidden=true;$('#online-submit').disabled=false;
+  $('#online-title').textContent=kind==='create'?'Crear sala online':'Unirse a una sala';
+  $('#online-submit').textContent=kind==='create'?'Crear sala':'Entrar en la sala';
+  const c=$('#online-code');c.required=kind==='join';c.value=inputCode;visible('#online-code-label',kind==='join');
+  const label=$('#online-name');let saved='';try{saved=sessionStorage.getItem('mf-online-name')||'';}catch{}label.value=saved||names[0]||'';
+  log(message);$('#online-close').textContent='Volver';if(!dialog.open)dialog.showModal();
+ }
+ $('#online-create').addEventListener('click',()=>open('create'));
+ $('#online-join').addEventListener('click',()=>open('join'));
+ $('#online-code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);});
+ form.addEventListener('submit',e=>{
+  e.preventDefault();audioReady();
+  const name=$('#online-name').value.trim(),inputCode=$('#online-code').value;
+  if(!name)return log('Escribe tu nombre.');
+  try{sessionStorage.setItem('mf-online-name',name);}catch{}
+  clearSocket();pending={type:entry,v:1,name,code:inputCode,mode:chosenMode,turn:chosenTurn,notes:chosenNotes};
+  $('#online-submit').disabled=true;$('#online-close').textContent='Cancelar';
+  const id=epoch,until=performance.now()+80000;
+  log('Conectando… El primer acceso puede tardar un poco.');
+  const connect=()=>{
+   if(id!==epoch||!pending)return;
+   if(performance.now()>until){clearSocket();$('#online-submit').disabled=false;return log('No se pudo conectar. Inténtalo otra vez.');}
+   const socket=new WebSocket(endpoint);ws=socket;
+   const slow=setTimeout(()=>{if(socket.readyState===WebSocket.CONNECTING)socket.close();},12000);
+   socket.addEventListener('open',()=>{clearTimeout(slow);if(ws===socket&&pending)send(pending);});
+   socket.addEventListener('message',e=>{if(ws!==socket)return;let m;try{m=JSON.parse(e.data);}catch{return;}receive(m);});
+   socket.addEventListener('close',()=>{
+    clearTimeout(slow);if(ws!==socket)return;
+    if(inRoom){quit('Se perdió la conexión con la sala.');return;}
+    retry=setTimeout(connect,2500);
+   });
+  };
+  fetch(api+'/healthz',{cache:'no-store'}).catch(()=>{});
+  connect();
+ });
+ function quit(message=''){
+  send({type:'leave'});clearSocket();inRoom=false;host=false;token=null;
+  if(online.active){
+   online.active=false;n=localN;registration();document.body.classList.remove('online-play');visible('#online-strip',false);
+   if($('#finish').open)$('#finish').close();
+   $('#replay').hidden=false;$('#replay').disabled=false;$('#replay').textContent='REVANCHA ↗';$('#setup').textContent='CAMBIAR JUGADORES';
+   $('#setup').click();
+  }
+  if(message)open('join',code,message);else if(dialog.open)dialog.close();
+ }
+ $('#online-close').addEventListener('click',()=>quit());
+ $('#online-exit').addEventListener('click',()=>quit());
+ dialog.addEventListener('cancel',e=>{e.preventDefault();quit();});
+ $('#online-copy').addEventListener('click',async()=>{
+  const link=new URL(location.pathname,location.origin);link.searchParams.set('sala',code);
+  try{await navigator.clipboard.writeText(link.href);log('Enlace copiado.');}
+  catch{log('Comparte este código: '+code);}
+ });
+ $('#online-start').addEventListener('click',()=>{audioReady();send({type:'start'});void enterFullscreen();});
+ const auto=new URLSearchParams(location.search).get('sala');if(/^\d{6}$/.test(auto||'')){open('join',auto);history.replaceState(null,'',location.pathname);}
+ function begin(m){
+  if(dialog.open)dialog.close();if($('#finish').open)$('#finish').close();
+  if(!online.active)localN=n;
+  online.active=true;online.me=m.me;host=m.host;token=null;stamp=0;online.beat=0;lastLive=-1;questionKey='';shownStatus='';
+  n=m.names.length;W=m.w;H=m.h;quizMode=m.mode;turnStyle=m.turn;question=null;toastUntil=0;fxEnd=0;sparks=[];rings=[];
+  riders=m.names.map((name,i)=>({id:i,name,color:colors[i],speedPct:0,correct:0,creditUntil:0,alive:true,x:0,y:0,d:3,heading:0,trail:[]}));
+  $('#dock-mode').textContent=quizMode==='math'?'TABLAS DEL 1 AL 10':'OÍDO MUSICAL';
+  $('#dock-idle span').textContent='Siguiente pregunta en breve';$('#clock').textContent='00:45';
+  $('#callout').hidden=true;questionVisible(false);resetDeck();
+  document.body.classList.add('online-play');visible('#online-strip',true);
+  $('#online-you').textContent='Sala '+code+' · Tú: '+m.names[m.me];$('#online-you').style.color=colors[m.me];
+  $('#replay').hidden=!host;$('#replay').disabled=false;$('#replay').textContent='REVANCHA ↗';$('#setup').textContent='SALIR DE LA SALA';
+  setMode('count');controls();resize();window.scrollTo(0,0);
+ }
+ function showQuestion(q,t){
+  if(!q){if(question){question=null;questionKey='';questionVisible(false);}return;}
+  const key=q.id+':'+q.stage;
+  const changed=key!==questionKey;
+  questionKey=key;question={...q,attempts:new Set(q.attempts),closes:t+q.ms};
+  if(!changed)return;
+  questionVisible(true);visible('#staff',q.kind==='ear'&&q.stage!=='ready');
+  visible('#math-statement',q.kind==='math'&&q.stage!=='ready');
+  if(q.stage==='ready'){
+   $('#cue').textContent=q.kind==='math'?'DUELO DE TABLAS':'DUELO DE OÍDO';
+   $('#question').textContent=q.kind==='math'?'Prepárate para calcular':'Prepárate para escuchar';
+   $('#progress').style.transform='scaleX(1)';
+  }else{
+   if(q.kind==='math'){
+    $('#math-statement').textContent=q.a+' × '+q.b+' = '+q.value;
+    $('#question').textContent=q.stage==='open'?'¿Es correcta la multiplicación?':'Resultado correcto';
+   }else{
+    setNote(q.shown);
+    $('#staff').setAttribute('aria-label','Nota escrita: '+notes[q.shown]);
+    $('#question').textContent=q.stage==='open'?'¿Es la nota que suena?':'Escrita: '+notes[q.shown]+' · Sonó: '+notes[q.heard];
+    if(q.stage==='open')playQuizNote(pitches[q.heard]);
+   }
+   $('#cue').textContent=q.stage==='open'?'VERDADERO O FALSO':q.winner!=null?'⚡ '+riders[q.winner].name+' ACERTÓ':'FIN DEL DUELO';
+   $('#progress').style.transform=q.stage==='done'?'scaleX(0)':'scaleX(1)';
+  }
+ }
+ function update(m){
+  if(!online.active)return;
+  const t=performance.now();
+  if(m.phase==='race'&&mode==='count')setMode('race');
+  const count=stamp===0;
+  if(m.phase==='count'){
+   const beat=Math.ceil(m.go/800);
+   if(beat!==online.beat||count){online.beat=beat;if(beat<=3&&beat>0)tone(beat===1?67:62,.16,0,.18);}
+  }else if(mode==='race'&&online.beat>0){online.beat=0;tone(74,.17,0,.18);}
+  startAt=t+m.go;stamp=t;remaining=m.rem;
+  let live=0;
+  for(const [i,row] of m.players.entries()){
+   const p=riders[i],[x,y,heading,alive,speed,correct,credit,offset,tail,direction]=row;
+   const from=count||!alive?[x,y]:online.position(p,t);
+   Object.assign(p,{from,x,y,heading,alive,speedPct:speed,correct,creditUntil:credit?t+200:0,steer:direction==null?null:{direction,released:false},arrived:t});
+   p.trail.splice(offset,p.trail.length-offset,...tail);if(alive)live++;
+  }
+  showQuestion(m.q,t);
+  const label=mode+'|'+questionKey+'|'+m.players.map(r=>[r[3],r[4],r[6],r[9]].join()).join(';')+'|'+(m.q?.attempts.join()||'');
+  if(label!==shownStatus){shownStatus=label;controls();}
+  if(live!==lastLive){lastLive=live;$('#live-count').textContent=live+' EN PISTA';}
+ }
+ function fx(m){
+  const ridersFor=(m.ids||[]).map(i=>riders[i]).filter(Boolean);
+  if(m.kind==='crash'){ridersFor.forEach(p=>burst(p.x,p.y,p.color,66));crashSound();return;}
+  if(m.kind==='miss'){
+   const p=riders[m.id];burst(p.x,p.y,'#ffb05d',24,true);music?.miss();if(!audio||audio.currentTime>=noteUntil)tone(46,.18,0,.14,'triangle');
+   toast(p.name+' falló · Su moto: +'+m.speed+' %',2200);
+  }else if(m.kind==='correct'){
+   const p=riders[m.id];burst(p.x,p.y,p.color,14,true);ridersFor.forEach(q=>burst(q.x,q.y,'#ffb05d',24,true));
+   fxEnd=performance.now()+230;if(!audio||audio.currentTime>=noteUntil){tone(76,.21,0,.15,'triangle');tone(83,.24,(audio?.currentTime||0)+.095,.12);}
+   toast(p.name+' acertó · Se aceleran los rivales',3100);
+  }else if(m.kind==='timeout'){
+   ridersFor.forEach(p=>burst(p.x,p.y,'#ffb05d',24,true));music?.miss();toast('Se acabó el tiempo · Todas las motos aceleran',3000);
+  }
+ }
+ function receive(m){
+  if(m.type==='error'){if(pending){clearSocket();$('#online-submit').disabled=false;$('#online-close').textContent='Volver';}log(m.message);return;}
+  if(m.type==='closed'){quit(m.message);return;}
+  if(m.type==='joined'){host=m.host;inRoom=true;pending=null;return;}
+  if(m.type==='lobby'){
+   code=m.code;form.hidden=true;room.hidden=false;$('#online-title').textContent='Sala online';$('#online-close').textContent='Salir de la sala';$('#online-code-show').textContent=code;
+   $('#online-rules').textContent=(m.mode==='math'?'Tablas del 1 al 10':'Oído musical · '+m.notes.map(i=>notes[i]).join(', '))+' · '+(m.turn==='snap'?'Giro de 90°':'Giro progresivo');
+   $('#online-roster').replaceChildren(...m.members.map((name,i)=>{const li=document.createElement('li');li.textContent=name+(i===0?' · anfitrión':'');li.style.color=colors[i];return li;}));
+   $('#online-start').hidden=!host;$('#online-start').disabled=m.members.length<2;
+   log(host?(m.members.length<2?'Comparte el código y espera a otro jugador.':m.members.length+' de 4 jugadores en la sala.'):'Esperando a que el anfitrión empiece.');
+   return;
+  }
+  if(m.type==='begin'){begin(m);return;}
+  if(!online.active)return;
+  if(m.type==='state')update(m);
+  if(m.type==='event')fx(m);
+  if(m.type==='finish'){
+   end(m.ids.map(i=>riders[i]),m.wins);
+   if(!host)$('#replay').hidden=false;
+   $('#replay').disabled=!host||!m.ready;
+   if(!host)$('#replay').textContent=m.ready?'ESPERANDO REVANCHA':'SALA SIN RIVALES';
+  }
+  if(m.type==='replay-ready'){ $('#replay').disabled=!host||!m.ready;if(!host&&!m.ready)$('#replay').textContent='SALA SIN RIVALES'; }
+ }
+ online={
+  active:false,me:0,beat:0,
+  position(p,t){const f=Math.max(0,Math.min(1,(t-(p.arrived||t))/55)),from=p.from||[p.x,p.y];return [from[0]+(p.x-from[0])*f,from[1]+(p.y-from[1])*f];},
+  frame(t){
+   if(mode==='race'&&stamp){
+    const sec=Math.max(0,Math.ceil((remaining-Math.min(210,t-stamp))/1000)),label='00:'+String(sec).padStart(2,'0');
+    if($('#clock').textContent!==label)$('#clock').textContent=label;
+    if(question?.stage==='open')$('#progress').style.transform='scaleX('+Math.max(0,Math.min(1,(question.closes-t)/4200))+')';
+   }
+  },
+  steer(d,key,tap){token=key;send({type:'steer',d,tap});},
+  release(key){if(token!==null&&(key===null||key===token)){token=null;send({type:'release'});}},
+  answer(value){if(question?.stage==='open')send({type:'answer',id:question.id,value});},
+  rematch(){if(host){audioReady();send({type:'start'});}},
+  leave:quit
+ };
+})();

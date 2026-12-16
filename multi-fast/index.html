@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Multi-Fast: carreras de luz con retos de oído y matemáticas para 2 a 4 jugadores en una pantalla.">
+<meta name="description" content="Multi-Fast: carreras de luz con retos de oído y matemáticas para 2 a 4 jugadores, online o en una pantalla.">
 <link rel="canonical" href="https://rafgim2.github.io/multi-fast/">
 <meta name="theme-color" content="#070917"><title>Multi-Fast · Acierta o acelera</title>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 <body><main>
-<header class="top"><div class="brand"><svg viewBox="0 0 42 46" aria-hidden="true"><path d="M25 2 4 26h15l-4 18 23-26H24z"/></svg><div><h1>MULTI-<em>FAST</em></h1><small>OÍDO Y MATEMÁTICAS / MULTIJUGADOR LOCAL</small></div></div><div class="tools"><button id="mute" aria-label="Silenciar sonido" title="Sonido">♫</button><button id="full" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
+<header class="top"><div class="brand"><svg viewBox="0 0 42 46" aria-hidden="true"><path d="M25 2 4 26h15l-4 18 23-26H24z"/></svg><div><h1>MULTI-<em>FAST</em></h1><small>OÍDO Y MATEMÁTICAS / MULTIJUGADOR</small></div></div><div class="tools"><button id="mute" aria-label="Silenciar sonido" title="Sonido">♫</button><button id="full" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
 <section class="rig" id="rig">
 <div class="arena">
 <canvas id="terrain" aria-hidden="true"></canvas>
@@ -31,11 +31,13 @@
 <fieldset><legend>JUGADORES</legend><div class="number" id="players"><button type="button" data-count="2">2</button><button type="button" data-count="3">3</button><button type="button" data-count="4">4</button></div></fieldset>
 <div class="register" id="names"></div>
 </div>
-<button id="start" type="button" class="primary">ENTRAR EN LA ARENA <span>↗</span></button>
+<button id="start" type="button" class="primary">JUGAR EN LOCAL <span>↗</span></button>
+<div class="online-options"><button id="online-create" type="button" class="secondary">Crear sala online</button><button id="online-join" type="button" class="secondary">Unirse con código</button></div>
 </div>
 </div></div>
 
 <div class="deck" id="deck" hidden></div>
+<div class="online-strip" id="online-strip" hidden><span id="online-you"></span><button type="button" id="online-exit" class="secondary">Salir de la sala</button></div>
 <p class="footline"><span>MULTI-FAST // OÍDO Y MATEMÁTICAS</span><span>2–4 JUGADORES</span></p>
 </section>
 <footer class="creator-credit"><a class="creator-menu-link" href="https://www.youtube.com/@rafgim" target="_blank" rel="noopener noreferrer">© By Rafael Gimeno</a><span class="creator-race-label">© By Rafael Gimeno</span></footer>
@@ -67,5 +69,26 @@
 <path d="m249 113 20-12 34-4-17 13-38 10z" fill="currentColor" opacity=".23"/>
 <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" filter="url(#bike-glow)"><path d="m126 114 23-8 43-3 42 13 31-25 51-10 45-3 39 8 41 16" stroke-width="4"/><path d="m249 135 58-5 43-30 30-7M145 145l30 1m215 11 19 1" stroke-width="2.8"/><path d="m440 103 20 8" stroke="#e9ffff" stroke-width="4"/></g>
 <g fill="currentColor"><circle cx="80" cy="132" r="2"/><circle cx="112" cy="75" r="2.5" opacity=".55"/><circle cx="476" cy="78" r="2.1"/><circle cx="486" cy="146" r="1.5"/><path d="m459 55 4 5 5 1-5 2-2 5-1-5-5-2 5-1z" opacity=".8"/></g>
-</svg><p id="resultTag" class="eyebrow">CAMPEÓN DE LA ARENA</p><h2 id="winner"></h2><p id="resultDetail"></p><div id="summary"></div><div class="finish-buttons"><button class="primary" id="replay">REVANCHA ↗</button><button class="secondary" id="setup">CAMBIAR JUGADORES</button></div></div><footer class="creator-credit victory-credit">© By Rafael Gimeno</footer></dialog>
-<script src="tracks.js?v=3" defer></script><script src="music.js?v=1" defer></script><script src="effects.js?v=2" defer></script><script src="game.js?v=26" defer></script></body></html>
+</svg><p id="resultTag" class="eyebrow">CAMPEÓN DE LA ARENA</p><h2 id="winner"></h2><p id="resultDetail"></p><div id="summary"></div><section class="match-scoreboard" aria-labelledby="match-score-title"><h3 id="match-score-title">Marcador de victorias</h3><div id="match-scores"></div></section><div class="finish-buttons"><button class="primary" id="replay">REVANCHA ↗</button><button class="secondary" id="setup">CAMBIAR JUGADORES</button></div></div><footer class="creator-credit victory-credit">© By Rafael Gimeno</footer></dialog>
+<dialog id="online-dialog" aria-labelledby="online-title">
+<div class="online-box">
+<p class="eyebrow">MULTI-FAST · ONLINE</p>
+<h2 id="online-title">Crear sala online</h2>
+<p id="online-form-info">Cada jugador juega desde su propio dispositivo.</p>
+<form id="online-form">
+<label>Tu nombre<input id="online-name" type="text" maxlength="20" required autocomplete="off"></label>
+<label id="online-code-label" hidden>Código de sala<input id="online-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"></label>
+<button type="submit" class="primary" id="online-submit">Crear sala</button>
+</form>
+<div id="online-room" hidden>
+<p>Código de sala</p><output id="online-code-show"></output>
+<button id="online-copy" type="button" class="secondary">Copiar enlace de invitación</button>
+<p id="online-rules"></p>
+<ol id="online-roster"></ol>
+<button id="online-start" type="button" class="primary" disabled>Empezar partida</button>
+</div>
+<p role="status" id="online-status" aria-live="polite"></p>
+<button type="button" class="secondary" id="online-close">Volver</button>
+</div>
+</dialog>
+<script src="tracks.js?v=3" defer></script><script src="music.js?v=1" defer></script><script src="effects.js?v=2" defer></script><script src="game.js?v=27" defer></script><script src="online.js?v=1" defer></script></body></html>

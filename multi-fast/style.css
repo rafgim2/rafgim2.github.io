@@ -190,3 +190,28 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 }
 .in-game .challenge #staff path,.in-game .challenge #staff line{stroke:#f5ffff;filter:drop-shadow(0 1px 1.5px #030816)}
 .in-game .challenge #staff text,.in-game .challenge #staff ellipse{fill:#f5ffff;filter:drop-shadow(0 1px 1.5px #030816)}
+
+/* Private online rooms */
+.online-options{display:flex;justify-content:center;flex-wrap:wrap;gap:.45rem;margin-top:.56rem}
+.online-options .secondary{border-color:#57dcca85;color:#d7fffa;background:#0c1e31;font-size:clamp(.65rem,2.4vw,.84rem);padding:.46rem .7rem}
+#online-dialog{color:#eef8ff;border:1px solid #53ffe285;border-radius:20px;max-width:min(28rem, calc(100vw - 1.4rem));width:100%;max-height:calc(100dvh - 1.4rem);padding:clamp(.8rem,4vw,1.8rem);background:linear-gradient(150deg,#10213b,#070c22);box-shadow:0 0 42px #34ffdf26}
+#online-dialog::backdrop{background:#010719bf;backdrop-filter:blur(5px)}
+.online-box{display:grid;gap:.65rem}
+.online-box h2,.online-box p{margin:0}
+.online-box form,.online-box #online-room{display:grid;gap:.58rem}
+.online-box label{display:grid;gap:.27rem;font-size:.88rem}
+.online-box input{border:1px solid #5b7f9d;color:#eef8ff;background:#070e20;padding:.58rem .68rem;border-radius:.5rem;font:inherit;width:100%;box-sizing:border-box}
+.online-box output{color:#74ffe7;font:800 clamp(1.7rem,8vw,3rem) 'Neon Numerals',ui-monospace,monospace;letter-spacing:.18em;text-align:center;padding:.1em;line-height:1.15}
+#online-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem .6rem;margin:.13rem 0;padding-left:1.3rem}
+#online-roster li{overflow-wrap:anywhere}
+#online-status{min-height:1em;font-size:.85rem;color:#c5e0ff}
+.online-strip{display:flex;align-items:center;justify-content:space-between;gap:.6rem;font-size:.78rem;color:#ccf7f5}
+.online-strip button{padding:.32rem .62rem;font-size:.73rem}
+.online-options button:focus-visible,.online-box :focus-visible,.online-strip button:focus-visible{outline:2px solid #67ffe6;outline-offset:3px}
+#online-dialog [hidden],#online-strip[hidden],#deck [hidden]{display:none!important}
+.online-play .deck{grid-template-columns:minmax(0,1fr)}
+.online-play .deck .player{width:min(100%,36rem);justify-self:center}
+.match-scoreboard{margin:.65rem auto .3rem;max-width:31rem;width:100%;padding:.55rem .65rem;border:1px solid #90b8e052;border-radius:.7rem;background:#06122e82;box-sizing:border-box}
+.match-scoreboard h3{margin:0 0 .4rem;color:#deefff;font-size:clamp(.65rem,2.4vw,.86rem);letter-spacing:.07em;text-transform:uppercase}
+#match-scores{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem .55rem;font-size:clamp(.68rem,2.6vw,.88rem)}
+#match-scores span{padding:.19rem .45rem;border-radius:.4rem;background:#02091f9c;overflow-wrap:anywhere}
