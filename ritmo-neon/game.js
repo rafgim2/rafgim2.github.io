@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const ROUND=45000,STEP=196,FRAME_STEP=1000/120,STEER_RATE=Math.PI/930,MIN_TAP=94;
+const ROUND=45000,STEP=196,FRAME_STEP=1000/120,STEER_RATE=Math.PI/590,MIN_TAP=64;
 let W=64,H=27;
 const colors=['#50fce6','#ff72bf','#ffe37f','#9d8aff'];
 const pitches=[60,62,64,65,67,69,71,72], notes=['DO','RE','MI','FA','SOL','LA','SI','DO agudo'];
@@ -126,7 +126,7 @@ function start(replay=false){
  resetDeck();setMode('count');
  const {width,height}=canvas.getBoundingClientRect();const aspect=width/Math.max(1,height);
  W=aspect>=1?64:Math.max(32,Math.round(64*aspect));H=aspect<1?64:Math.max(21,Math.round(64/aspect));
- const seeds=[[.13,.11,7],[.86,.87,5],[.13,.29,7],[.86,.70,5]].map(([x,y,d])=>[Math.floor(x*W),Math.floor(y*H),d]),t=performance.now();startAt=t+2460;endAt=startAt+ROUND;nextQuiz=startAt+1900;
+ const seeds=[[.13,.28,3],[.86,.72,1],[.13,.57,3],[.86,.43,1]].map(([x,y,d])=>[Math.floor(x*W),Math.floor(y*H),d]),t=performance.now();startAt=t+2460;endAt=startAt+ROUND;nextQuiz=startAt+1900;
  tracks.clear();simAt=startAt;sparks=[];rings=[];bag=[];question=null;toastUntil=0;fxEnd=0;questionVisible(false);$('#callout').hidden=true;
  riders.forEach((p,i)=>{const [x,y,d]=seeds[i];Object.assign(p,{x,y,d,heading:Math.atan2(dir[d][1],dir[d][0]),trail:[[x,y]]});});
  controls();resize();window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));$('#clock').textContent='00:45';$('#live-count').textContent=n+' EN PISTA';
@@ -226,7 +226,7 @@ function positionAt(p,t){
  return [p.x+Math.cos(p.heading)*run,p.y+Math.sin(p.heading)*run];
 }
 function penalize(p,t){
- p.speedPct=p.speedPct?p.speedPct+24:48;
+ p.speedPct=p.speedPct?p.speedPct+48:96;
  burst(p.x,p.y,'#ffb05d',24,true);
 }
 function appendTrail(p,x,y){
@@ -245,7 +245,8 @@ function moveStep(p,t,dt){
  if(steer){
   const end=steer.released?Math.min(t,steer.minUntil):t;
   const elapsed=Math.max(0,end-Math.max(t-dt,steer.begins));
-  const [dx,dy]=dir[steer.direction],difference=angleDelta(p.heading,Math.atan2(dy,dx));
+  const [dx,dy]=dir[steer.direction],raw=angleDelta(p.heading,Math.atan2(dy,dx));
+  const difference=Math.abs(Math.abs(raw)-Math.PI)<1e-8?Math.PI:raw;
   const limit=elapsed*STEER_RATE;
   change=Math.max(-limit,Math.min(limit,difference));
   if(steer.released&&t>=steer.minUntil)p.steer=null;
@@ -387,7 +388,7 @@ function renderSignals(t){
   if(!p.alive)continue;
   const boosted=p.speedPct>0,credit=p.creditUntil>t;if(!boosted&&!credit)continue;
   const [x,y]=positionAt(p,t),label=boosted?(credit?'✓ +':'» +')+p.speedPct+' %':'✓ ACIERTO';
-  const base=(y+.5)*sy/ratio,lw=boosted?51:66,lx=Math.min(maxX-lw-3,Math.max(3,(x+.5)*sx/ratio-lw/2));
+  const base=(y+.5)*sy/ratio,lw=boosted?60:66,lx=Math.min(maxX-lw-3,Math.max(3,(x+.5)*sx/ratio-lw/2));
   let ly=base<30?base+14:base-28;
   if(labels.some(([a,b,w])=>Math.abs(ly-b)<18&&lx<a+w&&lx+lw>a))ly=base+14;
   ly=Math.min(maxY-21,Math.max(3,ly));labels.push([lx,ly,lw]);
