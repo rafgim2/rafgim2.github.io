@@ -43,7 +43,7 @@ const startEl=document.getElementById('start');
 startEl.insertAdjacentHTML('afterend',"<button type=\"button\" class=\"primary dt-game-button\" id=\"dtGame\">Competir</button>");
 (startEl.closest('.dt-listen-choices')||startEl).insertAdjacentHTML('afterend',"<button type=\"button\" class=\"secondary dt-ranking-button\" data-dt-ranking>Clasificación</button>");
 document.getElementById('again').insertAdjacentHTML('beforebegin',"<div id=\"dtRankResult\" hidden><p id=\"dtRankStatus\" role=\"status\"></p><button class=\"secondary\" type=\"button\" id=\"dtRankRetry\" hidden>Reintentar</button><section class=\"dt-final-board\" aria-labelledby=\"dtFinalRanksHeading\"><h2 id=\"dtFinalRanksHeading\">Clasificación</h2><p id=\"dtFinalRanksStatus\" role=\"status\"></p><ol id=\"dtFinalRanks\"></ol><button type=\"button\" class=\"secondary\" id=\"dtFinalRanksRetry\" hidden>Reintentar</button></section></div>");
-document.body.insertAdjacentHTML('beforeend',"<dialog id=\"dtAliasDialog\" class=\"dt-rank-dialog\" aria-labelledby=\"dtAliasHeading\"><form id=\"dtGameForm\"><h2 id=\"dtAliasHeading\">Competir</h2><label for=\"dtAlias\">Nombre o alias</label><input id=\"dtAlias\" maxlength=\"24\" autocomplete=\"off\" spellcheck=\"false\" required aria-describedby=\"dtAliasInfo dtAliasError\"><p id=\"dtAliasInfo\">Usa un apodo. Tu resultado será público.</p><p id=\"dtAliasError\" role=\"alert\"></p><button type=\"submit\" class=\"primary\" id=\"dtGameGo\">Empezar partida</button><button type=\"button\" class=\"secondary\" data-dt-close>Cancelar</button></form></dialog><dialog id=\"dtRanksDialog\" class=\"dt-rank-dialog\" aria-labelledby=\"dtRanksHeading\"><h2 id=\"dtRanksHeading\">Clasificación</h2><p id=\"dtRanksStatus\" role=\"status\"></p><ol id=\"dtRanks\"></ol><button type=\"button\" class=\"secondary\" data-dt-close>Cerrar</button></dialog>");
+document.body.insertAdjacentHTML('beforeend',"<dialog id=\"dtAliasDialog\" class=\"dt-rank-dialog\" aria-labelledby=\"dtAliasHeading\"><form id=\"dtGameForm\"><h2 id=\"dtAliasHeading\">Competir</h2><label for=\"dtAlias\">Nombre o alias</label><input id=\"dtAlias\" maxlength=\"24\" autocomplete=\"off\" spellcheck=\"false\" required aria-describedby=\"dtAliasInfo dtAliasError\"><p id=\"dtAliasInfo\">Usa un apodo. Tu resultado será público.</p><p id=\"dtAliasError\" role=\"alert\"></p><button type=\"submit\" class=\"primary\" id=\"dtGameGo\">Empezar partida</button><button type=\"button\" class=\"secondary\" data-dt-close>Cancelar</button></form></dialog><dialog id=\"dtRanksDialog\" class=\"dt-rank-dialog\" aria-labelledby=\"dtRanksHeading\"><h2 id=\"dtRanksHeading\">Clasificación</h2><p id=\"dtRanksStatus\" role=\"status\"></p><ol id=\"dtRanks\"></ol><button type=\"button\" class=\"secondary\" id=\"dtRanksRetry\" hidden>Reintentar</button><button type=\"button\" class=\"secondary\" data-dt-close>Cerrar</button></dialog>");
 const p=document.getElementById('pad'),panel=document.getElementById('performance');
 const layer=document.createElement('div');layer.id='guideTargets';p.append(layer);
 const fx=document.createElement('div');fx.id='guideScoreFx';fx.setAttribute('aria-hidden','true');p.append(fx);
@@ -192,11 +192,32 @@ const rankConfig={apiKey:'AIzaSyD5EAMg-0p54f8bPq8SVdZ_ePg5Xso3cmg',authDomain:'a
 const el=id=>document.getElementById(id);
 const gameButton=el('dtGame'),aliasDialog=el('dtAliasDialog'),ranksDialog=el('dtRanksDialog');
 const aliasInput=el('dtAlias'),aliasError=el('dtAliasError'),rankStatus=el('dtRankStatus'),rankResult=el('dtRankResult'),rankRetry=el('dtRankRetry');
-const ranks=el('dtRanks'),ranksStatus=el('dtRanksStatus');
+const ranks=el('dtRanks'),ranksStatus=el('dtRanksStatus'),ranksRetry=el('dtRanksRetry');
  const finalRanks=el('dtFinalRanks'),finalRanksStatus=el('dtFinalRanksStatus'),finalRanksRetry=el('dtFinalRanksRetry');
 let playerAlias='',run=0,pendingRank=null,rankState=null,sdkPromise=null,authPromise=null;
-const latestRealRanks=new Map(),cachedRankSeq=new Map();let rankReadSeq=0;
+const latestRealRanks=new Map(),readsInProgress=new Map();
+const rankCacheKey=mode=>'dt-board-cache-v1:'+rankPath(mode)[1];
 let confirmedRank=null,finalSnapshot=null;
+function rememberRankRows(mode,rows){
+ latestRealRanks.set(mode,rows);
+ try{
+  const cache=JSON.parse(sessionStorage.getItem('dt-board-cache-v1:index')||'[]').filter(k=>k!==rankCacheKey(mode));
+  cache.push(rankCacheKey(mode));
+  while(cache.length>35)sessionStorage.removeItem(cache.shift());
+  sessionStorage.setItem(rankCacheKey(mode),JSON.stringify({time:Date.now(),rows}));
+  sessionStorage.setItem('dt-board-cache-v1:index',JSON.stringify(cache));
+ }catch(e){}
+}
+function lastRankRows(mode){
+ if(latestRealRanks.has(mode))return latestRealRanks.get(mode);
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(rankCacheKey(mode))||'null');
+  if(saved&&Date.now()-saved.time<30*60*1000&&Array.isArray(saved.rows)){
+   return saved.rows.filter(row=>row&&typeof row.alias==='string'&&Number.isSafeInteger(row.score)&&row.score>=0&&row.score<=groups.length*100).slice(0,20);
+  }
+ }catch(e){}
+ return null;
+}
 function includeConfirmedRank(rows){
  if(!confirmedRank)return rows;
  const key=rankAliasKey(confirmedRank.alias);
@@ -210,17 +231,18 @@ function withinRankTime(promise,ms){
  return Promise.race([promise,end]).finally(()=>clearTimeout(timer));
 }
 function loadRankRows(mode){
- const seq=++rankReadSeq;
- return withinRankTime(readBestRanks(mode),6000).then(rows=>{
-  if(seq>(cachedRankSeq.get(mode)||0)){latestRealRanks.set(mode,rows);cachedRankSeq.set(mode,seq);}
-  return rows;
- });
+ if(readsInProgress.has(mode))return readsInProgress.get(mode);
+ const request=withinRankTime(readBestRanks(mode),4500)
+  .then(rows=>{rememberRankRows(mode,rows);return rows;})
+  .finally(()=>{if(readsInProgress.get(mode)===request)readsInProgress.delete(mode);});
+ readsInProgress.set(mode,request);
+ return request;
 }
 function rankReferences(mode){return withinRankTime(starterScores(mode),1300).catch(()=>[]);}
 const statusCopy={
- es:{retrySave:'Reintentar guardado',retryRead:'Recargar clasificación',stale:'Última clasificación disponible. No se pudo actualizar.'},
- en:{retrySave:'Retry saving',retryRead:'Reload leaderboard',stale:'Last available leaderboard. Could not refresh.'},
- zh:{retrySave:'重試儲存',retryRead:'重新載入排行榜',stale:'顯示上次的排行榜，暫時無法更新。'}
+ es:{retrySave:'Reintentar guardado',retryRead:'Recargar clasificación',retrying:'Reintentando cargar la clasificación…',stale:'Última clasificación disponible. No se pudo actualizar.'},
+ en:{retrySave:'Retry saving',retryRead:'Reload leaderboard',retrying:'Retrying leaderboard…',stale:'Last available leaderboard. Could not refresh.'},
+ zh:{retrySave:'重試儲存',retryRead:'重新載入排行榜',retrying:'正在重新載入排行榜…',stale:'顯示上次的排行榜，暫時無法更新。'}
 };
 const statusWords=()=>statusCopy[document.documentElement.lang.split('-')[0]]||statusCopy.es;
 const ui={
@@ -262,6 +284,7 @@ function translateModeControls(){
  }
  el('dtRanksHeading').textContent=modeHeading(boardMode);
  el('dtFinalRanksHeading').textContent=modeHeading(runMode);
+ ranksRetry.textContent=statusWords().retryRead;
 }
 const fmt=n=>new Intl.NumberFormat(document.documentElement.lang||'es').format(n);
 function translateRank(){
@@ -324,7 +347,7 @@ async function readBestRanks(mode){
    if(typeof d.alias!=='string'||!Number.isSafeInteger(d.score)||d.score<0||d.score>groups.length*100)continue;
    const key=rankAliasKey(d.alias);
    if(!key)continue;
-   if(!best.has(key)||d.score>best.get(key).score)best.set(key,d);
+   if(!best.has(key)||d.score>best.get(key).score)best.set(key,{alias:d.alias,score:d.score});
   }
   if(result.docs.length<30)break;
   cursor=result.docs.at(-1);
@@ -395,8 +418,7 @@ const rankRequests=new WeakMap();
   note.textContent=copy().practiceNote;note.hidden=!entries.some(d=>d.reference);
  }
  function paintFinalSnapshot(){
-  const available=finalSnapshot?.rows??latestRealRanks.get(runMode);
-  if(!available)return;
+  const available=finalSnapshot?.rows??lastRankRows(runMode)??[];
   const rows=includeConfirmedRank(available);
   const entries=mergeRanks(rows,finalSnapshot?.references??[]);
   if(entries.length)paintRanks(finalRanks,entries);
@@ -406,47 +428,54 @@ const rankRequests=new WeakMap();
   rankRequests.set(list,request);
   const current=()=>rankRequests.get(list)===request&&isVisible();
   if(!current())return;
-  // Do not tear down the board while saving or refreshing the network snapshot.
   const isFinal=list===finalRanks;
   const withPlayer=rows=>isFinal?includeConfirmedRank(rows):rows;
-  if(!list.childElementCount){
-   const snapshot=latestRealRanks.get(mode);
-   const cached=snapshot?withPlayer(snapshot):[];
-   if(cached.length)paintRanks(list,cached);
-  }
-  status.textContent=list.childElementCount?'':copy().loading;
+  const showLatest=()=>{
+   const snapshot=lastRankRows(mode);
+   if(!list.childElementCount){
+    const visibleRows=withPlayer(snapshot??[]);
+    if(visibleRows.length)paintRanks(list,visibleRows);
+   }
+   return Boolean(snapshot?.length);
+  };
+  showLatest();
+  status.textContent=copy().loading;
   if(retry)retry.hidden=true;
   const seeds=rankReferences(mode);
-  try{
-   const results=await loadRankRows(mode);
-   if(!current())return;
-   if(isFinal)finalSnapshot={rows:results,references:[]};
-   const visibleRows=withPlayer(results);
-   paintRanks(list,visibleRows);
-   // Reference scores are optional, not part of the Firebase loading path.
-   status.textContent=visibleRows.length?'':copy().empty;
-   const reference=await seeds;
-   if(!current())return;
-   if(isFinal)finalSnapshot={rows:results,references:reference};
-   const entries=mergeRanks(withPlayer(results),reference);
-   if(isFinal&&rankState?.key==='best')translateRank();
-   paintRanks(list,entries);
-   status.textContent=entries.length?'':copy().empty;
-  }catch(err){
-   if(!current())return;
-   if(!list.childElementCount){
-    const snapshot=latestRealRanks.get(mode);
-   const cached=snapshot?withPlayer(snapshot):[];
-    if(cached.length)paintRanks(list,cached);
+  for(let attempt=0;attempt<2;attempt++){
+   try{
+    const results=await loadRankRows(mode);
+    if(!current())return;
+    if(isFinal)finalSnapshot={rows:results,references:[]};
+    const visibleRows=withPlayer(results);
+    paintRanks(list,visibleRows);
+    status.textContent=visibleRows.length?'':copy().empty;
+    const reference=await seeds;
+    if(!current())return;
+    if(isFinal)finalSnapshot={rows:results,references:reference};
+    const entries=mergeRanks(withPlayer(results),reference);
+    paintRanks(list,entries);
+    if(isFinal&&rankState?.key==='best')translateRank();
+    status.textContent=entries.length?'':copy().empty;
+    return;
+   }catch(err){
+    if(!current())return;
+    if(attempt===0){
+     status.textContent=statusWords().retrying;
+     await new Promise(resolve=>setTimeout(resolve,700));
+     if(!current())return;
+     continue;
+    }
+    const previous=showLatest();
+    status.textContent=previous?statusWords().stale:copy().loadError;
+    if(retry)retry.hidden=false;
    }
-   status.textContent=list.childElementCount?statusWords().stale:copy().loadError;
-   if(retry)retry.hidden=false;
   }
  }
  function readBoard(mode){
   boardMode=mode;translateModeControls();
   ranks.replaceChildren();rankNotes.get(ranks).hidden=true;
-  return readRanks(ranks,ranksStatus,()=>ranksDialog.open&&boardMode===mode,null,mode);
+  return readRanks(ranks,ranksStatus,()=>ranksDialog.open&&boardMode===mode,ranksRetry,mode);
  }
  function openRanks(){
   if(!ranksDialog.open)ranksDialog.showModal();
@@ -457,6 +486,11 @@ const rankRequests=new WeakMap();
   return readRanks(finalRanks,finalRanksStatus,()=>run===currentRun&&!rankResult.hidden,finalRanksRetry,mode);
  }
  finalRanksRetry.onclick=refreshFinalRanks;
+ ranksRetry.onclick=()=>readBoard(boardMode);
+ window.addEventListener('online',()=>{
+  if(!rankResult.hidden)refreshFinalRanks();
+  if(ranksDialog.open)readBoard(boardMode);
+ });
  document.querySelectorAll('[data-dt-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.querySelectorAll('[data-dt-ranking]').forEach(b=>b.onclick=openRanks);
 rankRetry.onclick=saveRank;

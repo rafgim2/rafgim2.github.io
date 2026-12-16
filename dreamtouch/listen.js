@@ -195,16 +195,15 @@ moreStatus.id='dt-shuffle-status';moreStatus.hidden=true;moreStatus.setAttribute
 const after=document.getElementById('again');
 after.after(more,moreStatus);
 const shuffleCSS=document.createElement('style');shuffleCSS.textContent=
- '#finish{justify-content:safe center}#finish>*{flex-shrink:0}#dt-shuffle-next,#dt-shuffle-status{color:var(--dt-shuffle-ink,inherit)}#dt-shuffle-next{margin:8px 0 2px}#dt-shuffle-status{font:500 13px/1.35 system-ui,sans-serif;max-width:32ch;margin:6px 0}#dt-shuffle-start{font-weight:750;margin:4px 0}'+
+ '#finish{justify-content:safe center}#finish>*{flex-shrink:0}#dt-shuffle-next,#dt-shuffle-status{color:var(--dt-shuffle-ink,inherit)}#dt-shuffle-next{margin:8px 0 2px}#dt-shuffle-status{font:500 13px/1.35 system-ui,sans-serif;max-width:32ch;margin:6px 0}#dt-shuffle-start{font-weight:750;margin:4px 0}#finish #dt-shuffle-next{background:#166a40;color:#fff;border:1px solid #6bdd99;font-weight:750}#finish #dt-shuffle-next:not(:disabled):hover{background:#1b784b}#finish #dt-shuffle-next:focus-visible,#dt-shuffle-start:focus-visible{outline:2px solid #8ce9b2;outline-offset:3px}.dt-shuffle-waiting{margin:0;color:#e3c88a}.dt-shuffle-waiting:empty{display:none}.dt-shuffle-open{color:#e4e9f4;font-size:13px;text-decoration:underline}#dt-shuffle-intro [hidden]{display:none!important}'+
  "#dt-shuffle-intro{box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;overflow:auto;background:radial-gradient(ellipse at 50% 24%,#233857,#090e1b 72%);color:#f5f7fd;text-align:center;font-family:system-ui,sans-serif}\n#dt-shuffle-intro::backdrop{background:#090e1b}\n.dt-shuffle-card{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(7px,2.4dvh,22px);padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}\n.dt-shuffle-kicker{margin:0;color:#e3c88a;text-transform:uppercase;letter-spacing:.18em;font-size:clamp(10px,2.6dvh,13px);font-weight:650}\n#dt-shuffle-title{margin:0;outline:none;color:inherit;line-height:1.13;font-size:clamp(21px,min(7.5vw,7.6dvh),48px);font-weight:750;max-width:min(100%,25ch);text-wrap:balance;overflow-wrap:anywhere}\n.dt-shuffle-art{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;width:min(72vw,48dvh,330px);aspect-ratio:1;border-radius:20px;overflow:hidden;background:#16253c;box-shadow:0 12px 40px #0008,0 0 0 1px #ffffff38}\n.dt-shuffle-art>img,.dt-shuffle-art>svg{display:block;width:100%;height:100%;object-fit:contain}\n.dt-shuffle-line{width:min(42vw,150px);height:3px;border-radius:4px;background:#c9d4e54a;overflow:hidden}\n.dt-shuffle-line::before{content:\"\";display:block;width:100%;height:100%;background:#e3c88a;transform:scaleX(var(--dt-shuffle-progress,0));transform-origin:left center}\n";
 document.head.append(shuffleCSS);
 const finishCopy=finish.querySelector('.copy');
 if(finishCopy)finish.style.setProperty('--dt-shuffle-ink',getComputedStyle(finishCopy).color);
-let shuffleStatus=0,shuffleBusy=false,shuffleEnded=false,continuation=null,continuationMode='play';
+let shuffleStatus=0,shuffleBusy=false,shuffleEnded=false;
 function translateShuffle(){
  const t=shuffleText();more.textContent='⤨ '+t[0];
  moreStatus.hidden=!shuffleStatus;if(shuffleStatus)moreStatus.textContent=t[shuffleStatus];
- if(continuation)continuation.textContent=continuationMode==='listen'?words().listen:t[4];
 }
 translateShuffle();
 new MutationObserver(translateShuffle).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
@@ -233,7 +232,7 @@ more.addEventListener('click',async()=>{
  }catch(e){shuffleStatus=3;}
  finally{shuffleBusy=false;more.disabled=shuffleEnded||(shuffleStatus===1);translateShuffle();}
 });
-async function showShuffleIntro(image){
+function createShuffleIntro(){
  const modal=document.createElement('dialog');modal.id='dt-shuffle-intro';
  modal.setAttribute('aria-labelledby','dt-shuffle-title');
  modal.addEventListener('cancel',e=>e.preventDefault());
@@ -249,7 +248,11 @@ async function showShuffleIntro(image){
  eyebrow.textContent=({es:'A continuación',en:'Up next','zh-Hant':'下一首'})[lang]||'A continuación';
  title.textContent=intro.querySelector('h1')?.textContent?.trim()||'DreamTouch';
  layout.append(eyebrow,art,title,line);modal.append(layout);document.body.append(modal);
+ intro.style.visibility='hidden';
  modal.showModal();title.focus({preventScroll:true});
+ return {modal,layout,line};
+}
+async function holdShuffleIntro(image,art,line){
  if(image){
   const pic=new Image();pic.alt='';pic.src=image;
   try{
@@ -270,39 +273,61 @@ async function showShuffleIntro(image){
   }
   requestAnimationFrame(frame);
  });
- modal.close();modal.remove();
 }
 
-function launchShuffle(){
+async function launchShuffle(){
  if(!queued)return;
- const {mode:requested,image,prefs}=queued;continuationMode=requested;queued=null;
+ const {mode:requested,image,prefs}=queued;queued=null;
  let busy=false;
+ const {modal,layout,line}=createShuffleIntro();
+ const closeCover=()=>{observer.disconnect();modal.close();modal.remove();intro.style.removeProperty('visibility');};
+ const observer=new MutationObserver(()=>{if(!perf.hidden&&intro.hidden)closeCover();});
+ observer.observe(perf,{attributes:true,attributeFilter:['hidden']});
+ const waiting=document.createElement('p');waiting.className='dt-shuffle-waiting';waiting.setAttribute('role','status');
+ const button=document.createElement('button');button.id='dt-shuffle-start';button.type='button';
+ button.className='dt-listen-button';button.hidden=true;
+ const lang=document.documentElement.lang;
+ const labels=({
+  es:['Preparando la canción…','Toca para activar el sonido','Abrir la canción'],
+  en:['Getting the song ready…','Tap to enable sound','Open the song'],
+  'zh-Hant':['正在準備樂曲…','輕觸以啟用聲音','開啟樂曲']
+ })[lang]||['Preparando la canción…','Toca para activar el sonido','Abrir la canción'];
+ button.textContent=labels[1];
+ const openSong=document.createElement('a');openSong.href=location.pathname;openSong.textContent=labels[2];openSong.className='dt-shuffle-open';openSong.hidden=true;
+ layout.append(waiting,button,openSong);
+ function warmAudio(){try{ensureAudio().catch(()=>{});}catch(e){}}
+ // A tap on the preview can enable sound without shortening the four seconds.
+ modal.addEventListener('pointerdown',e=>{if(e.isTrusted&&!e.target.closest('button,a'))warmAudio();});
+ warmAudio();
  const runNext=async(event)=>{
   if(busy||intro.hidden)return;
-  busy=true;continuation.disabled=true;
+  busy=true;button.hidden=true;openSong.hidden=true;waiting.textContent=labels[0];
   try{
    if(requested==='listen'){completedMode='listen';await begin();}
    else if(requested==='play'){completedMode='play';await beginPerformance();}
-   else await window.dtShuffleGame?.start(requested,Boolean(event?.isTrusted));
-  }finally{busy=false;continuation.disabled=false;}
+   else if(window.dtShuffleGame)await window.dtShuffleGame.start(requested,Boolean(event?.isTrusted));
+  }catch(e){console.warn('DreamTouch shuffle start:',e);}
+  finally{
+   busy=false;
+   // If iOS needs a gesture, keep it on this cover, never send the player through the menu.
+   if(perf.hidden){
+    waiting.textContent='';button.hidden=false;openSong.hidden=false;
+   }
+  }
  };
- continuation=document.createElement('button');continuation.id='dt-shuffle-start';
- continuation.type='button';continuation.className='dt-listen-button';
- choices.before(continuation);continuation.addEventListener('click',runNext);
- translateShuffle();
- // Use the ordinary audio start path; a user gesture remains available where autoplay is blocked.
- showShuffleIntro(image).catch(()=>{}).then(async()=>{
-  if(document.readyState==='loading')
-   await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
-  applyShufflePreferences(prefs);
-  return runNext();
- }).catch(()=>{});
+ button.addEventListener('click',runNext);
+ try{await holdShuffleIntro(image,layout.querySelector('.dt-shuffle-art'),line);}catch(e){}
+ if(document.readyState==='loading')
+  await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+ applyShufflePreferences(prefs);
+ if(ac?.state==='running')await runNext();
+ else button.hidden=false;
 }
 
 if(!document.getElementById('dtGame')){
  const extension=document.createElement('script');
  const mode=document.documentElement.dataset.dtMode;
- extension.src=new URL(mode==='competition'?'game.js?v=32':'guided.js?v=3',document.currentScript.src).href;
+ extension.src=new URL(mode==='competition'?'game.js?v=33':'guided.js?v=3',document.currentScript.src).href;
  extension.addEventListener('load',launchShuffle,{once:true});
  extension.addEventListener('error',launchShuffle,{once:true});
  document.head.append(extension);
