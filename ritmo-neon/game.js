@@ -71,10 +71,10 @@ function start(replay=false){
  if($('#finish').open)$('#finish').close();
  if(!replay)registered=names.slice(0,n).map((s,i)=>s.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20)||('Jugador '+(i+1)));
  try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n}));}catch{}
- const seeds=[[8,7,3],[55,19,1],[54,6,2],[9,20,0]],t=performance.now();startAt=t+2460;endAt=startAt+ROUND;nextQuiz=startAt+1900;
+ const seeds=[[8,5,3],[55,21,1],[8,16,3],[55,10,1]],t=performance.now();startAt=t+2460;endAt=startAt+ROUND;nextQuiz=startAt+1900;
  occupied=new Uint8Array(W*H);sparks=[];rings=[];bag=[];question=null;toastUntil=0;fxEnd=0;$('#challenge').hidden=true;$('#callout').hidden=true;
  riders=registered.map((name,i)=>{const [x,y,d]=seeds[i];occupied[y*W+x]=i+1;return{id:i,name,x,y,d,color:colors[i],trail:[[x,y]],turns:[],due:startAt+STEP,boostUntil:0,correct:0,alive:true};});
- resetDeck();setMode('count');controls();resize();$('#clock').textContent='00:45';$('#live-count').textContent=n+' EN PISTA';
+ resetDeck();setMode('count');controls();resize();window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));$('#clock').textContent='00:45';$('#live-count').textContent=n+' EN PISTA';
  [62,64,67,74].forEach((v,i)=>tone(v,.17,(audio?.currentTime||0)+.03+i*.8,.18));
 }
 $('#start').addEventListener('click',()=>start());$('#replay').addEventListener('click',()=>start(true));
