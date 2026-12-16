@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const ROUND=45000,STEP=196,FRAME_STEP=1000/120,STEER_RATE=Math.PI/590,MIN_TAP=64;
+const ROUND=45000,STEP=196,FRAME_STEP=1000/120,STEER_RATE=Math.PI/420,MIN_TAP=46;
 let W=64,H=27;
 const colors=['#50fce6','#ff72bf','#ffe37f','#9d8aff'];
 const pitches=[60,62,64,65,67,69,71,72], notes=['DO','RE','MI','FA','SOL','LA','SI','DO agudo'];
@@ -138,10 +138,7 @@ $('#finish').addEventListener('cancel',e=>{e.preventDefault();$('#setup').click(
 function steerOn(i,d,token,tap=false){
  const p=riders[i];if(!p?.alive||(mode!=='race'&&mode!=='count'))return;
  const begins=Math.max(performance.now(),startAt);
- const [dx,dy]=dir[d],initialDelta=angleDelta(p.heading,Math.atan2(dy,dx));
- const bias=(d===0||d===1)?-1:1;
- const spin=(Math.abs(initialDelta)<1e-8||Math.abs(Math.abs(initialDelta)-Math.PI)<1e-8)?bias:Math.sign(initialDelta);
- p.steer={direction:d,token,begins,minUntil:begins+MIN_TAP,released:tap,spin};controls();
+ p.steer={direction:d,token,begins,minUntil:begins+MIN_TAP,released:tap};controls();
 }
 function steerOff(token){
  for(const p of riders)if(p.steer?.token===token){p.steer.released=true;controls();}
@@ -249,9 +246,11 @@ function moveStep(p,t,dt){
  if(steer){
   const end=steer.released?Math.min(t,steer.minUntil):t;
   const elapsed=Math.max(0,end-Math.max(t-dt,steer.begins));
-  // The chosen turn direction is locked for this press; crossing the arrow's
-  // absolute heading is not a stopping condition.
-  change=steer.spin*elapsed*STEER_RATE;
+  const [dx,dy]=dir[steer.direction],target=Math.atan2(dy,dx);
+  const raw=angleDelta(p.heading,target);
+  const difference=Math.abs(Math.abs(raw)-Math.PI)<1e-8?Math.PI:raw;
+  const limit=elapsed*STEER_RATE;
+  change=Math.max(-limit,Math.min(limit,difference));
   if(steer.released&&t>=steer.minUntil)p.steer=null;
  }
  const midpoint=p.heading+change/2,length=speedOf(p)*dt;
