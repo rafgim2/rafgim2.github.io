@@ -157,6 +157,49 @@ function markVisited(song){
  visited.add(song);
  try{sessionStorage.setItem(shuffleKey,JSON.stringify([...visited]));}catch(e){}
 }
+function existingShuffleHost(){
+ if(window===window.top)return null;
+ try{return window.top.location.origin===location.origin?window.top.dtShuffleHost:null;}
+ catch(e){return null;}
+}
+const shuffleParent=existingShuffleHost();
+// Keep the already-running piano in this tab while replacing only the song view.
+function openShuffledSong(url){
+ const host=shuffleParent||createShuffleHost();
+ if(!host?.open(url))location.assign(url);
+}
+function createShuffleHost(){
+ if(window!==window.top||ac?.state!=='running')return null;
+ if(window.dtShuffleHost)return window.dtShuffleHost;
+ const context=ac, app=document.getElementById('app');
+ let frame=null;
+ return window.dtShuffleHost={
+  audio(){return context.state==='running'?context:null;},
+  open(url){
+   const next=new URL(url,location.href);
+   if(next.origin!==location.origin||!/^\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(next.pathname)||
+     next.searchParams.get('from')!=='shuffle')return false;
+   if(frame){frame.contentWindow.location.replace(next.href);return true;}
+   frame=document.createElement('iframe');frame.id='dt-shuffle-frame';frame.title='DreamTouch';
+   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647;background:#090e1b';
+   frame.src=next.href;document.body.append(frame);
+   if(app){app.inert=true;app.setAttribute('aria-hidden','true');}
+   return true;
+  },
+  ready(view,title){
+   if(view!==frame?.contentWindow)return;
+   try{history.replaceState(history.state,'',view.location.pathname);document.title=title;}catch(e){}
+  }
+ };
+}
+if(shuffleParent){
+ const oldAudio=shuffleParent.audio();
+ if(oldAudio){
+  ac=oldAudio;master=ac.createGain();master.gain.value=.65;master.connect(ac.destination);
+  window.addEventListener('pagehide',()=>{try{master.disconnect();}catch(e){}},{once:true});
+ }
+ intro.querySelector('.dt-catalog-back')?.setAttribute('target','_top');
+}
 function shuffleToggle(id){
  const value=document.getElementById(id)?.getAttribute('aria-pressed');
  return value==='true'?true:value==='false'?false:null;
@@ -228,7 +271,8 @@ more.addEventListener('click',async()=>{
   if(finish.hidden){shuffleStatus=0;return;}
   markVisited(song);
   try{sessionStorage.setItem(nextKey,JSON.stringify({song,mode,image:shuffleImage(selected.image),prefs}));}catch(e){}
-  location.assign(new URL('../'+song+'/?from=shuffle',catalogueURL).href);
+  stopAll();
+  openShuffledSong(new URL('../'+song+'/?from=shuffle',catalogueURL).href);
  }catch(e){shuffleStatus=3;}
  finally{shuffleBusy=false;more.disabled=shuffleEnded||(shuffleStatus===1);translateShuffle();}
 });
@@ -253,12 +297,10 @@ function createShuffleIntro(){
  return {modal,layout,line};
 }
 async function holdShuffleIntro(image,art,line){
+ const duration=2000;
  if(image){
   const pic=new Image();pic.alt='';pic.src=image;
-  try{
-   const loaded=await Promise.race([pic.decode().then(()=>true).catch(()=>false),new Promise(resolve=>setTimeout(()=>resolve(false),1500))]);
-   if(loaded)art.replaceChildren(pic);
-  }catch(e){}
+  pic.decode().then(()=>{if(art.isConnected)art.replaceChildren(pic);}).catch(()=>{});
  }
  // Count only frames the player can actually see, even after switching apps.
  await new Promise(resolve=>{
@@ -267,8 +309,8 @@ async function holdShuffleIntro(image,art,line){
   document.addEventListener('visibilitychange',visibility);
   function frame(now){
    if(!document.hidden){if(last!==null)total+=now-last;last=now;}
-   if(total>=4000){document.removeEventListener('visibilitychange',visibility);resolve();return;}
-   line.style.setProperty('--dt-shuffle-progress',String(total/4000));
+   if(total>=duration){document.removeEventListener('visibilitychange',visibility);resolve();return;}
+   line.style.setProperty('--dt-shuffle-progress',String(total/duration));
    requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -280,6 +322,7 @@ async function launchShuffle(){
  const {mode:requested,image,prefs}=queued;queued=null;
  let busy=false;
  const {modal,layout,line}=createShuffleIntro();
+ shuffleParent?.ready(window,document.title);
  const closeCover=()=>{observer.disconnect();modal.close();modal.remove();intro.style.removeProperty('visibility');};
  const observer=new MutationObserver(()=>{if(!perf.hidden&&intro.hidden)closeCover();});
  observer.observe(perf,{attributes:true,attributeFilter:['hidden']});
@@ -293,12 +336,13 @@ async function launchShuffle(){
   'zh-Hant':['正在準備樂曲…','輕觸以啟用聲音','開啟樂曲']
  })[lang]||['Preparando la canción…','Toca para activar el sonido','Abrir la canción'];
  button.textContent=labels[1];
- const openSong=document.createElement('a');openSong.href=location.pathname;openSong.textContent=labels[2];openSong.className='dt-shuffle-open';openSong.hidden=true;
+ const openSong=document.createElement('a');openSong.href=location.pathname;openSong.target='_top';openSong.textContent=labels[2];openSong.className='dt-shuffle-open';openSong.hidden=true;
  layout.append(waiting,button,openSong);
  function warmAudio(){try{ensureAudio().catch(()=>{});}catch(e){}}
- // A tap on the preview can enable sound without shortening the four seconds.
+ // A tap on the preview can enable sound without shortening the preview.
  modal.addEventListener('pointerdown',e=>{if(e.isTrusted&&!e.target.closest('button,a'))warmAudio();});
  warmAudio();
+ const pianoReady=shuffleParent&&ac?.state==='running'?Promise.resolve().then(()=>prepareSamples()).catch(()=>{}):null;
  const runNext=async(event)=>{
   if(busy||intro.hidden)return;
   busy=true;button.hidden=true;openSong.hidden=true;waiting.textContent=labels[0];
@@ -317,6 +361,8 @@ async function launchShuffle(){
  };
  button.addEventListener('click',runNext);
  try{await holdShuffleIntro(image,layout.querySelector('.dt-shuffle-art'),line);}catch(e){}
+ line.hidden=true;
+ if(pianoReady){waiting.textContent=labels[0];await pianoReady;}
  if(document.readyState==='loading')
   await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
  applyShufflePreferences(prefs);
@@ -327,7 +373,7 @@ async function launchShuffle(){
 if(!document.getElementById('dtGame')){
  const extension=document.createElement('script');
  const mode=document.documentElement.dataset.dtMode;
- extension.src=new URL(mode==='competition'?'game.js?v=33':'guided.js?v=3',document.currentScript.src).href;
+ extension.src=new URL(mode==='competition'?'game.js?v=34':'guided.js?v=3',document.currentScript.src).href;
  extension.addEventListener('load',launchShuffle,{once:true});
  extension.addEventListener('error',launchShuffle,{once:true});
  document.head.append(extension);
