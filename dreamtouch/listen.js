@@ -237,8 +237,22 @@ more.id='dt-shuffle-next';more.type='button';more.className='dt-listen-button';
 moreStatus.id='dt-shuffle-status';moreStatus.hidden=true;moreStatus.setAttribute('role','status');
 const after=document.getElementById('again');
 after.after(more,moreStatus);
+const catalogueBack=document.createElement('a');
+catalogueBack.id='dt-finish-catalog';catalogueBack.href=new URL('./',catalogueURL).href;
+if(shuffleParent)catalogueBack.target='_top';
+(document.getElementById('home')||moreStatus).after(catalogueBack);
+catalogueBack.addEventListener('click',async event=>{
+ if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ const saving=window.dtShuffleGame?.waitForScore();
+ if(!saving)return;
+ event.preventDefault();
+ try{await saving;}catch(e){}
+ const destination=shuffleParent?window.top:window;
+ destination.location.assign(catalogueBack.href);
+});
+
 const shuffleCSS=document.createElement('style');shuffleCSS.textContent=
- '#finish{justify-content:safe center}#finish>*{flex-shrink:0}#dt-shuffle-next,#dt-shuffle-status{color:var(--dt-shuffle-ink,inherit)}#dt-shuffle-next{margin:8px 0 2px}#dt-shuffle-status{font:500 13px/1.35 system-ui,sans-serif;max-width:32ch;margin:6px 0}#dt-shuffle-start{font-weight:750;margin:4px 0}#finish #dt-shuffle-next{background:#166a40;color:#fff;border:1px solid #6bdd99;font-weight:750}#finish #dt-shuffle-next:not(:disabled):hover{background:#1b784b}#finish #dt-shuffle-next:focus-visible,#dt-shuffle-start:focus-visible{outline:2px solid #8ce9b2;outline-offset:3px}.dt-shuffle-waiting{margin:0;color:#e3c88a}.dt-shuffle-waiting:empty{display:none}.dt-shuffle-open{color:#e4e9f4;font-size:13px;text-decoration:underline}#dt-shuffle-intro [hidden]{display:none!important}'+
+ '#finish{justify-content:safe center}#finish>*{flex-shrink:0}#dt-shuffle-next,#dt-shuffle-status{color:var(--dt-shuffle-ink,inherit)}#dt-shuffle-next{margin:8px 0 2px}#dt-shuffle-status{font:500 13px/1.35 system-ui,sans-serif;max-width:32ch;margin:6px 0}#dt-shuffle-start{font-weight:750;margin:4px 0}#dt-finish-catalog{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--dt-shuffle-ink,inherit);font:600 14px/1.2 system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}#dt-finish-catalog:focus-visible{outline:2px solid currentColor;outline-offset:3px}#finish #dt-shuffle-next{background:#166a40;color:#fff;border:1px solid #6bdd99;font-weight:750}#finish #dt-shuffle-next:not(:disabled):hover{background:#1b784b}#finish #dt-shuffle-next:focus-visible,#dt-shuffle-start:focus-visible{outline:2px solid #8ce9b2;outline-offset:3px}.dt-shuffle-waiting{margin:0;color:#e3c88a}.dt-shuffle-waiting:empty{display:none}.dt-shuffle-open{color:#e4e9f4;font-size:13px;text-decoration:underline}#dt-shuffle-intro [hidden]{display:none!important}'+
  "#dt-shuffle-intro{box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;overflow:auto;background:radial-gradient(ellipse at 50% 24%,#233857,#090e1b 72%);color:#f5f7fd;text-align:center;font-family:system-ui,sans-serif}\n#dt-shuffle-intro::backdrop{background:#090e1b}\n.dt-shuffle-card{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(7px,2.4dvh,22px);padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}\n.dt-shuffle-kicker{margin:0;color:#e3c88a;text-transform:uppercase;letter-spacing:.18em;font-size:clamp(10px,2.6dvh,13px);font-weight:650}\n#dt-shuffle-title{margin:0;outline:none;color:inherit;line-height:1.13;font-size:clamp(21px,min(7.5vw,7.6dvh),48px);font-weight:750;max-width:min(100%,25ch);text-wrap:balance;overflow-wrap:anywhere}\n.dt-shuffle-art{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;width:min(72vw,48dvh,330px);aspect-ratio:1;border-radius:20px;overflow:hidden;background:#16253c;box-shadow:0 12px 40px #0008,0 0 0 1px #ffffff38}\n.dt-shuffle-art>img,.dt-shuffle-art>svg{display:block;width:100%;height:100%;object-fit:contain}\n.dt-shuffle-line{width:min(42vw,150px);height:3px;border-radius:4px;background:#c9d4e54a;overflow:hidden}\n.dt-shuffle-line::before{content:\"\";display:block;width:100%;height:100%;background:#e3c88a;transform:scaleX(var(--dt-shuffle-progress,0));transform-origin:left center}\n";
 document.head.append(shuffleCSS);
 const finishCopy=finish.querySelector('.copy');
@@ -246,6 +260,8 @@ if(finishCopy)finish.style.setProperty('--dt-shuffle-ink',getComputedStyle(finis
 let shuffleStatus=0,shuffleBusy=false,shuffleEnded=false;
 function translateShuffle(){
  const t=shuffleText();more.textContent='⤨ '+t[0];
+ catalogueBack.textContent=({es:'Volver al catálogo',en:'Back to catalogue','zh-Hant':'返回樂曲目錄'})[document.documentElement.lang]||'Volver al catálogo';
+
  moreStatus.hidden=!shuffleStatus;if(shuffleStatus)moreStatus.textContent=t[shuffleStatus];
 }
 translateShuffle();
