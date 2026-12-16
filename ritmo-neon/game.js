@@ -8,8 +8,8 @@ const dir=[[0,-1],[-1,0],[0,1],[1,0]];
 const keys=[['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'],['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','Comma','Period'],['KeyI','KeyJ','KeyK','KeyL','KeyU','KeyO'],['Numpad8','Numpad4','Numpad5','Numpad6','Numpad7','Numpad9']];
 const keyLabels=['W A S D · Q / E','↑ ← ↓ → · , / .','I J K L · U / O','H B N M · T / Y'];
 const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','derecha'];
-const canvas=$('#board'),ctx=canvas.getContext('2d',{alpha:false});
-const background=document.createElement('canvas'), bgCtx=background.getContext('2d',{alpha:false});let backdropKey='';
+const canvas=$('#board'),ctx=canvas.getContext('2d');
+const background=$('#terrain'), bgCtx=background.getContext('2d',{alpha:false});let backdropKey='';
 const lessMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let chosenMode='ear',quizMode='ear',mathRemaining=null;
 let n=2,names=['','','',''], riders=[], occupied=new Uint8Array(W*H), sparks=[], rings=[], bag=[], question=null;
@@ -279,7 +279,7 @@ function floor(ctx){
 function paintFloor(time){
  const key=[W,H,canvas.width,canvas.height].join(':');
  if(key!==backdropKey){backdropKey=key;background.width=canvas.width;background.height=canvas.height;bgCtx.setTransform(background.width/W,0,0,background.height/H,0,0);floor(bgCtx);}
- ctx.drawImage(background,0,0,W,H);
+ ctx.clearRect(0,0,W,H);
  if(time<fxEnd){ctx.fillStyle='#ffcb6310';ctx.fillRect(0,0,W,H);}
 }
 function introTrails(time){
