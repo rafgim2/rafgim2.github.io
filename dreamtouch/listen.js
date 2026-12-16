@@ -143,6 +143,10 @@ const shuffleText=()=>shuffleLabels[document.documentElement.lang]||shuffleLabel
 const songPattern=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const thisSong=location.pathname.replace(/\/index\.html$|\/$/,'').split('/').pop();
 const catalogueURL=new URL('catalog.json',document.currentScript.src);
+function shuffleImage(value){
+ if(typeof value!=='string'||!value)return '';
+ try{const u=new URL(value,catalogueURL);return u.origin===location.origin?u.href:'';}catch(e){return '';}
+}
 const visited=readVisited();
 function readVisited(){
  try{const a=JSON.parse(sessionStorage.getItem(shuffleKey)||'[]');
@@ -158,7 +162,7 @@ try{
  const q=JSON.parse(sessionStorage.getItem(nextKey)||'null');
  if(q?.song===thisSong&&['play','listen','fixed','mobile'].includes(q.mode)&&
     new URLSearchParams(location.search).get('from')==='shuffle'){
-  queued=q.mode;sessionStorage.removeItem(nextKey);
+  queued={mode:q.mode,image:shuffleImage(q.image)};sessionStorage.removeItem(nextKey);
  }
 }catch(e){}
 let completedMode='play';
@@ -170,7 +174,8 @@ moreStatus.id='dt-shuffle-status';moreStatus.hidden=true;moreStatus.setAttribute
 const after=document.getElementById('again');
 after.after(more,moreStatus);
 const shuffleCSS=document.createElement('style');shuffleCSS.textContent=
- '#finish{justify-content:safe center}#finish>*{flex-shrink:0}#dt-shuffle-next,#dt-shuffle-status{color:var(--dt-shuffle-ink,inherit)}#dt-shuffle-next{margin:8px 0 2px}#dt-shuffle-status{font:500 13px/1.35 system-ui,sans-serif;max-width:32ch;margin:6px 0}#dt-shuffle-start{font-weight:750;margin:4px 0}';
+ '#finish{justify-content:safe center}#finish>*{flex-shrink:0}#dt-shuffle-next,#dt-shuffle-status{color:var(--dt-shuffle-ink,inherit)}#dt-shuffle-next{margin:8px 0 2px}#dt-shuffle-status{font:500 13px/1.35 system-ui,sans-serif;max-width:32ch;margin:6px 0}#dt-shuffle-start{font-weight:750;margin:4px 0}'+
+ "#dt-shuffle-intro{box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;overflow:auto;background:radial-gradient(ellipse at 50% 24%,#233857,#090e1b 72%);color:#f5f7fd;text-align:center;font-family:system-ui,sans-serif}\n#dt-shuffle-intro::backdrop{background:#090e1b}\n.dt-shuffle-card{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(7px,2.4dvh,22px);padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}\n.dt-shuffle-kicker{margin:0;color:#e3c88a;text-transform:uppercase;letter-spacing:.18em;font-size:clamp(10px,2.6dvh,13px);font-weight:650}\n#dt-shuffle-title{margin:0;outline:none;color:inherit;line-height:1.13;font-size:clamp(21px,min(7.5vw,7.6dvh),48px);font-weight:750;max-width:min(100%,25ch);text-wrap:balance;overflow-wrap:anywhere}\n.dt-shuffle-art{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;width:min(72vw,48dvh,330px);aspect-ratio:1;border-radius:20px;overflow:hidden;background:#16253c;box-shadow:0 12px 40px #0008,0 0 0 1px #ffffff38}\n.dt-shuffle-art>img,.dt-shuffle-art>svg{display:block;width:100%;height:100%;object-fit:contain}\n.dt-shuffle-line{width:min(42vw,150px);height:3px;border-radius:4px;background:#c9d4e54a;overflow:hidden}\n.dt-shuffle-line::before{content:\"\";display:block;width:100%;height:100%;background:#e3c88a;transform:scaleX(var(--dt-shuffle-progress,0));transform-origin:left center}\n";
 document.head.append(shuffleCSS);
 const finishCopy=finish.querySelector('.copy');
 if(finishCopy)finish.style.setProperty('--dt-shuffle-ink',getComputedStyle(finishCopy).color);
@@ -194,22 +199,62 @@ more.addEventListener('click',async()=>{
   const result=await fetch(catalogueURL,{cache:'no-cache'});
   if(!result.ok)throw Error('catalogue');
   const catalogue=await result.json();
-  const available=[...new Set(catalogue.filter(x=>x.category==='simple'&&
-    typeof x.id==='string'&&songPattern.test(x.id)&&!visited.has(x.id)).map(x=>x.id))];
+  const available=[...new Map(catalogue.filter(x=>x.category==='simple'&&
+    typeof x.id==='string'&&songPattern.test(x.id)&&!visited.has(x.id)).map(x=>[x.id,x])).values()];
   if(!available.length){shuffleEnded=true;shuffleStatus=2;return;}
-  const song=available[Math.floor(Math.random()*available.length)];
+  const selected=available[Math.floor(Math.random()*available.length)],song=selected.id;
   // Keep the existing competition save alive until it settles.
   await game?.waitForScore();
   if(finish.hidden){shuffleStatus=0;return;}
   markVisited(song);
-  try{sessionStorage.setItem(nextKey,JSON.stringify({song,mode}));}catch(e){}
+  try{sessionStorage.setItem(nextKey,JSON.stringify({song,mode,image:shuffleImage(selected.image)}));}catch(e){}
   location.assign(new URL('../'+song+'/?from=shuffle',catalogueURL).href);
  }catch(e){shuffleStatus=3;}
  finally{shuffleBusy=false;more.disabled=shuffleEnded||(shuffleStatus===1);translateShuffle();}
 });
+async function showShuffleIntro(image){
+ const modal=document.createElement('dialog');modal.id='dt-shuffle-intro';
+ modal.setAttribute('aria-labelledby','dt-shuffle-title');
+ modal.addEventListener('cancel',e=>e.preventDefault());
+ const layout=document.createElement('div');layout.className='dt-shuffle-card';
+ const eyebrow=document.createElement('p');eyebrow.className='dt-shuffle-kicker';
+ const title=document.createElement('h2');title.id='dt-shuffle-title';title.tabIndex=-1;
+ const art=document.createElement('div');art.className='dt-shuffle-art';art.setAttribute('aria-hidden','true');
+ const line=document.createElement('div');line.className='dt-shuffle-line';line.setAttribute('aria-hidden','true');
+ const srcArt=intro.querySelector('.emblem svg, .emblem img');
+ const fallback=srcArt?.cloneNode(true);
+ if(fallback){fallback.removeAttribute('id');art.append(fallback);}
+ const lang=document.documentElement.lang;
+ eyebrow.textContent=({es:'A continuación',en:'Up next','zh-Hant':'下一首'})[lang]||'A continuación';
+ title.textContent=intro.querySelector('h1')?.textContent?.trim()||'DreamTouch';
+ layout.append(eyebrow,art,title,line);modal.append(layout);document.body.append(modal);
+ modal.showModal();title.focus({preventScroll:true});
+ if(image){
+  const pic=new Image();pic.alt='';pic.src=image;
+  try{
+   const loaded=await Promise.race([pic.decode().then(()=>true).catch(()=>false),new Promise(resolve=>setTimeout(()=>resolve(false),1500))]);
+   if(loaded)art.replaceChildren(pic);
+  }catch(e){}
+ }
+ // Count only frames the player can actually see, even after switching apps.
+ await new Promise(resolve=>{
+  let last=null,total=0;
+  const visibility=()=>{last=null;};
+  document.addEventListener('visibilitychange',visibility);
+  function frame(now){
+   if(!document.hidden){if(last!==null)total+=now-last;last=now;}
+   if(total>=4000){document.removeEventListener('visibilitychange',visibility);resolve();return;}
+   line.style.setProperty('--dt-shuffle-progress',String(total/4000));
+   requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+ });
+ modal.close();modal.remove();
+}
+
 function launchShuffle(){
  if(!queued)return;
- const requested=continuationMode=queued;queued=null;
+ const {mode:requested,image}=queued;continuationMode=requested;queued=null;
  let busy=false;
  const runNext=async(event)=>{
   if(busy||intro.hidden)return;
@@ -225,7 +270,7 @@ function launchShuffle(){
  choices.before(continuation);continuation.addEventListener('click',runNext);
  translateShuffle();
  // Use the ordinary audio start path; a user gesture remains available where autoplay is blocked.
- runNext().catch(()=>{});
+ showShuffleIntro(image).catch(()=>{}).then(()=>runNext()).catch(()=>{});
 }
 
 if(!document.getElementById('dtGame')){
