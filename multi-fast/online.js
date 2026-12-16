@@ -89,7 +89,7 @@
   if(dialog.open)dialog.close();if($('#finish').open)$('#finish').close();
   if(!online.active)localN=n;
   online.active=true;online.me=m.me;host=m.host;token=null;stamp=0;online.beat=0;lastLive=-1;questionKey='';shownStatus='';submittedQuestion=null;
-  n=m.names.length;W=m.w;H=m.h;quizMode=m.mode;turnStyle=m.turn;question=null;toastUntil=0;fxEnd=0;sparks=[];rings=[];
+  n=m.names.length;W=m.w;H=m.h;quizMode=m.mode;turnStyle=m.turn;question=null;toastUntil=0;fxEnd=0;sparks=[];rings=[];impacts=[];
   riders=m.names.map((name,i)=>({id:i,name,color:colors[i],speedPct:0,correct:0,creditUntil:0,alive:true,x:0,y:0,d:3,heading:0,trail:[]}));
   $('#dock-mode').textContent=quizMode==='math'?tr('TABLAS DEL 1 AL 10'):tr('OÍDO MUSICAL');
   $('#dock-idle span').textContent=tr('Siguiente pregunta en breve');$('#clock').textContent='00:45';
@@ -154,7 +154,7 @@
  }
  function fx(m){
   const ridersFor=(m.ids||[]).map(i=>riders[i]).filter(Boolean);
-  if(m.kind==='crash'){ridersFor.forEach(p=>burst(p.x,p.y,p.color,66));crashSound();return;}
+  if(m.kind==='crash'){ridersFor.forEach(p=>detonate(p.x,p.y,p.color));crashSound();return;}
   if(m.kind==='miss'){
    const p=riders[m.id];burst(p.x,p.y,'#ffb05d',24,true);music?.miss();if(!audio||audio.currentTime>=noteUntil)tone(46,.18,0,.14,'triangle');
    toast(tr('{name} falló · Su moto: +{speed} %',{name:p.name,speed:m.speed}),2200);
