@@ -159,7 +159,7 @@ function drawQuestion(t){
  const seed=quizMode==='math'?drawMathQuestion():{...drawFromBag(),kind:'ear'};
  if(!seed){nextQuiz=Infinity;$('#dock-idle span').textContent='Tablas completadas';return;}
  question={...seed,stage:'ready',cueAt:t+360,closes:0,attempts:new Set()};
- questionVisible(true);$('#staff').hidden=true;$('#math-statement').hidden=true;
+ questionVisible(true);$('#staff').setAttribute('hidden','');$('#math-statement').hidden=true;
  $('#staff').setAttribute('aria-label','Nota en el pentagrama');
  $('#cue').textContent=seed.kind==='math'?'DUELO DE TABLAS':'DUELO DE OÍDO';
  $('#question').textContent=seed.kind==='math'?'Prepárate para calcular':'Prepárate para escuchar';
@@ -171,7 +171,7 @@ function reveal(q,t){
   $('#math-statement').textContent=q.a+' × '+q.b+' = '+q.proposal;$('#math-statement').hidden=false;
   $('#question').textContent='¿Es correcta la multiplicación?';
  }else{
-  setNote(q.shown);$('#staff').hidden=false;$('#staff').setAttribute('aria-label','Nota escrita: '+notes[q.shown]);
+  setNote(q.shown);$('#staff').removeAttribute('hidden');$('#staff').setAttribute('aria-label','Nota escrita: '+notes[q.shown]);
   $('#question').textContent='¿Es la nota que suena?';playQuizNote(pitches[q.heard]);
  }
  controls();
@@ -358,7 +358,7 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&mode==='race'){mode='paused';hiddenAt=performance.now();controls();}
  else if(!document.hidden&&mode==='paused'){
  const dur=performance.now()-hiddenAt;endAt+=dur;nextQuiz+=dur;riders.forEach(p=>{p.segAt+=dur;p.due+=dur;if(p.boostUntil)p.boostUntil+=dur;if(p.creditUntil)p.creditUntil+=dur;});
- if(question){if(question.stage==='open'){if(question.kind==='math'){question.closes+=dur;}else{question.stage='ready';question.cueAt=performance.now()+360;$('#staff').hidden=true;$('#cue').textContent='DUELO DE OÍDO';$('#question').textContent='Prepárate para escuchar';}}else if(question.stage==='ready'){question.cueAt=performance.now()+360;}else if(question.hide)question.hide+=dur;}
+ if(question){if(question.stage==='open'){if(question.kind==='math'){question.closes+=dur;}else{question.stage='ready';question.cueAt=performance.now()+360;$('#staff').setAttribute('hidden','');$('#cue').textContent='DUELO DE OÍDO';$('#question').textContent='Prepárate para escuchar';}}else if(question.stage==='ready'){question.cueAt=performance.now()+360;}else if(question.hide)question.hide+=dur;}
  mode='race';controls();}
 });
 resize();requestAnimationFrame(frame);
