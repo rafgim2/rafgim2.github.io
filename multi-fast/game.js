@@ -129,7 +129,19 @@ $('#practice').addEventListener('click',()=>{
  setTimeout(()=>$('#practice').textContent='♫ Escuchar las notas',Math.round((scaleUntil-audio.currentTime)*1000));
 });
 $('#mute').addEventListener('click',()=>{muted=!muted;$('#mute').setAttribute('aria-pressed',String(muted));$('#mute').setAttribute('aria-label',muted?'Activar sonido':'Silenciar sonido');$('#mute').textContent=muted?'⊘':'♫';if(!muted)audioReady();else gameFx?.stopVictory();if(bus)bus.gain.value=muted?0:.77;syncMusic();});
-$('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else toast('En móvil: gira la pantalla para tener más espacio.',2500);}catch{toast('El navegador no permite pantalla completa.',2500);}});
+const fullscreenActive=()=>Boolean(document.fullscreenElement||document.webkitFullscreenElement);
+async function enterFullscreen(manual=false){
+ if(fullscreenActive())return;
+ const root=document.documentElement;
+ const request=root.requestFullscreen||root.webkitRequestFullscreen;
+ if(!request){if(manual)toast('En móvil: gira la pantalla para tener más espacio.',2500);return;}
+ try{await request.call(root);}catch{if(manual)toast('El navegador no permite pantalla completa.',2500);}
+}
+$('#full').addEventListener('click',async()=>{
+ if(!fullscreenActive()){await enterFullscreen(true);return;}
+ try{const leave=document.exitFullscreen||document.webkitExitFullscreen;if(leave)await leave.call(document);}
+ catch{toast('El navegador no permite salir de pantalla completa.',2500);}
+});
 function setNote(index){
  const y=62-index*4;$('#head').setAttribute('cy',y);$('#stem').setAttribute('y1',y);$('#stem').setAttribute('y2',y-24);
  $('#ledger').style.display=index===0?'':'none';
@@ -168,7 +180,8 @@ function start(replay=false){
  controls();resize();window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));$('#clock').textContent='00:45';$('#live-count').textContent=n+' EN PISTA';
  [62,64,67,74].forEach((v,i)=>tone(v,.17,(audio?.currentTime||0)+.03+i*.8,.18));
 }
-$('#start').addEventListener('click',()=>start());$('#replay').addEventListener('click',()=>start(true));
+$('#start').addEventListener('click',()=>{start();void enterFullscreen();});
+$('#replay').addEventListener('click',()=>{start(true);void enterFullscreen();});
 $('#setup').addEventListener('click',()=>{$('#finish').close();setMode('setup');W=64;H=27;questionVisible(false);$('#callout').hidden=true;$('#live-count').textContent='LOCAL';$('#clock').textContent='00:45';resize();$('#start').focus();});
 $('#finish').addEventListener('cancel',e=>{e.preventDefault();$('#setup').click();});
 function steerOn(i,d,token,tap=false){
