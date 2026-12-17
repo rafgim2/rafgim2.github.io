@@ -32,7 +32,7 @@ let chosenMode='math',quizMode='math',chosenTurn='snap',turnStyle='snap',mathRem
 let n=2,names=['','','',''], riders=[], tracks=new Map(),simAt=0,sparks=[], rings=[], impacts=[], bag=[], question=null;
 const NOTE_LENGTH=1.85;
 let noteUntil=0,music,scaleUntil=0;
-let gameFx,localWins=[],soloMenu=false,roundSolo=false,chosenDifficulty='easy',roundDifficulty='easy';
+let gameFx,localWins=[],soloMenu=true,roundSolo=false,chosenDifficulty='easy',roundDifficulty='easy';
 const soloRunning=()=>roundSolo&&!online?.active;
 let startAt=0,nextQuiz=0,endAt=0,last=0,mode='setup', muted=false,audio,bus, fxEnd=0, registered=[], toastUntil=0, hiddenAt=0;
 try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;chosenTurn=saved.turnPreference===2&&saved.turn==='progressive'?'progressive':'snap';

@@ -20,13 +20,13 @@
 <div class="dock-hud"><span id="clock">00:45</span><span id="live-count">LOCAL</span></div>
 <div id="callout" class="callout" hidden></div>
 <div id="lobby" class="lobby">
-<p class="eyebrow"><span></span> SISTEMA LISTO // <b id="setup-badge">MODO LOCAL</b></p>
+<p class="eyebrow"><span></span> SISTEMA LISTO // <b id="setup-badge">MODO EN SOLITARIO</b></p>
 <h2 class="lobby-title">MULTI-<em>FAST</em></h2>
 <p class="lobby-tagline">Acierta o acelera</p>
 <div class="lobby-settings">
 <div class="number opponent-pick" id="opponent-pick" role="group" aria-label="Tipo de partida">
- <button type="button" data-opponent="local" aria-pressed="true">Multijugador local</button>
- <button type="button" data-opponent="solo" aria-pressed="false">Un jugador</button>
+ <button type="button" data-opponent="local" aria-pressed="false">Multijugador local</button>
+ <button type="button" data-opponent="solo" aria-pressed="true">Un jugador</button>
 </div>
 <div class="setup-choices">
 <fieldset class="mode-pick"><legend>MODO DE JUEGO</legend><div class="number" id="modes"><button type="button" data-mode="math" aria-pressed="true">× Tablas del 1 al 10</button><button type="button" data-mode="ear" aria-pressed="false">♫ Oído musical</button></div></fieldset>
@@ -35,20 +35,20 @@
 <fieldset class="notes-pick" id="notes-pick" hidden aria-describedby="notes-count"><legend>NOTAS DEL DUELO</legend><div class="number" id="note-options"></div><div class="notes-row"><p id="notes-count" class="notes-count" aria-live="polite"></p><button type="button" id="practice" class="secondary">♫ Escuchar las notas</button></div></fieldset>
 <label class="pulse-option"><input id="music-pulse" type="checkbox" checked><span>Pulso visual de la música</span></label>
 <div class="setup-players">
-<fieldset id="local-count"><legend>JUGADORES</legend><div class="number" id="players"><button type="button" data-count="2">2</button><button type="button" data-count="3">3</button><button type="button" data-count="4">4</button></div></fieldset>
-<fieldset id="solo-difficulty" hidden><legend>DIFICULTAD</legend><div class="number" id="difficulties">
+<fieldset id="local-count" hidden><legend>JUGADORES</legend><div class="number" id="players"><button type="button" data-count="2">2</button><button type="button" data-count="3">3</button><button type="button" data-count="4">4</button></div></fieldset>
+<fieldset id="solo-difficulty"><legend>DIFICULTAD</legend><div class="number" id="difficulties">
 <button type="button" data-level="easy" aria-pressed="true">Fácil</button><button type="button" data-level="normal" aria-pressed="false">Normal</button><button type="button" data-level="hard" aria-pressed="false">Difícil</button><button type="button" class="ghost-level" data-level="ghost" aria-pressed="false">Máquina Fantasma</button>
 </div></fieldset>
 <div class="register" id="names"></div>
 </div>
-<button id="start" type="button" class="primary">JUGAR EN LOCAL <span>↗</span></button>
+<button id="start" type="button" class="primary">JUGAR CONTRA EL ORDENADOR <span>↗</span></button>
 <div class="online-options"><button id="online-create" type="button" class="secondary">Crear sala online</button><button id="online-join" type="button" class="secondary">Unirse con código</button></div>
 </div>
 </div></div>
 
 <div class="deck" id="deck" hidden></div>
 <div class="online-strip" id="online-strip" hidden><span id="online-you"></span><button type="button" id="online-exit" class="secondary">Salir de la sala</button></div>
-<p class="footline"><span>MULTI-FAST // OÍDO Y MATEMÁTICAS</span><span id="setup-footer-count">2–4 JUGADORES</span></p>
+<p class="footline"><span>MULTI-FAST // OÍDO Y MATEMÁTICAS</span><span id="setup-footer-count">1 JUGADOR</span></p>
 </section>
 <footer class="creator-credit"><a class="creator-menu-link" href="https://www.youtube.com/@rafgim" target="_blank" rel="noopener noreferrer">© By Rafael Gimeno</a><span class="creator-race-label">© By Rafael Gimeno</span></footer>
 </main>
@@ -125,4 +125,4 @@
 <button type="button" class="secondary" id="online-close">Volver</button>
 </div>
 </dialog>
-<script src="tracks.js?v=3" defer></script><script src="music.js?v=4" defer></script><script src="effects.js?v=4" defer></script><script src="ghost.js?v=2" defer></script><script src="solo.js?v=4" defer></script><script src="i18n.js?v=4" defer></script><script src="game.js?v=40" defer></script><script src="online.js?v=9" defer></script></body></html>
+<script src="tracks.js?v=3" defer></script><script src="music.js?v=4" defer></script><script src="effects.js?v=4" defer></script><script src="ghost.js?v=2" defer></script><script src="solo.js?v=4" defer></script><script src="i18n.js?v=4" defer></script><script src="game.js?v=41" defer></script><script src="online.js?v=9" defer></script></body></html>
