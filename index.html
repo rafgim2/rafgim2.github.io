@@ -12,6 +12,36 @@
   const payload=JSON.parse(document.querySelector('#catalog-data').textContent);
   const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
   const salt=bytes(payload.salt), iv=bytes(payload.iv), encrypted=bytes(payload.data);
+  // Update the unlocked catalog without changing its encrypted payload.
+  function updateMusicAndGames(html){
+    const cards=[
+      {id:'dreamtouch',cat:'music',icon:'♫',tag:'Piano y música',title:'DreamTouch',description:'Escucha y toca melodías conocidas, clásicos y composiciones de Rafael Gimeno. Compite en las melodías sencillas.',href:'https://rafgim2.github.io/dreamtouch/',source:'https://github.com/rafgim2/rafgim2.github.io/tree/main/dreamtouch'},
+      {id:'multi-fast',cat:'edu',icon:'⚡',tag:'Educación y juegos',title:'Multi-Fast',description:'Carreras de motos de neón con retos de multiplicación y oído musical. En solitario, en local o en salas online.',href:'https://rafgim2.github.io/multi-fast/',source:'https://github.com/rafgim2/rafgim2.github.io/tree/main/multi-fast'},
+      {id:'dream-it-original',cat:'music',icon:'♫',tag:'Piano y música',title:'Dream It 1.0',description:'Versión original, solo para archivos MIDI. Toca nota a nota con tu piano o teclado MIDI, sin vista de partitura.',href:'https://rafgim.github.io/',source:'https://github.com/rafgim/rafgim.github.io'},
+      {id:'dream-it-score',cat:'music',icon:'♫',tag:'Piano y música',title:'Dream It 2.0',description:'Versión avanzada: toca con un teclado MIDI, consulta la partitura y usa más opciones de interpretación.',href:'https://rafgim2.github.io/dreamit.html',source:'https://github.com/rafgim2/rafgim2.github.io/blob/main/dreamit.html'}
+    ];
+    const gridStart=/(<section\b[^>]*data-group="webapp"[^>]*>[\s\S]*?<div class="grid">)/;
+    if(!gridStart.test(html))return html;
+    const linkKey=href=>{
+      try{
+        const u=new URL(href,'https://rafgim2.github.io/');
+        return u.hostname+u.pathname.replace(/\/index\.html$/,'/').replace(/\/$/,'');
+      }catch{return '';}
+    };
+    const published=new Set(cards.map(card=>linkKey(card.href)));
+    html=html.replace(/<article\b[^>]*>[\s\S]*?<\/article>/g,(card)=>{
+      const href=card.match(/<a class="open" href="([^"]+)"/)?.[1];
+      if(!href)return card;
+      const key=linkKey(href);
+      if(published.has(key))return '';
+      if(key==='rafgim2.github.io/DreamTouch')return card.replace('<h3>DreamTouch</h3>','<h3>DreamTouch (versión anterior)</h3>');
+      return card;
+    });
+    const markup=cards.map(c=>'<article id="catalog-'+c.id+'" class="card" data-cat="'+c.cat+'" data-kind="webapp"><div class="card-top"><span class="tile" aria-hidden="true">'+c.icon+'</span><span class="tag">'+c.tag+'</span></div><h3>'+c.title+'</h3><p>'+c.description+'</p><div class="links"><a class="open" href="'+c.href+'" target="_blank" rel="noopener">Abrir app ↗</a><a class="source" href="'+c.source+'" target="_blank" rel="noopener">Código ↗</a></div></article>').join('');
+    html=html.replace(gridStart,(_,opening)=>opening+markup);
+    const count=(html.match(/<article\b[^>]*data-kind="webapp"/g)||[]).length;
+    return html.replace(/(<(?:div|span)\b[^>]*(?:id="results"|class="count")[^>]*>)\d+ webapps/g,(_,before)=>before+count+' webapps');
+  }
   button.disabled=false;
   form.addEventListener('submit',async e=>{
     e.preventDefault();
@@ -60,9 +90,7 @@
     const moscardonTouchEntry = "<section id=\"moscardon-app-entry\" style=\"box-sizing:border-box;width:min(94%,1080px);margin:24px auto;padding:0 12px;\"><a href=\"https://rafgim2.github.io/vuelo-del-moscardon/\" target=\"_blank\" rel=\"noopener\" style=\"display:block;text-decoration:none;color:#e6ff99;background:linear-gradient(135deg,#102007,#222d13);border:1px solid #a6c94b;border-radius:16px;padding:20px\"><span style=\"display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase\">Música clásica · DreamTouch</span><strong style=\"display:block;font:24px Georgia,serif;margin:8px 0\">Rimski-Kórsakov · El vuelo del moscardón</strong><span style=\"display:block;font-size:14px\">Metamorfosis musical · Vuelo eléctrico</span></a></section>";
     const moscardonTouchEnd = unlocked.toLowerCase().lastIndexOf('</body>');
     if (!unlocked.includes('moscardon-app-entry')) unlocked = moscardonTouchEnd >= 0 ? unlocked.slice(0,moscardonTouchEnd) + moscardonTouchEntry + unlocked.slice(moscardonTouchEnd) : unlocked + moscardonTouchEntry;
-    const dreamTouchPublicEntry = "<section id=\"dreamtouch-public-entry\" style=\"box-sizing:border-box;width:min(94%,1080px);margin:24px auto;padding:0 12px;\"><a href=\"https://rafgim2.github.io/dreamtouch/\" target=\"_blank\" rel=\"noopener\" style=\"display:block;text-decoration:none;color:#f5e8ff;background:linear-gradient(125deg,#251b3d,#162038);border:1px solid #a48bc8;border-radius:16px;padding:24px\"><span style=\"display:block;color:#c7b1ff;font-size:11px;letter-spacing:.14em;text-transform:uppercase\">Portada pública · Catálogo diario</span><strong style=\"display:block;font:27px Georgia,serif;margin:8px 0\">DreamTouch · Rafael Gimeno</strong><span style=\"display:block;font-size:14px;color:#ded6ef\">Obras originales, clásicos y novedades cada mañana.</span></a></section>";
-    const dreamTouchPublicEnd = unlocked.toLowerCase().lastIndexOf('</body>');
-    if (!unlocked.includes('dreamtouch-public-entry')) unlocked = dreamTouchPublicEnd >= 0 ? unlocked.slice(0,dreamTouchPublicEnd) + dreamTouchPublicEntry + unlocked.slice(dreamTouchPublicEnd) : unlocked + dreamTouchPublicEntry;
+    unlocked=updateMusicAndGames(unlocked);
     document.write(unlocked);
     document.close();
   });
