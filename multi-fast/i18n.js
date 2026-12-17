@@ -1,4 +1,8 @@
 const mfTranslations=Object.freeze({
+ "Pulso visual de la música": [
+  "Music pulse effect",
+  "音樂節拍特效"
+ ],
  "CAMPEÓN DE LA SERIE": [
   "SERIES CHAMPION",
   "系列賽冠軍"

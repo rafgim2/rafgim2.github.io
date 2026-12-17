@@ -16,6 +16,14 @@ const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','de
 const canvas=$('#board'),boardCtx=canvas.getContext('2d');
 const arena=canvas.closest('.arena');let lastBeatGlow=-1,arenaPulseAt=Infinity;
 const ARENA_PULSE_DELAY=7000;
+const pulseOption=$('#music-pulse');
+let musicPulseEnabled=true;
+try{musicPulseEnabled=localStorage.getItem('multi-fast-music-pulse')!=='off';}catch{}
+pulseOption.checked=musicPulseEnabled;
+pulseOption.addEventListener('change',()=>{
+ musicPulseEnabled=pulseOption.checked;
+ try{localStorage.setItem('multi-fast-music-pulse',musicPulseEnabled?'on':'off');}catch{}
+});
 const trailsCanvas=$('#light-trails'),trailsCtx=trailsCanvas.getContext('2d');
 let ctx=boardCtx;
 const background=$('#terrain'), bgCtx=background.getContext('2d',{alpha:false});let backdropKey='';
@@ -634,7 +642,7 @@ function renderSignals(t){
 
 function render(t,dt){
  // One beat moves the whole clipped arena scene together, independently of controls.
- const glow=mode==='race'&&t>=arenaPulseAt&&!muted&&!lessMotion&&!document.hidden
+ const glow=musicPulseEnabled&&mode==='race'&&t>=arenaPulseAt&&!muted&&!lessMotion&&!document.hidden
   ?Math.round((music?.beat?.()||0)*1000)/1000:0;
  if(glow!==lastBeatGlow){arena.style.setProperty('--arena-beat',String(glow));lastBeatGlow=glow;}
  ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);paintFloor(t);

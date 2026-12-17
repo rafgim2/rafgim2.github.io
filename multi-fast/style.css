@@ -306,3 +306,8 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 @media(prefers-reduced-motion:reduce){
  #finish[open].series-won .series-bike,#finish[open].series-won .series-orbit{animation:none}
 }
+
+/* The music pulse is a local visual preference, independent of sound. */
+.pulse-option{display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:5px 10px;border:1px solid #47608a80;border-radius:12px;background:#101b348c;color:#e3efff;font-size:13px;font-weight:700;cursor:pointer}
+.pulse-option input{inline-size:18px;block-size:18px;margin:0;accent-color:#58f8df;cursor:pointer}
+.pulse-option:focus-within{outline:2px solid #58f8df;outline-offset:2px}
