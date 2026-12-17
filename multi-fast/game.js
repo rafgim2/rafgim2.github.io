@@ -35,12 +35,12 @@ let noteUntil=0,music,scaleUntil=0;
 let gameFx,localWins=[],soloMenu=true,roundSolo=false,chosenDifficulty='easy',roundDifficulty='easy';
 const soloRunning=()=>roundSolo&&!online?.active;
 let startAt=0,nextQuiz=0,endAt=0,last=0,mode='setup', muted=false,audio,bus, fxEnd=0, registered=[], toastUntil=0, hiddenAt=0;
-try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;chosenTurn=saved.turnPreference===2&&saved.turn==='progressive'?'progressive':'snap';
+try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;
  const clean=Array.isArray(saved.notes)?allNoteIndices.filter(i=>saved.notes.includes(i)):[];
  if(clean.length>=2&&(clean.length<allNoteIndices.length||saved.notesPreference===2))chosenNotes=clean;
 }}catch{}
 const esc=s=>s.replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[v]);
-function saveLocalSetup(){try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,turn:chosenTurn,turnPreference:2,notes:chosenNotes,notesPreference:2}));}catch{}}
+function saveLocalSetup(){try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,notes:chosenNotes,notesPreference:2}));}catch{}}
 function clearPlayerNames(){
  names.fill('');registered=[];
  saveLocalSetup();
