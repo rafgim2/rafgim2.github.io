@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const SERIES_WINS=3,SERIES_MENU_DELAY=4000;
+const SERIES_WINS=3,SERIES_MENU_DELAY=4000,NEXT_ROUND_DELAY=3000;
 let seriesFinished=false,seriesMenuTimer;
 const ROUND=45000,STEP=196,FRAME_STEP=1000/120,STEER_RATE=Math.PI/420,MIN_TAP=46;
 let W=64,H=27, online=null;
@@ -47,10 +47,14 @@ function clearPlayerNames(){
  $('#online-name').value='';
  try{sessionStorage.removeItem('mf-online-name');}catch{}
 }
+const cleanPlayerName=value=>value.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20);
+function canStartLocal(){return names.slice(0,soloMenu?1:n).every(name=>!!cleanPlayerName(name));}
+function syncStartButton(){$('#start').disabled=!canStartLocal();}
 function registration(){
  $('#players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.count===n)));
- $('#names').innerHTML=Array.from({length:soloMenu?1:n},(_,i)=>'<label style="--p:'+colors[i]+'">'+(soloMenu?tr('TU NOMBRE'):'P'+(i+1)+' · '+tr('NOMBRE'))+'<input aria-label="'+(soloMenu?tr('Tu nombre'):tr('Nombre del jugador {n}',{n:i+1}))+'" type="text" maxlength="20" placeholder="'+(soloMenu?tr('Opcional'):tr('Jugador {n}',{n:i+1}))+'" value="'+esc(names[i])+'" autocomplete="off"></label>').join('');
- $$('#names input').forEach((el,i)=>el.addEventListener('input',()=>{names[i]=el.value;}));
+ $('#names').innerHTML=Array.from({length:soloMenu?1:n},(_,i)=>'<label style="--p:'+colors[i]+'">'+(soloMenu?tr('TU NOMBRE'):'P'+(i+1)+' · '+tr('NOMBRE'))+'<input aria-label="'+(soloMenu?tr('Tu nombre'):tr('Nombre del jugador {n}',{n:i+1}))+'" type="text" maxlength="20" placeholder="'+(soloMenu?tr('Tu nombre'):tr('Jugador {n}',{n:i+1}))+'" value="'+esc(names[i])+'" autocomplete="off"></label>').join('');
+ $$('#names input').forEach((el,i)=>el.addEventListener('input',()=>{names[i]=el.value;syncStartButton();}));
+ syncStartButton();
 }
 $('#players').addEventListener('click',e=>{const b=e.target.closest('[data-count]');if(!b)return;n=+b.dataset.count;registration();});
 function refreshOpponent(){
@@ -196,11 +200,19 @@ function setNote(index){
 }
 function resetDeck(){
  $('#deck').style.setProperty('--n',online?.active?1:riders.length);
- $('#deck').innerHTML=riders.map((p,i)=>'<section class="player" data-player="'+i+'" style="--p:'+p.color+'"><div class="player-top"><strong></strong><span></span></div><div class="inputs"><div class="dpad" aria-label="'+tr('Cruceta')+'">'+symbols.map((s,k)=>'<button aria-label="'+tr(moves[k])+'" type="button" data-d="'+k+'">'+s+'</button>').join('')+'</div><div class="answers"><button type="button" data-a="true" aria-label="'+tr('Verdadero')+'" disabled><span aria-hidden="true">✓</span> <span class="answer-abbr" aria-hidden="true">'+(mfLanguage==='zh-Hant'?'對':mfLanguage==='en'?'T':'V')+'</span><span class="word">'+tr('Verdadero')+'</span></button><button type="button" data-a="false" aria-label="'+tr('Falso')+'" disabled><span aria-hidden="true">×</span> <span class="answer-abbr" aria-hidden="true">'+(mfLanguage==='zh-Hant'?'錯':'F')+'</span><span class="word">'+tr('Falso')+'</span></button></div></div><span class="keys">'+(online?.active?tr('Flechas o WASD · Q / E'):keyLabels[i])+'</span></section>').join('');
+ $('#deck').innerHTML=riders.map((p,i)=>'<section class="player" data-player="'+i+'" style="--p:'+p.color+'"><div class="player-top"><strong></strong><b class="series-tally"><i aria-hidden="true">🏆</i> <output></output></b><span></span></div><div class="inputs"><div class="dpad" aria-label="'+tr('Cruceta')+'">'+symbols.map((s,k)=>'<button aria-label="'+tr(moves[k])+'" type="button" data-d="'+k+'">'+s+'</button>').join('')+'</div><div class="answers"><button type="button" data-a="true" aria-label="'+tr('Verdadero')+'" disabled><span aria-hidden="true">✓</span> <span class="answer-abbr" aria-hidden="true">'+(mfLanguage==='zh-Hant'?'對':mfLanguage==='en'?'T':'V')+'</span><span class="word">'+tr('Verdadero')+'</span></button><button type="button" data-a="false" aria-label="'+tr('Falso')+'" disabled><span aria-hidden="true">×</span> <span class="answer-abbr" aria-hidden="true">'+(mfLanguage==='zh-Hant'?'錯':'F')+'</span><span class="word">'+tr('Falso')+'</span></button></div></div><span class="keys">'+(online?.active?tr('Flechas o WASD · Q / E'):keyLabels[i])+'</span></section>').join('');
  $$('.player').forEach((node,i)=>{const p=riders[i];node.hidden=!!online?.active&&i!==online.me;node.querySelector('strong').textContent=p.name;
  if(p.cpu){node.classList.add('cpu-card');node.querySelector('.inputs').hidden=true;node.querySelector('.keys').textContent=tr('RIVAL')+' · '+tr(window.MultiFastSolo.levels[roundDifficulty].label).toLocaleUpperCase(mfLanguage);}
  else if(soloRunning())node.querySelector('.keys').textContent=tr('Flechas o WASD · Q / E');
- p.panel=node;p.status=node.querySelector('.player-top span');p.buttons=[...node.querySelectorAll('[data-a]')];p.dpad=[...node.querySelectorAll('[data-d]')];});
+ p.panel=node;p.tally=node.querySelector('.series-tally');p.status=node.querySelector('.player-top span');p.buttons=[...node.querySelectorAll('[data-a]')];p.dpad=[...node.querySelectorAll('[data-d]')];});
+ updateSeriesTallies();
+}
+function updateSeriesTallies(){
+ for(const p of riders){
+  const count=online?.active?(p.id===online.me?online.ownWins:0):(localWins[p.id]||0);
+  const title=tr(count===1?'{count} victoria':'{count} victorias',{count});
+  p.tally.title=title;p.tally.setAttribute('aria-label',title);p.tally.querySelector('output').value=count;
+ }
 }
 function controls(){
  for(const p of riders){
@@ -213,6 +225,7 @@ function controls(){
 }
 function setMode(m){if(m==='race'&&mode!=='race')arenaPulseAt=performance.now()+ARENA_PULSE_DELAY;if(m!=='end')gameFx?.stopVictory();mode=m;document.body.classList.toggle('in-game',m!=='setup');document.body.classList.toggle('solo-play',m!=='setup'&&soloRunning());$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';$('#question-dock').hidden=m==='setup';syncMusic(m==='count');}
 function start(replay=false){
+ if(!replay&&!canStartLocal())return;
  audioReady();if(audio&&bus)bus.gain.value=muted?0:.77;
  if(replay&&seriesFinished)return;
  resetSeriesScreen();
@@ -222,7 +235,7 @@ function start(replay=false){
  $('#dock-mode').textContent=quizMode==='math'?tr('TABLAS DEL 1 AL 10'):tr('OÍDO MUSICAL');
  $('#dock-idle span').textContent=tr('Siguiente pregunta en breve');
  if(!replay)localWins=Array(roundSolo?2:n).fill(0);
- if(!replay)registered=names.slice(0,roundSolo?1:n).map((s,i)=>s.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20)||(roundSolo?tr('Tú'):tr('Jugador {n}',{n:i+1})));
+ if(!replay)registered=names.slice(0,roundSolo?1:n).map(cleanPlayerName);
  if(!replay&&roundSolo)registered.push(tr('Ordenador'));
  $('#setup').textContent=roundSolo?tr('VOLVER AL MENÚ'):tr('CAMBIAR JUGADORES');
  saveLocalSetup();
@@ -238,7 +251,6 @@ function start(replay=false){
  [62,64,67,74].forEach((v,i)=>tone(v,.17,(audio?.currentTime||0)+.03+i*.8,.18));
 }
 $('#start').addEventListener('click',()=>{start();});
-$('#replay').addEventListener('click',()=>{if(online?.active){online.rematch();return;}start(true);});
 function showSetup(){
  if($('#finish').open)$('#finish').close();
  resetSeriesScreen();setMode('setup');W=64;H=27;questionVisible(false);
@@ -525,7 +537,6 @@ function resetSeriesScreen(){
  seriesFinished=false;
  $('#setup').hidden=false;
  $('#finish').classList.remove('series-won');
- $('#replay').hidden=false;$('#replay').disabled=false;$('#replay').textContent=tr('REVANCHA ↗');
  $('#rematch-status').hidden=true;
 }
 function end(leaders,onlineWins,seriesChampionId=null){
@@ -536,25 +547,27 @@ function end(leaders,onlineWins,seriesChampionId=null){
  const fanfareWait=()=>Math.max(.03,(showAt-performance.now())/1000+.01);
  if(!online?.active&&win)localWins[win.id]=(localWins[win.id]||0)+1;
  const scores=online?.active?(onlineWins||[]):localWins;
+ if(online?.active)online.ownWins=scores[online.me]||0;
+ updateSeriesTallies();
  const champion=online?.active?(seriesChampionId==null?null:riders[seriesChampionId]):win&&scores[win.id]>=SERIES_WINS?win:null;
  seriesFinished=!!champion;
  const autoReturn=seriesFinished&&(online?.active||!roundSolo);
  $('#setup').hidden=autoReturn;
  d.classList.toggle('series-won',seriesFinished);
  d.style.setProperty('--champ',(champion||win)?.color||'#69fce9');
- $('#replay').hidden=seriesFinished;
- if(seriesFinished){
-  $('#replay').disabled=true;
-  $('#rematch-status').hidden=true;
-  $('#setup').textContent=tr('VOLVER AL MENÚ');
- }
+ if(seriesFinished)$('#setup').textContent=tr('VOLVER AL MENÚ');
+ const next=$('#rematch-status');
+ next.textContent=tr('La siguiente ronda empieza en 3 segundos.');
+ next.hidden=seriesFinished;
  $('#resultTag').textContent=champion?tr('CAMPEÓN DE LA SERIE'):win?tr('CAMPEÓN DE LA ARENA'):tr('EMPATE EN LA ARENA');
  $('#winner').textContent=champion?champion.name:win?win.name:tr('¡Empate!');
  $('#resultDetail').textContent=champion?tr('¡Tres victorias! La serie ha terminado.'):win?(riders.filter(p=>p.alive).length===1?tr('Última moto en pie.'):tr('Tiempo cumplido. Más duelos acertados entre quienes siguieron en pista.')):(leaders.length?tr('{name} terminan igualados.',{name:new Intl.ListFormat(mfLanguage).format(leaders.map(p=>p.name))}):tr('Las últimas motos chocaron a la vez.'));
  $('#summary').replaceChildren(...riders.map(p=>{const s=document.createElement('span');s.textContent=p.name+': '+tr(p.correct===1?'{count} acierto':'{count} aciertos',{count:p.correct});s.style.color=p.color;return s;}));
  $('#match-scores').replaceChildren(...riders.map(p=>{
-  const span=document.createElement('span'),count=scores[p.id]||0;
-  span.textContent=p.name+': '+tr(count===1?'{count} victoria':'{count} victorias',{count});span.style.color=p.color;return span;
+  const card=document.createElement('div'),label=document.createElement('span'),mark=document.createElement('strong'),count=scores[p.id]||0;
+  label.textContent=p.name;mark.textContent=count;
+  mark.setAttribute('aria-label',tr(count===1?'{count} victoria':'{count} victorias',{count}));
+  card.style.color=p.color;card.append(label,mark);return card;
  }));
  const art=$('.finish-art');art.innerHTML='';for(let i=0;i<(champion?125:70)&&!lessMotion;i++){const p=document.createElement('i');p.style.cssText='--x:'+((Math.random()-.5)*140)+'vw;--y:'+((Math.random()-.4)*130)+'vh;--r:'+(Math.random()*1100-550)+'deg;--lag:'+(Math.random()*(champion?2.45:.38))+'s;--d:'+(champion?(3.2+Math.random()*2.9):(1.45+Math.random()*1.55))+'s;--c:'+(i%3===0?(win?.color||'#69fce9'):colors[i%4]);art.append(p);}
  if(!muted&&audio){
@@ -576,6 +589,10 @@ function end(leaders,onlineWins,seriesChampionId=null){
    leaveResults(); // Restores the previous local player count before saving.
    clearPlayerNames();registration();
   },SERIES_MENU_DELAY);
+  else if(!seriesFinished)seriesMenuTimer=setTimeout(()=>{
+   if(mode!=='end'||seriesFinished||!d.open)return;
+   if(online?.active)online.nextRound();else start(true);
+  },NEXT_ROUND_DELAY);
  },showAfter);
 }
 const star=Array.from({length:92},()=>[Math.random(),Math.random(),.05+Math.random()*.1,Math.random()]);

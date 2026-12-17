@@ -1,4 +1,6 @@
 const mfTranslations=Object.freeze({
+ "La siguiente ronda empieza en 3 segundos.": ["The next round starts in 3 seconds.", "下一回合將於 3 秒後開始。"],
+ "Esperando a los demás jugadores…": ["Waiting for the other players…", "正在等待其他玩家…"],
  "Pulso visual de la música": [
   "Music pulse effect",
   "音樂節拍特效"
