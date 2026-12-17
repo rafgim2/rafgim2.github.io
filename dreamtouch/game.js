@@ -175,7 +175,13 @@ function precisionScore(error,distance,w,h){
 function setMode(){
  hud.hidden=!enabled||guidedOnly;layer.hidden=!enabled;fx.hidden=!enabled||guidedOnly;if(!enabled)fx.replaceChildren();p.classList.toggle('guide-enabled',enabled);panel.classList.toggle('dt-fixed-competition',fixedPlaying());renderHud();
 }
-const rankPath=mode=>['dreamtouch_game_v1',track+(mode==='fixed'?'-fixed':'')+'_n'+groups.length,'scores'];
+const boardCalendar=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'});
+function rankingDay(at=Date.now()){
+ const parts=Object.fromEntries(boardCalendar.formatToParts(at).map(({type,value})=>[type,value]));
+ return parts.year+parts.month+parts.day;
+}
+const migrationDay='20261217';
+const rankPath=(mode,day=rankingDay())=>['dreamtouch_game_v1',(day?'d'+day+'-':'')+track+(mode==='fixed'?'-fixed':'')+'_n'+groups.length,'scores'];
 const extraInternational=['Sigrid','Mina','Lucien','Yuna','Marek','Linnea','Kaito','Maeve','Elio','Astrid','Sora','Niamh','Yuki','Mila','Amir','Naomi','Felix','Chloé','Ayumi','Nils','Leon','Romy','Iris','Zora','Luka','Ingrid','Gaël','Emil','Hana','Omar','Zoë','Anouk','Oskar','Ari','Tara','Sana','Enzo','Alma','Fleur','Nikolai','Mika','Noor','Cleo','Svenja','Rami','Maya','Eleni','Fiona','Avery','Hugo','Eda','Oona','Aria','Jin','Neha','Amani','Anya','Ciaran','Silke','Milo'];
 const extraLocal=['Adrián','Mireia','Inés','Celso','Alba','Martí','Laia','Dídac','Vega','Celia','Enric','Ferran','Aina','Pau','Nerea','Blanca','Nicolás','Rocío','Amparo','Iria','Ismael','Helena','Belén','Berta','Mar','Jon','Marc','Núria','Ona','Isaac','Julio','Leo','Mauro','Míriam','Neus','Noelia','Pedro','Rosana','Verónica','Irene'];
 async function starterScores(mode){
@@ -230,22 +236,24 @@ const ranks=el('dtRanks'),ranksStatus=el('dtRanksStatus'),ranksRetry=el('dtRanks
  const finalRanks=el('dtFinalRanks'),finalRanksStatus=el('dtFinalRanksStatus'),finalRanksRetry=el('dtFinalRanksRetry');
 let playerAlias='',run=0,pendingRank=null,rankState=null,sdkPromise=null,authPromise=null;
 const latestRealRanks=new Map(),readsInProgress=new Map();
-const rankCacheKey=mode=>'dt-board-cache-v1:'+rankPath(mode)[1];
+const rankCacheKey=(mode,day)=>'dt-board-cache-v1:'+rankPath(mode,day)[1];
+let displayedRankDay=rankingDay();
 let confirmedRank=null,finalSnapshot=null;
-function rememberRankRows(mode,rows){
- latestRealRanks.set(mode,rows);
+function rememberRankRows(mode,rows,day){
+ latestRealRanks.set(rankCacheKey(mode,day),rows);
  try{
-  const cache=JSON.parse(sessionStorage.getItem('dt-board-cache-v1:index')||'[]').filter(k=>k!==rankCacheKey(mode));
-  cache.push(rankCacheKey(mode));
+  const cache=JSON.parse(sessionStorage.getItem('dt-board-cache-v1:index')||'[]').filter(k=>k!==rankCacheKey(mode,day));
+  cache.push(rankCacheKey(mode,day));
   while(cache.length>35)sessionStorage.removeItem(cache.shift());
-  sessionStorage.setItem(rankCacheKey(mode),JSON.stringify({time:Date.now(),rows}));
+  sessionStorage.setItem(rankCacheKey(mode,day),JSON.stringify({time:Date.now(),rows}));
   sessionStorage.setItem('dt-board-cache-v1:index',JSON.stringify(cache));
  }catch(e){}
 }
-function lastRankRows(mode){
- if(latestRealRanks.has(mode))return latestRealRanks.get(mode);
+function lastRankRows(mode,day=rankingDay()){
+ const key=rankCacheKey(mode,day);
+ if(latestRealRanks.has(key))return latestRealRanks.get(key);
  try{
-  const saved=JSON.parse(sessionStorage.getItem(rankCacheKey(mode))||'null');
+  const saved=JSON.parse(sessionStorage.getItem(rankCacheKey(mode,day))||'null');
   if(saved&&Date.now()-saved.time<30*60*1000&&Array.isArray(saved.rows)){
    return saved.rows.filter(row=>row&&typeof row.alias==='string'&&Number.isSafeInteger(row.score)&&row.score>=0&&row.score<=groups.length*100).slice(0,20);
   }
@@ -253,7 +261,7 @@ function lastRankRows(mode){
  return null;
 }
 function includeConfirmedRank(rows){
- if(!confirmedRank)return rows;
+ if(!confirmedRank||confirmedRank.day!==rankingDay())return rows;
  const key=rankAliasKey(confirmedRank.alias);
  if(rows.some(row=>rankAliasKey(row.alias)===key&&row.score>=confirmedRank.score))return rows;
  return rows.filter(row=>rankAliasKey(row.alias)!==key).concat(confirmedRank)
@@ -264,17 +272,18 @@ function withinRankTime(promise,ms){
  const end=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Rank request timed out')),ms);});
  return Promise.race([promise,end]).finally(()=>clearTimeout(timer));
 }
-function loadRankRows(mode,force=false){
- if(!force&&readsInProgress.has(mode))return readsInProgress.get(mode);
+function loadRankRows(mode,force=false,day=rankingDay()){
+ const key=rankCacheKey(mode,day);
+ if(!force&&readsInProgress.has(key))return readsInProgress.get(key);
  // Keep one full cold-start read alive; the screen can offer a retry without
  // discarding a result that arrives after its short UI timer.
- const request=withinRankTime(readRanksFromServer(mode),35000)
+ const request=withinRankTime(readRanksFromServer(mode,day),35000)
   .then(rows=>{
-   if(readsInProgress.get(mode)===request)rememberRankRows(mode,rows);
+   if(readsInProgress.get(key)===request&&rankingDay()===day)rememberRankRows(mode,rows,day);
    return rows;
   })
-  .finally(()=>{if(readsInProgress.get(mode)===request)readsInProgress.delete(mode);});
- readsInProgress.set(mode,request);
+  .finally(()=>{if(readsInProgress.get(key)===request)readsInProgress.delete(key);});
+ readsInProgress.set(key,request);
  return request;
 }
 const statusCopy={
@@ -284,9 +293,9 @@ const statusCopy={
 };
 const statusWords=()=>statusCopy[document.documentElement.lang.split('-')[0]]||statusCopy.es;
 const ui={
- es:{game:'Competir',guided:'Tocar con guía',rank:'Clasificación',alias:'Nombre o alias',info:'Usa un apodo. Tu resultado será público.',go:'Empezar partida',cancel:'Cancelar',close:'Cerrar',retry:'Reintentar',bad:'Elige un apodo de 2 a 20 caracteres, sin insultos ni símbolos raros.',saving:'Guardando puntuación…',saved:'Puntuación guardada.',best:'Tu mejor marca sigue siendo',saveError:'No se pudo confirmar el guardado de tu puntuación.',loading:'Cargando clasificación…',empty:'Todavía no hay puntuaciones.',loadError:'No se pudo cargar la clasificación.'},
- en:{game:'Compete',guided:'Guided play',rank:'Leaderboard',alias:'Name or nickname',info:'Use a nickname. Your result will be public.',go:'Start game',cancel:'Cancel',close:'Close',retry:'Retry',bad:'Choose a nickname with 2 to 20 characters, without offensive words or unusual symbols.',saving:'Saving score…',saved:'Score saved.',best:'Your best score is still',saveError:'Could not confirm your score was saved.',loading:'Loading leaderboard…',empty:'No scores yet.',loadError:'Could not load the leaderboard.'},
- zh:{game:'競賽',guided:'引導演奏',rank:'排行榜',alias:'名字或暱稱',info:'請使用暱稱。你的成績將公開。',go:'開始遊戲',cancel:'取消',close:'關閉',retry:'重試',bad:'請使用 2 至 20 個字元，不要使用冒犯性詞語或特殊符號。',saving:'正在儲存分數…',saved:'分數已儲存。',best:'你的最佳成績仍是',saveError:'無法確認分數是否已儲存。',loading:'正在載入排行榜…',empty:'目前還沒有成績。',loadError:'無法載入排行榜。'}
+ es:{game:'Competir',guided:'Tocar con guía',rank:'Clasificación diaria',alias:'Nombre o alias',info:'Usa un apodo. Tu resultado será público hasta medianoche (hora peninsular española).',newDay:'Ha empezado una nueva clasificación diaria.',go:'Empezar partida',cancel:'Cancelar',close:'Cerrar',retry:'Reintentar',bad:'Elige un apodo de 2 a 20 caracteres, sin insultos ni símbolos raros.',saving:'Guardando puntuación…',saved:'Puntuación guardada.',best:'Tu mejor marca sigue siendo',saveError:'No se pudo confirmar el guardado de tu puntuación.',loading:'Cargando clasificación…',empty:'Todavía no hay puntuaciones.',loadError:'No se pudo cargar la clasificación.'},
+ en:{game:'Compete',guided:'Guided play',rank:'Daily leaderboard',alias:'Name or nickname',info:'Use a nickname. Your score will be public until midnight (Madrid time).',newDay:'A new daily leaderboard has started.',go:'Start game',cancel:'Cancel',close:'Close',retry:'Retry',bad:'Choose a nickname with 2 to 20 characters, without offensive words or unusual symbols.',saving:'Saving score…',saved:'Score saved.',best:'Your best score is still',saveError:'Could not confirm your score was saved.',loading:'Loading leaderboard…',empty:'No scores yet.',loadError:'Could not load the leaderboard.'},
+ zh:{game:'競賽',guided:'引導演奏',rank:'每日排行榜',alias:'名字或暱稱',info:'請使用暱稱。你的成績將公開至馬德里時間午夜。',newDay:'新一天的排行榜已開始。',go:'開始遊戲',cancel:'取消',close:'關閉',retry:'重試',bad:'請使用 2 至 20 個字元，不要使用冒犯性詞語或特殊符號。',saving:'正在儲存分數…',saved:'分數已儲存。',best:'你的最佳成績仍是',saveError:'無法確認分數是否已儲存。',loading:'正在載入排行榜…',empty:'目前還沒有成績。',loadError:'無法載入排行榜。'}
 };
 const copy=()=>ui[document.documentElement.lang.split('-')[0]]||ui.es;
 const modesCopy={
@@ -372,20 +381,21 @@ async function account(){
 }
 // Collapse cross-browser duplicates in each song, without changing row ownership.
 const rankAliasKey=alias=>alias.normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase();
-async function readPublicRanks(mode){
+async function readPublicRanks(mode,day,legacy=false){
  // The public leaderboard uses Firestore's short HTTPS read, without waiting
  // for the client SDK or the anonymous account used to save a score.
- const [collection,key,sub]=rankPath(mode);
+ const [collection,key,sub]=rankPath(mode,legacy?null:day);
  const url=new URL('https://firestore.googleapis.com/v1/projects/'+rankConfig.projectId+
    '/databases/(default)/documents/'+collection+'/'+encodeURIComponent(key)+'/'+sub);
  url.searchParams.set('pageSize','30'); // Matches the existing Firestore list permission.
- url.searchParams.set('orderBy','score desc');
+ url.searchParams.set('orderBy',legacy?'updatedAt desc':'score desc');
  url.searchParams.append('mask.fieldPaths','alias');
  url.searchParams.append('mask.fieldPaths','score');
+ if(legacy)url.searchParams.append('mask.fieldPaths','updatedAt');
  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),7500);
  const best=new Map();
  try{
-  for(let page=0;page<6&&best.size<20;page++){
+  for(let page=0;page<(legacy?20:6)&&(legacy||best.size<20);page++){
    const response=await fetch(url,{signal:ctrl.signal,credentials:'omit',cache:'no-store'});
    if(!response.ok)throw Error('Public leaderboard: '+response.status);
    const body=await response.json();
@@ -393,6 +403,13 @@ async function readPublicRanks(mode){
     (body.documents!==undefined&&!Array.isArray(body.documents)))throw Error('Invalid leaderboard response');
    for(const doc of body.documents??[]){
     const fields=doc.fields,alias=fields?.alias?.stringValue,integer=fields?.score?.integerValue;
+    if(legacy){
+     const time=Date.parse(fields?.updatedAt?.timestampValue);
+     if(!Number.isFinite(time))continue;
+     const recorded=rankingDay(time);
+     if(recorded<day)return orderedRankRows(best);
+     if(recorded!==day)continue;
+    }
     if(typeof integer!=='string'||!/^\d+$/.test(integer))continue;
     addRankRow(best,alias,Number(integer));
    }
@@ -408,8 +425,8 @@ function addRankRow(best,alias,score){
  if(key&&(!best.has(key)||score>best.get(key).score))best.set(key,{alias,score});
 }
 const orderedRankRows=best=>[...best.values()].sort((a,b)=>b.score-a.score).slice(0,20);
-async function readBestRanks(mode){
- const c=await sdk(),f=c.f,block=f.collection(c.db,...rankPath(mode));
+async function readBestRanks(mode,day){
+ const c=await sdk(),f=c.f,block=f.collection(c.db,...rankPath(mode,day));
  const best=new Map();
  let cursor;
  for(let page=0;page<6&&best.size<20;page++){
@@ -424,16 +441,25 @@ async function readBestRanks(mode){
  }
  return orderedRankRows(best);
 }
-async function readRanksFromServer(mode){
- try{return await readPublicRanks(mode);}catch(e){/* Compatible fallback for restricted networks. */}
- try{return await readBestRanks(mode);}
+async function readDailyRanks(mode,day){
+ try{return await readPublicRanks(mode,day);}catch(e){/* Compatible fallback for restricted networks. */}
+ try{return await readBestRanks(mode,day);}
  catch(error){
   if(error?.code!=='permission-denied'&&error?.code!=='unauthenticated')throw error;
   // Do not block public boards on sign-in, but handle a credential race if
   // Firebase rejects the first read while restoring the anonymous account.
   await account();
-  return readBestRanks(mode);
+  return readBestRanks(mode,day);
  }
+}
+async function readRanksFromServer(mode,day){
+ const current=readDailyRanks(mode,day);
+ // Preserve results earned today before the upgrade, never old all-time marks.
+ if(day!==migrationDay)return current;
+ const [fresh,earlier]=await Promise.all([current,readPublicRanks(mode,day,true).catch(()=>[])]);
+ const best=new Map();
+ for(const entry of fresh.concat(earlier))addRankRow(best,entry.alias,entry.score);
+ return orderedRankRows(best);
 }
 async function loadProvisionalRanks(){
  // Use the same scores as the displayed table.
@@ -447,7 +473,7 @@ async function storeRank(payload){
  const c=await sdk(),user=await account();
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload.alias.toLowerCase()));
  const key=Array.from(new Uint8Array(hash).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('');
- const ref=c.f.doc(c.db,...rankPath(payload.mode),user.uid+'_'+key);
+ const ref=c.f.doc(c.db,...rankPath(payload.mode,payload.day),user.uid+'_'+key);
  return c.f.runTransaction(c.db,async tx=>{
   const previous=(await tx.get(ref)).data();
   if(previous&&previous.score>=payload.score)return {key:'best',score:previous.score,alias:previous.alias??payload.alias};
@@ -467,9 +493,9 @@ async function saveRankOnce(payload){
  payload.busy=true;rankRetry.hidden=true;rankState={key:'saving'};translateRank();
  // Keep listening for a late confirmation even after offering a retry.
  const write=storeRank(payload).then(result=>{
-  if(pendingRank!==payload||payload.run!==run||rankResult.hidden)return;
+  if(pendingRank!==payload||payload.run!==run||rankResult.hidden||payload.day!==rankingDay())return;
   rankState=result;pendingRank=null;rankRetry.hidden=true;
-  confirmedRank={alias:result.alias,score:result.score};
+  confirmedRank={alias:result.alias,score:result.score,day:payload.day};
   paintFinalSnapshot();
   translateRank();
  });
@@ -491,19 +517,19 @@ const rankRequests=new WeakMap();
   list.replaceChildren(rows);
  }
  function paintFinalSnapshot(){
-  const available=finalSnapshot?.rows??lastRankRows(runMode)??[];
+  const available=(finalSnapshot?.day===rankingDay()?finalSnapshot.rows:null)??lastRankRows(runMode)??[];
   const rows=includeConfirmedRank(available);
   if(rows.length)paintRanks(finalRanks,withReferences(rows,runMode));
  }
  async function readRanks(list,status,isVisible,retry,mode,force=false){
-  const request=(rankRequests.get(list)||0)+1;
+  const day=rankingDay(),request=(rankRequests.get(list)||0)+1;
   rankRequests.set(list,request);
-  const current=()=>rankRequests.get(list)===request&&isVisible();
+  const current=()=>rankRequests.get(list)===request&&isVisible()&&rankingDay()===day;
   if(!current())return;
   const isFinal=list===finalRanks;
   const withPlayer=rows=>isFinal?includeConfirmedRank(rows):rows;
   const showLatest=()=>{
-   const snapshot=lastRankRows(mode);
+   const snapshot=lastRankRows(mode,day);
    if(!list.childElementCount){
     const visibleRows=withPlayer(snapshot??[]);
     if(snapshot!==null||visibleRows.length)paintRanks(list,withReferences(visibleRows,mode));
@@ -524,9 +550,9 @@ const rankRequests=new WeakMap();
   try{
    for(let attempt=0;attempt<2;attempt++){
     try{
-     const results=await loadRankRows(mode,force&&attempt===0);
+     const results=await loadRankRows(mode,force&&attempt===0,day);
      if(!current())return;
-     if(isFinal)finalSnapshot={rows:results};
+     if(isFinal)finalSnapshot={rows:results,day};
      const visibleRows=withPlayer(results);
      const combined=withReferences(visibleRows,mode);
      paintRanks(list,combined);
@@ -561,6 +587,7 @@ const rankRequests=new WeakMap();
   return readRanks(ranks,ranksStatus,()=>ranksDialog.open&&boardMode===mode,ranksRetry,mode,force);
  }
  function openRanks(){
+  rollRankingDay();
   if(!ranksDialog.open)ranksDialog.showModal();
   return readBoard(pickedMode);
  }
@@ -568,6 +595,24 @@ const rankRequests=new WeakMap();
   const currentRun=run,mode=runMode;
   return readRanks(finalRanks,finalRanksStatus,()=>run===currentRun&&!rankResult.hidden,finalRanksRetry,mode,force);
  }
+ function rollRankingDay(){
+  const today=rankingDay();
+  if(displayedRankDay===today)return;
+  displayedRankDay=today;
+  latestRealRanks.clear();
+  finalSnapshot=null;confirmedRank=null;
+  ranks.replaceChildren();finalRanks.replaceChildren();
+  if(pendingRank&&pendingRank.day!==today)pendingRank=null;
+  if(!rankResult.hidden){
+   if(!pendingRank){rankState={key:'newDay'};rankRetry.hidden=true;translateRank();}
+   refreshFinalRanks(true);
+  }
+  if(ranksDialog.open)readBoard(boardMode,true);
+  if(enabled&&!guidedOnly&&rankResult.hidden)rankProgress?.refresh(playerAlias);
+ }
+ setInterval(rollRankingDay,1000);
+ window.addEventListener('focus',rollRankingDay);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollRankingDay();});
  finalRanksRetry.onclick=()=>refreshFinalRanks(true);
  ranksRetry.onclick=()=>readBoard(boardMode,true);
  window.addEventListener('online',()=>{
@@ -579,6 +624,7 @@ document.querySelectorAll('[data-dt-ranking]').forEach(b=>b.onclick=openRanks);
 rankRetry.onclick=saveRank;
 const playerAliasKey='dreamtouch-player-alias';
 function playRanked(alias,targetMode){
+ rollRankingDay();
  playerAlias=alias;runMode=targetMode;enabled=true;guidedOnly=false;
  if(aliasDialog.open)aliasDialog.close();
  const ready=beginPerformance();
@@ -638,11 +684,12 @@ const guideController={
  choosePlay(){enabled=false;guidedOnly=false;playerAlias='';window.dtMetronome?.clearGame();},
  complete(){
   if(!enabled||guidedOnly||played!==groups.length||!rankResult.hidden)return;
+  rollRankingDay();
   rankResult.hidden=false;finish.classList.add('dt-ranked-finish');
   finalRanks.replaceChildren();
   finalRanksStatus.textContent=copy().loading;finalRanksRetry.hidden=true;
   if(fixedPlaying()&&!fixedHits){rankState={key:'emptyTake'};translateRank();}
-  else{pendingRank={alias:playerAlias,score:total,run,mode:runMode};saveRank();}
+  else{pendingRank={alias:playerAlias,score:total,run,mode:runMode,day:rankingDay()};saveRank();}
   refreshFinalRanks();
  },
  reset(){run++;pendingRank=null;rankState=null;confirmedRank=null;finalSnapshot=null;rankResult.hidden=true;finish.classList.remove('dt-ranked-finish');rankRetry.hidden=true;layout=buildLayout(Math.random());total=0;last=null;played=0;layer.replaceChildren();fx.replaceChildren();resetClock(0);setMode();},

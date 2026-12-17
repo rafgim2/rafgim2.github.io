@@ -174,3 +174,8 @@ Practice and competition share each faithful, steady-tempo arrangement; no exist
 ### 50th easy melody · 16 December 2026
 
 - **Largo del Nuevo Mundo**: Dvořák, Symphony No. 9, Op. 95, Largo, opening English horn solo, mm. 7–18, original instrumental part p. 3. Complete solo and response, excluding the introductory chords, transposed from sounding D-flat to C, original rhythm and Largo quarter = 52. [Musical source](https://s9.imslp.org/files/imglnks/usimg/5/5e/IMSLP27735-PMLP08710-Dvorak_-_Symphony_No._9_%28oboe_2_and_eh%29.pdf#page=3).
+
+## Daily competition rankings
+- Real submissions use a date-prefixed song key in the existing ARM1 scores collection, separate by arrangement length and target mode. Madrid civil midnight switches the public and provisional tables, with cache and in-flight reads scoped to the same date. A run counts on the date it finishes.
+- The existing built-in rows remain day-independent. The top ten and daily personal best per alias are unchanged. During the release date only, previously earned marks from that date are merged by their server timestamp.
+- Competition pages load listen.js?v=40, which loads game.js?v=41.
