@@ -37,7 +37,7 @@
   if(!name){$('#online-name').focus();return log('Escribe tu nombre.');}
   if(entry==='join'&&!/^\d{6}$/.test(inputCode)){$('#online-code').focus();return log('El código tiene seis cifras.');}
   try{sessionStorage.setItem('mf-online-name',name);}catch{}
-  clearSocket();pending={type:entry,v:3,name,code:inputCode,mode:chosenMode,turn:chosenTurn,notes:chosenNotes};
+  clearSocket();pending={type:entry,v:3,name,code:inputCode,mode:chosenMode,turn:chosenTurn,notes:chosenNotes,addSub:true};
   $('#online-submit').disabled=true;$('#online-close').textContent=tr('Cancelar');
   const id=epoch,until=performance.now()+80000;
   let activeApi=api;
@@ -95,7 +95,7 @@
   online.active=true;online.me=m.me;host=m.host;token=null;stamp=0;online.beat=0;lastLive=-1;questionKey='';shownStatus='';submittedQuestion=null;
   n=m.names.length;W=m.w;H=m.h;quizMode=m.mode;turnStyle=m.turn;question=null;toastUntil=0;fxEnd=0;sparks=[];rings=[];impacts=[];
   riders=m.names.map((name,i)=>({id:i,name,color:colors[i],speedPct:0,correct:0,creditUntil:0,alive:true,x:0,y:0,d:3,heading:0,trail:[]}));
-  $('#dock-mode').textContent=quizMode==='math'?tr('TABLAS DEL 1 AL 10'):tr('OÍDO MUSICAL');
+  $('#dock-mode').textContent=quizLabel(quizMode,true);
   $('#dock-idle span').textContent=tr('Siguiente pregunta en breve');$('#clock').textContent='00:45';
   $('#callout').hidden=true;questionVisible(false);resetDeck();
   document.body.classList.add('online-play');visible('#online-strip',true);
@@ -109,20 +109,20 @@
   const changed=key!==questionKey;
   // During the result the server sends the product, not the original proposition.
   // Keep the proposition received while this question was active; never show the product.
-  const proposal=q.kind!=='math'?undefined:q.stage!=='done'?q.value:question?.id===q.id?question.proposal:undefined;
+  const proposal=q.kind==='ear'?undefined:q.stage!=='done'?q.value:question?.id===q.id?question.proposal:undefined;
   questionKey=key;question={...q,proposal,attempts:new Set(q.attempts),closes:t+q.ms};
   if(q.id===submittedQuestion)question.attempts.add(online.me);
   if(!changed)return;
   questionVisible(true);visible('#staff',q.kind==='ear'&&q.stage!=='ready');
-  visible('#math-statement',q.kind==='math'&&q.stage!=='ready'&&Number.isFinite(proposal));
+  visible('#math-statement',q.kind!=='ear'&&q.stage!=='ready'&&Number.isFinite(proposal));
   if(q.stage==='ready'){
-   $('#cue').textContent=q.kind==='math'?tr('DUELO DE TABLAS'):tr('DUELO DE OÍDO');
-   $('#question').textContent=q.kind==='math'?tr('Prepárate para calcular'):tr('Prepárate para escuchar');
+   $('#cue').textContent=q.kind!=='ear'?mathCue(q.kind):tr('DUELO DE OÍDO');
+   $('#question').textContent=q.kind!=='ear'?tr('Prepárate para calcular'):tr('Prepárate para escuchar');
    $('#progress').style.transform='scaleX(1)';
   }else{
-   if(q.kind==='math'){
-    $('#math-statement').textContent=Number.isFinite(proposal)?q.a+' × '+q.b+' = '+proposal:'';
-    $('#question').textContent=q.stage==='open'?tr('¿Es correcta la multiplicación?'):'';
+   if(q.kind!=='ear'){
+    $('#math-statement').textContent=Number.isFinite(proposal)?equation(q,proposal):'';
+    $('#question').textContent=q.stage==='open'?mathPrompt(q.kind):'';
    }else{
     setNote(q.shown);
     $('#staff').setAttribute('aria-label',tr('Nota escrita: {note}',{note:tr(notes[q.shown])}));
@@ -130,7 +130,7 @@
     if(q.stage==='open')playQuizNote(pitches[q.heard]);
    }
    $('#cue').textContent=q.stage==='open'?tr('VERDADERO O FALSO'):q.winner!=null?tr('⚡ {name} ACERTÓ',{name:riders[q.winner].name}):tr('FIN DEL DUELO');
-   if(q.stage==='done')showVerdict(q.kind==='math'?(Number.isFinite(proposal)?proposal===q.a*q.b:undefined):q.shown===q.heard);
+   if(q.stage==='done')showVerdict(q.kind!=='ear'?(Number.isFinite(proposal)?proposal===equationValue(q):undefined):q.shown===q.heard);
    $('#progress').style.transform=q.stage==='done'?'scaleX(0)':'scaleX(1)';
   }
  }
@@ -191,7 +191,10 @@
    const count=m.members.length;
    const arrival=count>lobbyCount&&count>1?m.members[count-1]:null;
    lobbyCount=count;room.hidden=false;$('#online-title').textContent=tr('Sala online');$('#online-close').textContent=tr('Salir de la sala');$('#online-code-show').textContent=code;
-   $('#online-rules').textContent=(m.mode==='math'?tr('Tablas del 1 al 10'):tr('Oído musical')+' · '+m.notes.map(i=>tr(notes[i])).join(', '))+' · '+(m.turn==='snap'?tr('Giro de 90°'):tr('Giro progresivo'));
+   if(entry==='create'&&chosenMode==='addsub'&&m.mode!=='addsub'){
+    quit();open('create','','El modo de sumas y restas aún no está disponible online.');return;
+   }
+   $('#online-rules').textContent=quizLabel(m.mode)+(m.mode==='ear'?' · '+m.notes.map(i=>tr(notes[i])).join(', '):'')+' · '+(m.turn==='snap'?tr('Giro de 90°'):tr('Giro progresivo'));
    $('#online-roster').replaceChildren(...m.members.map((name,i)=>{const li=document.createElement('li');li.textContent=name+(i===0?' · '+tr('anfitrión'):'');li.style.color=colors[i];return li;}));
    $('#online-start').hidden=false;$('#online-start').disabled=count<2;
    const banner=$('#online-arrival');
@@ -229,7 +232,7 @@
    send({type:'answer',id:q.id,value});
    submittedQuestion=q.id;q.attempts.add(online.me);controls();
    // Only the player who answered sees this early result. Everybody else can still answer.
-   showVerdict(q.kind==='math'?(Number.isFinite(q.proposal)?q.proposal===q.a*q.b:undefined):q.shown===q.heard);
+   showVerdict(q.kind!=='ear'?(Number.isFinite(q.proposal)?q.proposal===equationValue(q):undefined):q.shown===q.heard);
   },
   nextRound(){
    if(!roundCanContinue||seriesFinished||mode!=='end')return;

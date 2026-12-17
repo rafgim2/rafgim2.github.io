@@ -332,3 +332,5 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 @media(max-height:520px) and (orientation:landscape){#match-scores strong{font-size:clamp(1.45rem,6dvh,2.1rem)}}
 
 #start:disabled,#online-submit:disabled{opacity:.52;box-shadow:none}
+
+.setup-choices .mode-pick .number{grid-template-columns:repeat(3,minmax(0,1fr))}

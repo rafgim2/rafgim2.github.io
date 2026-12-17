@@ -3,13 +3,14 @@ const http=require('node:http');
 const {randomInt}=require('node:crypto');
 const {WebSocketServer,WebSocket}=require('ws');
 const {step,angleDelta,dir,W,H}=require('./physics');
+const arithmetic=require('./arithmetic');
 const FRAME=1000/120, MATCH=45000, MAX_ROOMS=24, PROTOCOL=3, SERIES_GOAL=3;
 const rooms=new Map(), facts=Array.from({length:10},(_,i)=>Array.from({length:10-i},(_,j)=>[i+1,i+j+1])).flat();
 const origin=process.env.MF_ORIGIN||'https://rafgim2.github.io';
 const server=http.createServer((req,res)=>{
  if(req.url!=='/healthz'){res.writeHead(404);return res.end();}
  res.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':origin,'Cache-Control':'no-store'});
- res.end(JSON.stringify({ok:true,protocol:PROTOCOL}));
+ res.end(JSON.stringify({ok:true,protocol:PROTOCOL,addSub:true}));
 });
 const wss=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
 server.on('upgrade',(req,socket,head)=>{
@@ -79,7 +80,7 @@ function snapshot(r,t){
   return [+p.x.toFixed(3),+p.y.toFixed(3),+p.heading.toFixed(4),p.alive,p.speedPct,p.correct,p.creditUntil>t,n,trail,p.steer?.released?null:p.steer?.direction];
  });
  broadcast(r,{type:'state',phase:r.phase,go:Math.round(r.start-t),rem,players,
-  q:q&&{id:q.id,stage:q.stage,kind:r.mode,a:q.a,b:q.b,value:q.stage==='done'?q.actual:q.proposal,shown:q.shown,heard:q.stage==='ready'?undefined:q.heard,winner:q.winner,attempts:[...q.attempts],ms:Math.round((q.closes||0)-t)}});
+  q:q&&{id:q.id,stage:q.stage,kind:r.mode,a:q.a,b:q.b,op:q.op,value:q.stage==='done'?q.actual:q.proposal,shown:q.shown,heard:q.stage==='ready'?undefined:q.heard,winner:q.winner,attempts:[...q.attempts],ms:Math.round((q.closes||0)-t)}});
 }
 function replayState(r,type,extra={}){
  return {type,ready:r.members.length>=2,total:r.members.length,seriesChampion:r.seriesChampion??null,
@@ -99,7 +100,11 @@ function finish(r,leaders){
 function boost(p){p.speedPct=p.speedPct?p.speedPct+48:96;}
 function newQuestion(r,t){
  const q={id:++r.qid,stage:'ready',at:t+360,attempts:new Set(),winner:null};
- if(r.mode==='math'){
+ if(r.mode==='addsub'){
+  const operation=(r.arithmetic??=arithmetic.deck())();
+  if(!operation){r.next=Infinity;return;}
+  Object.assign(q,operation);
+ }else if(r.mode==='math'){
   if(!r.facts.length){r.next=Infinity;return;}
   let [a,b]=r.facts.pop();if(randomInt(2))[a,b]=[b,a];
   const actual=a*b,match=!randomInt(2);
@@ -147,12 +152,13 @@ wss.on('connection',ws=>{
     if(rooms.size>=MAX_ROOMS)return err(ws,'Hay demasiadas salas abiertas. Vuelve a intentarlo en un momento.');
     let code;do{code=String(randomInt(100000,1000000));}while(rooms.has(code));
     const notes=Array.from({length:8},(_,i)=>i).filter(i=>Array.isArray(m.notes)&&m.notes.includes(i));
-    r={code,v:m.v,host:ws,members:[],mode:m.mode==='ear'?'ear':'math',turn:m.turn==='progressive'?'progressive':'snap',notes:notes.length>=2?notes:[0,2,4],phase:'lobby',touched:now,facts:[]};
+    r={code,v:m.v,host:ws,members:[],mode:m.mode==='ear'?'ear':m.v>=3&&m.addSub===true&&m.mode==='addsub'?'addsub':'math',turn:m.turn==='progressive'?'progressive':'snap',notes:notes.length>=2?notes:[0,2,4],phase:'lobby',touched:now,facts:[]};
     rooms.set(code,r);
    }else{
     if(typeof m.code!=='string'||!/^\d{6}$/.test(m.code))return err(ws,'El código tiene seis cifras.');
     r=rooms.get(m.code);if(!r)return err(ws,'Esa sala no existe o ya se cerró.');
     if(r.v!==m.v)return err(ws,'Actualizad la página para usar la misma versión del juego.');
+    if(r.mode==='addsub'&&m.addSub!==true)return err(ws,'Actualizad la página para usar el modo de sumas y restas.');
     if(r.phase!=='lobby')return err(ws,'Ya han empezado. Cread otra sala para jugar juntos.');
     if(r.members.length>=4)return err(ws,'La sala ya tiene cuatro jugadores.');
    }

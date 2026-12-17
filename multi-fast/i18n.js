@@ -1,4 +1,12 @@
 const mfTranslations=Object.freeze({
+ "± Sumas y restas hasta 100": ["± Add and subtract up to 100", "± 100 以內加減法"],
+ "Sumas y restas hasta 100": ["Add and subtract up to 100", "100 以內加減法"],
+ "SUMAS Y RESTAS HASTA 100": ["ADD AND SUBTRACT UP TO 100", "100 以內加減法"],
+ "DUELO DE SUMAS Y RESTAS": ["ADDITION AND SUBTRACTION DUEL", "加減法對決"],
+ "¿Es correcta la operación?": ["Is the equation correct?", "算式正確嗎？"],
+ "Operaciones completadas": ["Equations completed", "算式已完成"],
+ "El modo de sumas y restas aún no está disponible online.": ["Online addition and subtraction is not available yet.", "線上加減法模式尚未開放。"],
+ "Actualizad la página para usar el modo de sumas y restas.": ["Refresh the page to use addition and subtraction mode.", "請重新整理頁面以使用加減法模式。"],
  "La siguiente ronda empieza en 3 segundos.": ["The next round starts in 3 seconds.", "下一回合將於 3 秒後開始。"],
  "Esperando a los demás jugadores…": ["Waiting for the other players…", "正在等待其他玩家…"],
  "Pulso visual de la música": [
