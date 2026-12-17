@@ -244,7 +244,6 @@ function start(replay=false){
  if(!replay)localWins=Array(roundSolo?2:n).fill(0);
  if(!replay)registered=names.slice(0,roundSolo?1:n).map(cleanPlayerName);
  if(!replay&&roundSolo)registered.push(tr('Ordenador'));
- $('#setup').textContent=roundSolo?tr('VOLVER AL MENÚ'):tr('CAMBIAR JUGADORES');
  saveLocalSetup();
  riders=registered.map((name,i)=>({id:i,name,color:colors[i],steer:null,snapHeading:null,distance:0,speedPct:0,creditUntil:0,correct:0,alive:true,cpu:roundSolo&&i===1}));
  if(roundSolo)window.MultiFastSolo.setup(riders[1]);
@@ -267,8 +266,11 @@ function leaveResults(){
  if(online?.active){online.leave();return;}
  showSetup();
 }
-$('#setup').addEventListener('click',leaveResults);
-$('#finish').addEventListener('cancel',e=>{e.preventDefault();if(!$('#setup').hidden)leaveResults();});
+function leaveFinalSolo(){
+ if(mode==='end'&&seriesFinished&&roundSolo&&!online?.active)leaveResults();
+}
+$('#setup').addEventListener('click',leaveFinalSolo);
+$('#finish').addEventListener('cancel',e=>{e.preventDefault();leaveFinalSolo();});
 function steerOn(i,d,token,tap=false){
  const p=riders[i];if(!p?.alive||(mode!=='race'&&mode!=='count'))return;
  if(online?.active){if(i===online.me)online.steer(d,token,tap);return;}
@@ -543,7 +545,7 @@ function advance(t){
 function resetSeriesScreen(){
  clearTimeout(seriesMenuTimer);seriesMenuTimer=undefined;
  seriesFinished=false;
- $('#setup').hidden=false;
+ $('#finish-actions').hidden=true;$('#setup').disabled=true;
  $('#finish').classList.remove('series-won');
  $('#rematch-status').hidden=true;
 }
@@ -560,10 +562,11 @@ function end(leaders,onlineWins,seriesChampionId=null){
  const champion=online?.active?(seriesChampionId==null?null:riders[seriesChampionId]):win&&scores[win.id]>=SERIES_WINS?win:null;
  seriesFinished=!!champion;
  const autoReturn=seriesFinished&&(online?.active||!roundSolo);
- $('#setup').hidden=autoReturn;
+ const canReturnManually=seriesFinished&&!autoReturn;
+ $('#finish-actions').hidden=!canReturnManually;$('#setup').disabled=!canReturnManually;
  d.classList.toggle('series-won',seriesFinished);
  d.style.setProperty('--champ',(champion||win)?.color||'#69fce9');
- if(seriesFinished)$('#setup').textContent=tr('VOLVER AL MENÚ');
+ if(canReturnManually)$('#setup').textContent=tr('VOLVER AL MENÚ');
  const next=$('#rematch-status');
  next.textContent=tr('La siguiente ronda empieza en 3 segundos.');
  next.hidden=seriesFinished;

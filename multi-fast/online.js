@@ -6,7 +6,7 @@
  const previous=dev?'http://'+location.hostname+':10001':'https://multi-fast-revancha.onrender.com';
  const initialQuery=new URLSearchParams(location.search);
  let allowLegacyRoom=true;
- let ws,host=false,code='',entry='create',pending,inRoom=false,token=null,retry,epoch=0,stamp=0,remaining=0,questionKey='',lastLive=-1,shownStatus='',localN=2,lobbyCount=0,submittedQuestion=null,roundCanContinue=false;
+ let ws,host=false,code='',entry='create',pending,inRoom=false,token=null,retry,epoch=0,stamp=0,remaining=0,questionKey='',lastLive=-1,shownStatus='',localN=2,lobbyCount=0,submittedQuestion=null,roundCanContinue=false,roundAdvanceRequested=false;
  const visible=(id,on)=>{$(id).toggleAttribute('hidden',!on);};
  const log=s=>{status.textContent=tr(s);};
  const send=obj=>{if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(obj));};
@@ -91,7 +91,7 @@
   resetSeriesScreen();
   if(dialog.open)dialog.close();if($('#finish').open)$('#finish').close();
   if(!online.active){localN=n;online.ownWins=0;}
-  roundCanContinue=false;
+  roundCanContinue=false;roundAdvanceRequested=false;
   online.active=true;online.me=m.me;host=m.host;token=null;stamp=0;online.beat=0;lastLive=-1;questionKey='';shownStatus='';submittedQuestion=null;
   n=m.names.length;W=m.w;H=m.h;quizMode=m.mode;turnStyle=m.turn;question=null;toastUntil=0;fxEnd=0;sparks=[];rings=[];impacts=[];
   riders=m.names.map((name,i)=>({id:i,name,color:colors[i],speedPct:0,correct:0,creditUntil:0,alive:true,x:0,y:0,d:3,heading:0,trail:[]}));
@@ -100,7 +100,7 @@
   $('#callout').hidden=true;questionVisible(false);resetDeck();
   document.body.classList.add('online-play');visible('#online-strip',true);
   $('#online-you').textContent=tr('Sala {code} · Tú: {name}',{code,name:m.names[m.me]});$('#online-you').style.color=colors[m.me];
-  visible('#rematch-status',false);$('#setup').textContent=tr('SALIR DE LA SALA');
+  visible('#rematch-status',false);
   setMode('count');controls();resize();window.scrollTo(0,0);
  }
  function showQuestion(q,t){
@@ -173,7 +173,10 @@
  function showRematch(m){
   if(mode!=='end'||seriesFinished||m.seriesChampion!=null)return;
   roundCanContinue=m.ready;
-  if(!m.ready)$('#rematch-status').textContent=tr('Ya no queda otro jugador en la sala.');
+  if(!m.ready){
+   if(roundAdvanceRequested){quit();return;}
+   $('#rematch-status').textContent=tr('Ya no queda otro jugador en la sala.');
+  }
  }
  function receive(m){
   if(m.type==='error'){if(pending){clearSocket();syncRoomSubmit();$('#online-close').textContent=tr('Volver');}log(m.message);return;}
@@ -235,7 +238,9 @@
    showVerdict(q.kind!=='ear'?(Number.isFinite(q.proposal)?q.proposal===equationValue(q):undefined):q.shown===q.heard);
   },
   nextRound(){
-   if(!roundCanContinue||seriesFinished||mode!=='end')return;
+   if(seriesFinished||mode!=='end')return;
+   roundAdvanceRequested=true;
+   if(!roundCanContinue){quit();return;}
    $('#rematch-status').textContent=tr('Esperando a los demás jugadores…');
    send({type:'rematch'});
   },
