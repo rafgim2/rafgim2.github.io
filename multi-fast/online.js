@@ -57,7 +57,7 @@
    });
    socket.addEventListener('close',()=>{
     clearTimeout(slow);if(ws!==socket)return;
-    if(inRoom){quit(tr('Se perdió la conexión con la sala.'));return;}
+    if(inRoom){if(!seriesFinished||mode!=='end')quit(tr('Se perdió la conexión con la sala.'));return;}
     retry=setTimeout(connect,2500);
    });
   };
@@ -67,10 +67,8 @@
  function quit(message=''){
   send({type:'leave'});clearSocket();inRoom=false;host=false;token=null;
   if(online.active){
-   online.active=false;n=localN;registration();document.body.classList.remove('online-play');visible('#online-strip',false);
-   if($('#finish').open)$('#finish').close();
-   visible('#rematch-status',false);$('#replay').hidden=false;$('#replay').disabled=false;$('#replay').textContent=tr('REVANCHA ↗');$('#setup').textContent=tr('CAMBIAR JUGADORES');
-   $('#setup').click();
+   online.active=false;n=localN;document.body.classList.remove('online-play');visible('#online-strip',false);
+   showSetup();
   }
   if(message)open('join',code,message);else if(dialog.open)dialog.close();
  }
@@ -187,7 +185,7 @@
  }
  function receive(m){
   if(m.type==='error'){if(pending){clearSocket();$('#online-submit').disabled=false;$('#online-close').textContent=tr('Volver');}log(m.message);return;}
-  if(m.type==='closed'){quit(m.message);return;}
+  if(m.type==='closed'){if(!seriesFinished||mode!=='end')quit(m.message);return;}
   if(m.type==='joined'){host=m.host;inRoom=true;pending=null;return;}
   if(m.type==='lobby'){
    code=m.code;form.hidden=true;

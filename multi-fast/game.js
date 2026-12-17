@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const SERIES_WINS=3;
-let seriesFinished=false;
+const SERIES_WINS=3,SERIES_MENU_DELAY=4000;
+let seriesFinished=false,seriesMenuTimer;
 const ROUND=45000,STEP=196,FRAME_STEP=1000/120,STEER_RATE=Math.PI/420,MIN_TAP=46;
 let W=64,H=27, online=null;
 const colors=['#50fce6','#ff72bf','#ffe37f','#9d8aff'];
@@ -40,6 +40,13 @@ try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(
  if(clean.length>=2&&(clean.length<allNoteIndices.length||saved.notesPreference===2))chosenNotes=clean;
 }}catch{}
 const esc=s=>s.replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[v]);
+function saveLocalSetup(){try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,turn:chosenTurn,turnPreference:2,notes:chosenNotes,notesPreference:2}));}catch{}}
+function clearPlayerNames(){
+ names.fill('');registered=[];
+ saveLocalSetup();
+ $('#online-name').value='';
+ try{sessionStorage.removeItem('mf-online-name');}catch{}
+}
 function registration(){
  $('#players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.count===n)));
  $('#names').innerHTML=Array.from({length:soloMenu?1:n},(_,i)=>'<label style="--p:'+colors[i]+'">'+(soloMenu?tr('TU NOMBRE'):'P'+(i+1)+' · '+tr('NOMBRE'))+'<input aria-label="'+(soloMenu?tr('Tu nombre'):tr('Nombre del jugador {n}',{n:i+1}))+'" type="text" maxlength="20" placeholder="'+(soloMenu?tr('Opcional'):tr('Jugador {n}',{n:i+1}))+'" value="'+esc(names[i])+'" autocomplete="off"></label>').join('');
@@ -218,7 +225,7 @@ function start(replay=false){
  if(!replay)registered=names.slice(0,roundSolo?1:n).map((s,i)=>s.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20)||(roundSolo?tr('Tú'):tr('Jugador {n}',{n:i+1})));
  if(!replay&&roundSolo)registered.push(tr('Ordenador'));
  $('#setup').textContent=roundSolo?tr('VOLVER AL MENÚ'):tr('CAMBIAR JUGADORES');
- try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,turn:chosenTurn,turnPreference:2,notes:chosenNotes,notesPreference:2}));}catch{}
+ saveLocalSetup();
  riders=registered.map((name,i)=>({id:i,name,color:colors[i],steer:null,snapHeading:null,distance:0,speedPct:0,creditUntil:0,correct:0,alive:true,cpu:roundSolo&&i===1}));
  if(roundSolo)window.MultiFastSolo.setup(riders[1]);
  resetDeck();setMode('count');
@@ -232,8 +239,17 @@ function start(replay=false){
 }
 $('#start').addEventListener('click',()=>{start();});
 $('#replay').addEventListener('click',()=>{if(online?.active){online.rematch();return;}start(true);});
-$('#setup').addEventListener('click',()=>{if(online?.active){online.leave();return;}$('#finish').close();setMode('setup');W=64;H=27;questionVisible(false);$('#callout').hidden=true;refreshOpponent();$('#clock').textContent='00:45';resize();$('#start').focus();});
-$('#finish').addEventListener('cancel',e=>{e.preventDefault();$('#setup').click();});
+function showSetup(){
+ if($('#finish').open)$('#finish').close();
+ resetSeriesScreen();setMode('setup');W=64;H=27;questionVisible(false);
+ $('#callout').hidden=true;refreshOpponent();$('#clock').textContent='00:45';resize();$('#start').focus();
+}
+function leaveResults(){
+ if(online?.active){online.leave();return;}
+ showSetup();
+}
+$('#setup').addEventListener('click',leaveResults);
+$('#finish').addEventListener('cancel',e=>{e.preventDefault();if(!$('#setup').hidden)leaveResults();});
 function steerOn(i,d,token,tap=false){
  const p=riders[i];if(!p?.alive||(mode!=='race'&&mode!=='count'))return;
  if(online?.active){if(i===online.me)online.steer(d,token,tap);return;}
@@ -505,12 +521,15 @@ function advance(t){
  while(mode==='race'&&simAt+FRAME_STEP<=t){simAt+=FRAME_STEP;raceStep(simAt,FRAME_STEP);}
 }
 function resetSeriesScreen(){
+ clearTimeout(seriesMenuTimer);seriesMenuTimer=undefined;
  seriesFinished=false;
+ $('#setup').hidden=false;
  $('#finish').classList.remove('series-won');
  $('#replay').hidden=false;$('#replay').disabled=false;$('#replay').textContent=tr('REVANCHA ↗');
  $('#rematch-status').hidden=true;
 }
 function end(leaders,onlineWins,seriesChampionId=null){
+ if(mode==='end')return;
  setMode('end');controls();questionVisible(false);$('#callout').hidden=true;
  const win=leaders.length===1?leaders[0]:null,d=$('#finish');
  const now=performance.now(),lastImpact=impacts.at(-1),showAfter=Math.max(lessMotion?40:510,lastImpact?lastImpact.at+(lessMotion?350:IMPACT_MS)-now:0),showAt=now+showAfter;
@@ -519,6 +538,8 @@ function end(leaders,onlineWins,seriesChampionId=null){
  const scores=online?.active?(onlineWins||[]):localWins;
  const champion=online?.active?(seriesChampionId==null?null:riders[seriesChampionId]):win&&scores[win.id]>=SERIES_WINS?win:null;
  seriesFinished=!!champion;
+ const autoReturn=seriesFinished&&(online?.active||!roundSolo);
+ $('#setup').hidden=autoReturn;
  d.classList.toggle('series-won',seriesFinished);
  d.style.setProperty('--champ',(champion||win)?.color||'#69fce9');
  $('#replay').hidden=seriesFinished;
@@ -547,7 +568,15 @@ function end(leaders,onlineWins,seriesChampionId=null){
    });
   }
  }
- setTimeout(()=>{if(mode==='end'&&!d.open)d.showModal();},showAfter);
+ setTimeout(()=>{
+  if(mode!=='end'||d.open)return;
+  d.showModal();
+  if(autoReturn)seriesMenuTimer=setTimeout(()=>{
+   if(mode!=='end'||!seriesFinished)return;
+   leaveResults(); // Restores the previous local player count before saving.
+   clearPlayerNames();registration();
+  },SERIES_MENU_DELAY);
+ },showAfter);
 }
 const star=Array.from({length:92},()=>[Math.random(),Math.random(),.05+Math.random()*.1,Math.random()]);
 function resize(){
