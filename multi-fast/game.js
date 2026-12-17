@@ -232,7 +232,6 @@ function start(replay=false){
 }
 $('#start').addEventListener('click',()=>{start();});
 $('#replay').addEventListener('click',()=>{if(online?.active){online.rematch();return;}start(true);});
-$('#new-series').addEventListener('click',()=>{if(!seriesFinished)return;if(online?.active){online.newSeries();return;}start(false);});
 $('#setup').addEventListener('click',()=>{if(online?.active){online.leave();return;}$('#finish').close();setMode('setup');W=64;H=27;questionVisible(false);$('#callout').hidden=true;refreshOpponent();$('#clock').textContent='00:45';resize();$('#start').focus();});
 $('#finish').addEventListener('cancel',e=>{e.preventDefault();$('#setup').click();});
 function steerOn(i,d,token,tap=false){
@@ -508,7 +507,6 @@ function advance(t){
 function resetSeriesScreen(){
  seriesFinished=false;
  $('#finish').classList.remove('series-won');
- $('#new-series').hidden=true;$('#new-series').disabled=false;
  $('#replay').hidden=false;$('#replay').disabled=false;$('#replay').textContent=tr('REVANCHA ↗');
  $('#rematch-status').hidden=true;
 }
@@ -524,8 +522,11 @@ function end(leaders,onlineWins,seriesChampionId=null){
  d.classList.toggle('series-won',seriesFinished);
  d.style.setProperty('--champ',(champion||win)?.color||'#69fce9');
  $('#replay').hidden=seriesFinished;
- $('#new-series').hidden=!seriesFinished;$('#new-series').disabled=false;$('#new-series').textContent=tr('NUEVA SERIE ↗');
- if(champion&&!online?.active)$('#setup').textContent=tr('VOLVER AL MENÚ');
+ if(seriesFinished){
+  $('#replay').disabled=true;
+  $('#rematch-status').hidden=true;
+  $('#setup').textContent=tr('VOLVER AL MENÚ');
+ }
  $('#resultTag').textContent=champion?tr('CAMPEÓN DE LA SERIE'):win?tr('CAMPEÓN DE LA ARENA'):tr('EMPATE EN LA ARENA');
  $('#winner').textContent=champion?champion.name:win?win.name:tr('¡Empate!');
  $('#resultDetail').textContent=champion?tr('¡Tres victorias! La serie ha terminado.'):win?(riders.filter(p=>p.alive).length===1?tr('Última moto en pie.'):tr('Tiempo cumplido. Más duelos acertados entre quienes siguieron en pista.')):(leaders.length?tr('{name} terminan igualados.',{name:new Intl.ListFormat(mfLanguage).format(leaders.map(p=>p.name))}):tr('Las últimas motos chocaron a la vez.'));

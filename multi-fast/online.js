@@ -167,21 +167,19 @@
   }
  }
  function showRematch(m){
-  const final=m.seriesChampion!=null;
-  const button=$(final?'#new-series':'#replay'),note=$('#rematch-status'),votes=m.votes||[];
-  $('#replay').hidden=final;$('#new-series').hidden=!final;
+  const button=$('#replay'),note=$('#rematch-status');
+  if(mode!=='end')return;
+  if(seriesFinished||m.seriesChampion!=null){
+   button.hidden=true;button.disabled=true;
+   note.textContent='';note.hidden=true;
+   return;
+  }
+  const votes=m.votes||[];
   const accepted=votes.includes(online.me),rival=votes.find(id=>id!==online.me);
   button.hidden=false;button.disabled=!m.ready||accepted;
-  button.textContent=final
-   ?accepted?tr('ESPERANDO NUEVA SERIE'):rival!=null?tr('ACEPTAR NUEVA SERIE'):tr('NUEVA SERIE ↗')
-   :accepted?tr('ESPERANDO REVANCHA'):rival!=null?tr('ACEPTAR REVANCHA'):tr('REVANCHA ↗');
+  button.textContent=accepted?tr('ESPERANDO REVANCHA'):rival!=null?tr('ACEPTAR REVANCHA'):tr('REVANCHA ↗');
   const tally=m.total>2?' · '+tr('{count} de {total} listos',{count:votes.length,total:m.total}):'';
-  if(final){
-   if(!m.ready)note.textContent=tr('Ya no queda otro jugador en la sala.');
-   else if(accepted)note.textContent=tr('Esperando a que el resto acepte')+tally;
-   else if(rival!=null)note.textContent=tr('{name} propone una nueva serie',{name:riders[rival].name})+tally;
-   else note.textContent=m.left?tr('{name} salió de la sala.',{name:m.left}):'';
-  }else if(!m.ready)note.textContent=m.left?tr('{name} salió de la sala. No hay revancha.',{name:m.left}):tr('Ya no queda otro jugador en la sala.');
+  if(!m.ready)note.textContent=m.left?tr('{name} salió de la sala. No hay revancha.',{name:m.left}):tr('Ya no queda otro jugador en la sala.');
   else if(accepted)note.textContent=tr('Esperando a que el resto acepte')+(mfLanguage==='zh-Hant'?'。':'.')+tally;
   else if(rival!=null)note.textContent=tr('{name} ha pedido revancha',{name:riders[rival].name})+(mfLanguage==='zh-Hant'?'。':'.')+tally;
   else note.textContent=m.left?tr('{name} salió. Podéis pedir otra revancha.',{name:m.left}):'';
@@ -244,7 +242,6 @@
    showVerdict(q.kind==='math'?(Number.isFinite(q.proposal)?q.proposal===q.a*q.b:undefined):q.shown===q.heard);
   },
   rematch(){if(!seriesFinished&&!$('#replay').disabled){audioReady();send({type:'rematch'});}},
-  newSeries(){if(seriesFinished&&!$('#new-series').disabled){audioReady();send({type:'new-series'});}},
   leave:quit
  };
 })();
