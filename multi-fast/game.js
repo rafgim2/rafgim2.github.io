@@ -17,8 +17,8 @@ const canvas=$('#board'),boardCtx=canvas.getContext('2d');
 const arena=canvas.closest('.arena');let lastBeatGlow=-1,arenaPulseAt=Infinity;
 const ARENA_PULSE_DELAY=7000;
 const pulseOption=$('#music-pulse');
-let musicPulseEnabled=true;
-try{musicPulseEnabled=localStorage.getItem('multi-fast-music-pulse')!=='off';}catch{}
+let musicPulseEnabled=false;
+try{musicPulseEnabled=localStorage.getItem('multi-fast-music-pulse')==='on';}catch{}
 pulseOption.checked=musicPulseEnabled;
 pulseOption.addEventListener('change',()=>{
  musicPulseEnabled=pulseOption.checked;
