@@ -1732,16 +1732,27 @@ window.MultiFastReplay=(()=>{
   }
   const [arenaW,arenaH]=data.limits||[64,32];
   const cx=arenaW/2,cy=arenaH/2;
-  // Fit all four outer edges, with room for name tags and the result header.
-  const yaw=.13,co=Math.cos(yaw),si=Math.sin(yaw);
-  const projectedW=arenaW*co+arenaH*si,projectedH=(arenaW*si+arenaH*co)*.66;
+  // Centred physical perspective: no roll or sideways shear. World parallels
+  // converge gently in depth, and the same projection is used for every mesh.
+  const pitch=Math.PI*49/180,cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const distance=Math.max(arenaW*1.25,arenaH*cp*4.8,24);
+  const floorDepth=clamp(Math.min(arenaW,arenaH)*.045,.65,1.35);
+  function camera(x,y,z=0){
+   const dx=x-cx,dy=y-cy, depth=dy*cp+z*sp;
+   const p=distance/Math.max(distance*.60,distance-depth);
+   return [dx*p,(dy*sp-z*cp)*p,depth,p];
+  }
   const compact=canvas.parentElement.id==='rp-round';
   const leftPad=compact?8:W<500?14:28,top=compact?25:live?23:70,bottom=compact?7:live?10:19;
-  const scale=Math.max(.4,Math.min((W-2*leftPad)/projectedW,(H-top-bottom)/projectedH));
+  const corners=[camera(0,0),camera(arenaW,0),camera(0,arenaH),camera(arenaW,arenaH),camera(0,arenaH,-floorDepth),camera(arenaW,arenaH,-floorDepth)];
+  const minX=Math.min(...corners.map(p=>p[0])),maxX=Math.max(...corners.map(p=>p[0]));
+  const minY=Math.min(...corners.map(p=>p[1])),maxY=Math.max(...corners.map(p=>p[1]));
+  const scale=Math.max(.4,Math.min((W-2*leftPad)/(maxX-minX),(H-top-bottom)/(maxY-minY)));
   const model=clamp((compact?4.8:6.7)/scale,1,1.7);
+  const shiftX=W/2-(minX+maxX)*scale/2,shiftY=(top+H-bottom)/2-(minY+maxY)*scale/2;
   function project(x,y,z=0){
-   const dx=x-cx,dy=y-cy,a=dx*co-dy*si,b=dx*si+dy*co;
-   return [W*.5+a*scale,(top+H-bottom)/2+(b*.66-z*.75)*scale,b,1];
+   const p=camera(x,y,z);
+   return [shiftX+p[0]*scale,shiftY+p[1]*scale,-p[2],p[3]];
   }
   function poly(ps,fill,stroke,width=1,glow=0){
    c.beginPath();ps.forEach((p,j)=>j?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));if(fill){c.closePath();c.fillStyle=fill;c.fill();}
@@ -1750,7 +1761,14 @@ window.MultiFastReplay=(()=>{
   let bg=c.createLinearGradient(0,0,0,H);
   bg.addColorStop(0,'#07091c');bg.addColorStop(.58,'#10173a');bg.addColorStop(1,'#060d20');c.fillStyle=bg;c.fillRect(0,0,W,H);
   const x0=0,x1=arenaW,y0=0,y1=arenaH;
-  poly([project(x0,y0),project(x1,y0),project(x1,y1),project(x0,y1)],'#1727477d');
+  const farLeft=project(x0,y0),farRight=project(x1,y0),nearLeft=project(x0,y1),nearRight=project(x1,y1);
+  const baseLeft=project(x0,y1,-floorDepth),baseRight=project(x1,y1,-floorDepth);
+  const face=c.createLinearGradient(0,nearLeft[1],0,baseLeft[1]+1);
+  face.addColorStop(0,'#1c2f59');face.addColorStop(1,'#0b142d');
+  poly([nearLeft,nearRight,baseRight,baseLeft],face,'#5478ad88',1);
+  const deck=c.createLinearGradient(0,farLeft[1],0,nearLeft[1]);
+  deck.addColorStop(0,'#112342');deck.addColorStop(1,'#1a2c51');
+  poly([farLeft,farRight,nearRight,nearLeft],deck);
   for(let x=x0;x<=x1;x+=live?2:1)poly([project(x,y0),project(x,y1)],null,x%4===0?'#62c9ff36':'#5476bc24');
   for(let y=y0;y<=y1;y+=live?2:1)poly([project(x0,y),project(x1,y)],null,y%4===0?'#62c9ff36':'#5476bc24');
   for(const x of [0,arenaW])if(x>=x0&&x<=x1)poly([project(x,y0,.03),project(x,y1,.03)],null,'#94baffb0',2,5);
