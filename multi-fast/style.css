@@ -422,23 +422,30 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
  .rp-chase-ear .challenge .challenge-visual #staff{width:clamp(150px,33vw,195px);height:80px}
 }
 
-/* Clock and live-count sit in a fixed HUD, outside the moving 3D surface. */
-.dock-side{display:flex;align-items:center;gap:7px;min-width:0}
-.rp-chase-playing .dock-hud{top:5px;align-items:center}
+/* The minimap is anchored to the middle of the fixed header. */
+.dock-side{display:flex;align-items:center;min-width:0}
+.rp-chase-playing .dock-hud{top:5px;min-height:37px;align-items:center}
 #rp-minimap{
- position:static;inset:auto;flex:none;pointer-events:none;width:clamp(80px,26vw,115px);height:37px;
+ position:absolute;inset:0 auto auto 50%;transform:translateX(-50%);
+ pointer-events:none;width:clamp(80px,26vw,115px);height:37px;
  background:#081126f5;border:1px solid #536e9a;border-radius:7px;
 }
 @media(orientation:landscape){
- .rp-chase-playing .dock-hud{top:7px;align-items:center}
- #rp-minimap{width:clamp(76px,12vw,126px);height:clamp(34px,5vw,47px)}
- /* Leave the time and the map/counter their own columns; the quiz adjusts between them. */
- .rp-chase-playing .question-dock{
-  left:clamp(67px,11vw,120px);
-  right:calc(clamp(76px,12vw,126px) + clamp(91px,12vw,134px) + 35px);
-  width:auto;container-type:inline-size;
- }
- .rp-chase-playing .challenge .math-statement{font-size:clamp(14px,min(7.5cqw,10dvh),40px)}
- .rp-chase-playing .challenge .quiz-verdict{font-size:clamp(10px,3.8cqw,16px)}
- .rp-chase-ear .challenge .challenge-visual #staff{width:clamp(100px,55cqw,195px)}
+ .rp-chase-playing .dock-hud{top:4px;min-height:39px}
+ #rp-minimap{width:clamp(80px,14vw,126px);height:39px}
+ .rp-chase-playing .question-dock{inset:50px 11px auto;height:50px}
+ .rp-chase-playing #rp-live{inset:104px 0 0;height:calc(100% - 104px)}
+ .rp-chase-ear .question-dock{inset:50px 11px auto;height:91px}
+ .rp-chase-ear #rp-live{inset:144px 0 0;height:calc(100% - 144px)}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .rp-chase-playing .dock-hud{min-height:29px}
+ #rp-minimap{height:29px}
+ .rp-chase-playing .question-dock{inset:39px 7px auto;height:43px}
+ .rp-chase-playing .challenge .challenge-visual{min-height:33px;padding:2px 8px 4px}
+ .rp-chase-playing .challenge .math-statement{font-size:clamp(20px,min(7vw,9dvh),32px)}
+ .rp-chase-playing #rp-live{inset:85px 0 0;height:calc(100% - 85px)}
+ .rp-chase-ear .question-dock{height:64px}
+ .rp-chase-ear .challenge .challenge-visual #staff{width:clamp(120px,24vw,151px);height:57px}
+ .rp-chase-ear #rp-live{inset:106px 0 0;height:calc(100% - 106px)}
 }
