@@ -509,6 +509,9 @@ const mfTranslations=Object.freeze({
   "Enter the names of players {players} to start.",
   "請輸入玩家 {players} 的名字以開始。"
  ],
+ "VISTA DE LA PARTIDA": ["GAME VIEW","遊戲視角"],
+ "Vista 3D de la pista": ["3D arena view","賽道 3D 視角"],
+ "REPETICIÓN 3D": ["3D REPLAY","3D 重播"],
  "Jugador {n}": [
   "Player {n}",
   "玩家 {n}"

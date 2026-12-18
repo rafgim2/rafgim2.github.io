@@ -11,7 +11,7 @@ if(location.hostname==='rafgim2.github.io'){
   }).catch(()=>{});
 }
 </script>
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=41">
 <body><main>
 <header class="top"><div class="brand"><svg viewBox="0 0 42 46" aria-hidden="true"><path d="M25 2 4 26h15l-4 18 23-26H24z"/></svg><div><h1>MULTI-<em>FAST</em></h1><small>OÍDO Y MATEMÁTICAS / MULTIJUGADOR</small></div></div><div class="tools"><select id="mf-language" aria-label="Idioma / Language / 語言"><option lang="es" value="es">Español</option><option lang="en" value="en">English</option><option lang="zh-Hant" value="zh-Hant">繁體中文</option></select><button id="mute" aria-label="Silenciar sonido" title="Sonido">♫</button><button id="full" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
 <section class="rig" id="rig">
@@ -19,6 +19,7 @@ if(location.hostname==='rafgim2.github.io'){
 <div class="arena-action">
 <canvas id="terrain" aria-hidden="true"></canvas>
 <canvas id="light-trails" aria-hidden="true"></canvas>
+<canvas id="rp-live" aria-label="Vista 3D de la pista" hidden></canvas>
 <aside id="question-dock" class="question-dock" aria-label="Zona de preguntas" hidden>
 <div class="dock-idle" id="dock-idle"><b id="dock-mode">OÍDO MUSICAL</b><span>Siguiente pregunta en breve</span></div>
 <div class="challenge" id="challenge" aria-live="polite" hidden><div class="challenge-copy"><b id="cue">DUELO DE OÍDO</b><span id="question">¿Coincide con la nota del pentagrama?</span></div><div class="challenge-visual"><svg id="staff" hidden role="img" aria-label="Nota en el pentagrama" viewBox="0 0 125 64"><path d="M6 22h113M6 30h113M6 38h113M6 46h113M6 54h113"/><text x="12" y="46" font-size="32">𝄞</text><line id="ledger" x1="76" x2="109" y1="62" y2="62" /><ellipse id="head" cx="92" cy="50" rx="6.8" ry="4.7"/><line id="stem" x1="98" x2="98" y1="50" y2="24"/></svg><div id="math-statement" class="math-statement" hidden></div><strong id="quiz-verdict" class="quiz-verdict" aria-hidden="true" hidden></strong></div><div class="meter"><div id="progress"></div></div></div>
@@ -41,6 +42,11 @@ if(location.hostname==='rafgim2.github.io'){
 <fieldset class="turn-pick"><legend>TIPO DE GIRO</legend><div class="number" id="turn-modes"><button type="button" data-turn="snap" aria-pressed="true">90° al instante</button><button type="button" data-turn="progressive" aria-pressed="false">Giro progresivo</button></div></fieldset>
 </div>
 <fieldset class="notes-pick" id="notes-pick" hidden aria-describedby="notes-count"><legend>NOTAS DEL DUELO</legend><div class="number" id="note-options"></div><div class="notes-row"><p id="notes-count" class="notes-count" aria-live="polite"></p><button type="button" id="practice" class="secondary">♫ Escuchar las notas</button></div></fieldset>
+<div id="rp-view-pick" class="number rp-view-pick" role="group" aria-labelledby="rp-view-label">
+ <span id="rp-view-label">VISTA DE LA PARTIDA</span>
+ <button type="button" data-view="2d" aria-pressed="true">2D</button>
+ <button type="button" data-view="3d" aria-pressed="false">3D</button>
+</div>
 <label class="pulse-option"><input id="music-pulse" type="checkbox"><span>Pulso visual de la música</span></label>
 <div class="setup-players">
 <fieldset id="local-count" hidden><legend>JUGADORES</legend><div class="number" id="players"><button type="button" data-count="2">2</button><button type="button" data-count="3">3</button><button type="button" data-count="4">4</button></div></fieldset>
@@ -111,7 +117,7 @@ if(location.hostname==='rafgim2.github.io'){
 <path d="m249 113 20-12 34-4-17 13-38 10z" fill="currentColor" opacity=".23"/>
 <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" filter="url(#bike-glow)"><path d="m126 114 23-8 43-3 42 13 31-25 51-10 45-3 39 8 41 16" stroke-width="4"/><path d="m249 135 58-5 43-30 30-7M145 145l30 1m215 11 19 1" stroke-width="2.8"/><path d="m440 103 20 8" stroke="#e9ffff" stroke-width="4"/></g>
 <g fill="currentColor"><circle cx="80" cy="132" r="2"/><circle cx="112" cy="75" r="2.5" opacity=".55"/><circle cx="476" cy="78" r="2.1"/><circle cx="486" cy="146" r="1.5"/><path d="m459 55 4 5 5 1-5 2-2 5-1-5-5-2 5-1z" opacity=".8"/></g>
-</svg><p id="resultTag" class="eyebrow">CAMPEÓN DE LA ARENA</p><h2 id="winner"></h2><p id="resultDetail"></p><div id="summary"></div><section class="match-scoreboard" aria-labelledby="match-score-title"><h3 id="match-score-title">Marcador de victorias</h3><div id="match-scores"></div></section><div class="finish-buttons" id="finish-actions" hidden><button class="secondary" id="setup" disabled>VOLVER AL MENÚ</button></div><p id="rematch-status" class="rematch-status" role="status" aria-live="polite" hidden></p></div><footer class="creator-credit victory-credit">© By Rafael Gimeno</footer></dialog>
+</svg><p id="resultTag" class="eyebrow">CAMPEÓN DE LA ARENA</p><h2 id="winner"></h2><p id="resultDetail"></p><div id="summary"></div><section class="match-scoreboard" aria-labelledby="match-score-title"><h3 id="match-score-title">Marcador de victorias</h3><div id="match-scores"></div></section><figure id="rp-round" class="rp-frame rp-replay" hidden><figcaption class="rp-tag" id="rp-label">REPETICIÓN 3D</figcaption><canvas aria-hidden="true"></canvas></figure><div class="finish-buttons" id="finish-actions" hidden><button class="secondary" id="setup" disabled>VOLVER AL MENÚ</button></div><p id="rematch-status" class="rematch-status" role="status" aria-live="polite" hidden></p></div><footer class="creator-credit victory-credit">© By Rafael Gimeno</footer></dialog>
 <dialog id="online-dialog" aria-labelledby="online-title">
 <div class="online-box">
 <p class="eyebrow">MULTI-FAST · ONLINE</p>
@@ -134,4 +140,4 @@ if(location.hostname==='rafgim2.github.io'){
 <button type="button" class="secondary" id="online-close">Volver</button>
 </div>
 </dialog>
-<script src="tracks.js?v=3" defer></script><script src="music.js?v=4" defer></script><script src="effects.js?v=6" defer></script><script src="ghost.js?v=2" defer></script><script src="solo.js?v=4" defer></script><script src="i18n.js?v=8" defer></script><script src="server/arithmetic.js?v=1" defer></script><script src="game.js?v=51" defer></script><script src="online.js?v=14" defer></script></body></html>
+<script src="tracks.js?v=3" defer></script><script src="music.js?v=4" defer></script><script src="effects.js?v=6" defer></script><script src="ghost.js?v=2" defer></script><script src="solo.js?v=4" defer></script><script src="i18n.js?v=9" defer></script><script src="server/arithmetic.js?v=1" defer></script><script src="replay.js?v=1" defer></script><script src="game.js?v=52" defer></script><script src="online.js?v=14" defer></script></body></html>

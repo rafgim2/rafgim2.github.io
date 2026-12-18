@@ -335,3 +335,45 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 #start:disabled,#online-submit:disabled{opacity:.52;box-shadow:none}
 
 .setup-choices .mode-pick .number{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* Optional 3D view and compact result replay. */
+.rp-frame{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;border:1px solid #8277db88;border-radius:20px;background:#0b0c21;box-shadow:0 12px 60px #060813aa,0 0 42px #714ad137}
+.rp-frame.rp-replay canvas{position:relative;inset:auto;width:100%;height:100%;min-height:0;min-width:0;display:block}
+#finish #rp-round{display:block;position:relative;width:min(330px,90%);height:clamp(100px,21dvh,154px);margin:8px auto 4px;box-shadow:0 6px 20px #060813aa}
+#rp-round .rp-tag{top:4px;left:5px;font-size:8px;padding:3px 6px;letter-spacing:.08em}
+#rp-round .rp-tag::before{width:5px;height:5px;margin-right:5px}
+#finish:has(#rp-round:not([hidden])) .victory{padding:7px 0}
+#finish:has(#rp-round:not([hidden])) .victory-bike{max-height:23dvh}
+#finish.series-won:has(#rp-round:not([hidden])) .series-bike{max-height:25dvh}
+#finish:has(#rp-round:not([hidden])) #summary{margin-block:5px}
+@media(max-height:480px){
+ #finish #rp-round{height:80px;margin-block:4px}
+ #finish:has(#rp-round:not([hidden])) .victory-bike,#finish.series-won:has(#rp-round:not([hidden])) .series-bike{max-height:17dvh}
+ #finish:has(#rp-round:not([hidden])) #summary{display:none}
+}
+
+.rp-tag{position:absolute;z-index:2;top:11px;left:11px;padding:6px 10px;border-radius:8px;background:#16132cee;border:1px solid #b097ff80;color:#ebdcff;font:900 11px system-ui;letter-spacing:.13em;pointer-events:none}
+.rp-tag::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;background:#f8589b;border-radius:50%;box-shadow:0 0 8px #f8589b}
+.rp-view-pick{justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
+.rp-view-pick>span{font-size:10px;font-weight:900;letter-spacing:.10em;color:#c5d3ff;margin-right:3px}
+#rp-live{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.rp-playing-3d :is(#terrain,#light-trails,#board){visibility:hidden}
+.rp-playing-3d #rp-live{inset:86px 0 0;height:calc(100% - 86px)}
+.rp-playing-3d .question-dock{inset:39px 8px auto;height:43px;z-index:3}
+.rp-playing-3d .question-dock .dock-idle{display:none}
+.rp-playing-3d .challenge{background:transparent!important;box-shadow:none!important;overflow:visible}
+.rp-playing-3d .challenge .challenge-visual{
+ width:auto;max-width:100%;height:100%;min-height:0;
+ display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;
+ padding:1px 9px;border-radius:8px;background:#101b35;border:1px solid #6f98ce80;box-shadow:none;overflow:visible;
+}
+.rp-playing-3d .challenge #staff{width:76px;height:40px;max-height:40px;opacity:1;filter:none}
+.rp-playing-3d .challenge .math-statement{font-size:clamp(19px,5vw,32px);opacity:1;line-height:1;filter:none;text-shadow:none}
+.rp-playing-3d .challenge .quiz-verdict{font-size:clamp(10px,2.4vw,14px);padding:.25em .52em;max-width:45%;overflow:hidden}
+.rp-playing-3d .challenge .meter{top:auto;bottom:0;height:2px}
+@media(orientation:landscape){
+ .rp-playing-3d #rp-live{inset:47px 0 0;height:calc(100% - 47px)}
+ .rp-playing-3d .question-dock{inset:2px 20% auto;height:42px}
+}
+
+
