@@ -185,6 +185,67 @@ window.MultiFastReplay=(()=>{
     floorMark(label,w,finishY,h,.69,Math.min(.46,aspect*.085),.45,.575);
    }
   }
+  function drawChaseBike(v,color,boost){
+   const panels=[];
+   function face(points,fill,edge=null,weight=1,glow=0){
+    const ps=points.map(point=>v(...point));
+    panels.push({ps,fill,edge,weight,glow,z:ps.reduce((sum,p)=>sum+p[2],0)/ps.length});
+   }
+   const tireRadius=.49,wheelSides=14;
+   const wheelPoint=(x,y,n,r=tireRadius)=>{
+    const a=2*Math.PI*n/wheelSides;
+    return [x+r*Math.cos(a),y,.49+r*Math.sin(a)];
+   };
+   for(const [x,width] of [[-1.28,.235],[1.02,.16]]){
+    const rimLeft=Array.from({length:wheelSides},(_,n)=>wheelPoint(x,-width,n));
+    const rimRight=Array.from({length:wheelSides},(_,n)=>wheelPoint(x,width,n));
+    for(let i=0;i<wheelSides;i++){
+     const j=(i+1)%wheelSides;
+     face([rimLeft[i],rimLeft[j],rimRight[j],rimRight[i]],i%2?'#17233b':'#27384c','#50637a',.78);
+    }
+    for(const side of [-1,1]){
+     face(side<0?rimLeft:rimRight,'#091420','#44546d',.85);
+     face(Array.from({length:wheelSides},(_,n)=>wheelPoint(x,side*(width+.009),n,.30)),'#153e51',color,1.35,4);
+     face(Array.from({length:8},(_,n)=>wheelPoint(x,side*(width+.019),n*1.5,.115)),'#cfffff');
+    }
+   }
+   // Creased graphite fairing, a bright shoulder and a narrow glass cockpit.
+   const sections=[[-1.42,.52,.65,.98],[-.75,.60,.59,1.10],[.04,.47,.49,1.39],[.76,.39,.61,1.22],[1.41,.22,.59,.79]];
+   const section=([x,w,low,top])=>[[x,-w*.58,low],[x,-w,top-.24],[x,-w*.59,top],[x,w*.59,top],[x,w,top-.24],[x,w*.58,low]];
+   const rings=sections.map(section);
+   const metal=['#122638','#344d64','#263c56','#426079','#162e44','#0b1c2b'];
+   for(let i=1;i<rings.length;i++)for(let j=0;j<6;j++){
+    const k=(j+1)%6;face([rings[i-1][j],rings[i][j],rings[i][k],rings[i-1][k]],metal[j],'#506b7e',.64);
+   }
+   face(rings[0],'#14243a','#768497',1.25);
+   face([[-1.445,-.14,.91],[-1.445,.14,.91],[-1.445,.088,.83],[-1.445,-.088,.83]],'#e4ffff',color,1,6);
+   face(rings.at(-1),'#405474',color,1.45,5);
+   face([[-.69,-.27,1.13],[-.07,-.29,1.42],[.67,-.17,1.24],[.79,0,1.21],[.67,.17,1.24],[-.07,.29,1.42],[-.69,.27,1.13]],'#080f24','#71aada',1.25);
+   face([[-.28,-.098,1.34],[.10,-.09,1.385],[.56,-.055,1.295]],'#b9e8ff');
+   for(const n of [5,6,7,8]){
+    const a=wheelPoint(-1.28,-.15,n,.499),b=wheelPoint(-1.28,.15,n,.499);
+    face([a,b],null,'#9cc1d68c',1.05);
+   }
+   for(const side of [-1,1]){
+    // Twin swept-back wings with luminous rails and diagonal tail lights.
+    face([[-1.58,side*.73,.89],[-1.14,side*.86,1.0],[-.43,side*.72,1.1],[-.65,side*.44,1.07],[-1.51,side*.47,.93]],'#263e56',color,1.65,5);
+    face([[-1.60,side*.70,.88],[-1.57,side*.48,.86],[-1.54,side*.45,.67],[-1.58,side*.71,.72]],'#0a1a2e','#5b7790',.85);
+    face([[-1.613,side*.69,.87],[-1.611,side*.52,.84],[-1.609,side*.49,.76],[-1.608,side*.67,.79]],color,'#eaffff',1.8,Math.min(11,boost?11:7));
+    face([[-1.39,side*.47,1.00],[-.78,side*.55,1.13],[-.06,side*.37,1.415],[.61,side*.26,1.26],[1.13,side*.16,.92]],null,color,1.75,4);
+    face([[-1.452,side*.38,.86],[-1.451,side*.17,.83],[-1.451,side*.19,.755],[-1.452,side*.37,.78]],'#deffff',color,1.35,7);
+   }
+   const g=v(-.45,0,.03),u=g[3];
+   if(g[2]>near){
+    const radius=clamp(u*2.35,4,65);
+    c.save();c.translate(g[0],g[1]);c.scale(1,.50);
+    // The projected neon pool stays tight to the rear tire.
+    const pool=c.createRadialGradient(0,0,0,0,0,radius);
+    pool.addColorStop(0,color+(boost?'73':'4c'));pool.addColorStop(1,color+'00');
+    c.fillStyle=pool;c.fillRect(-radius,-radius,2*radius,2*radius);c.restore();
+   }
+   panels.sort((a,b)=>b.z-a.z);
+   for(const layer of panels)poly(layer.ps,layer.fill,layer.edge,layer.weight,layer.glow);
+  }
   const order=[], labels=[];
   for(const p of bikes){
    const path=[...p.trail,[p.x,p.y]];
@@ -205,6 +266,7 @@ window.MultiFastReplay=(()=>{
    if(chase&&project(p.x,p.y,1)[2]<near-.5)continue;
    const v=(x,y,z)=>project(p.x+(x*ch-y*sh)*model,p.y+(x*sh+y*ch)*model,z*model);
    order.push({depth:project(p.x,p.y)[2]-.1,draw:()=>{
+    if(chase&&p.id===0){drawChaseBike(v,p.c,p.boost);return;}
     // Real 3D geometry, projected as a shaded low-poly light bike.
     for(const x of [-.68,.73]){
      const wheel=Array.from({length:16},(_,n)=>v(x+.36*Math.cos(n*Math.PI/8),.05,.39+.36*Math.sin(n*Math.PI/8)));
