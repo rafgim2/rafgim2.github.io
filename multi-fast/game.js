@@ -762,9 +762,10 @@ function render(t,dt){
   ?Math.round((music?.beat?.()||0)*1000)/1000:0;
  if(glow!==lastBeatGlow){arena.style.setProperty('--arena-beat',String(glow));lastBeatGlow=glow;}
  if(!view3dCanvas.hidden){
-  const math=mode==='race'&&!floorChallenge.hidden&&!floorMath.hidden?floorMath.textContent:'';
-  const noteY=mode==='race'&&!floorChallenge.hidden&&!floorStaff.hasAttribute('hidden')?Number(floorHead.getAttribute('cy')):null;
-  const verdict=mode==='race'&&!floorChallenge.hidden&&!floorVerdict.hidden?floorVerdict.textContent:'';
+  const showFloorQuiz=roundView!=='chase'&&mode==='race'&&!floorChallenge.hidden;
+  const math=showFloorQuiz&&!floorMath.hidden?floorMath.textContent:'';
+  const noteY=showFloorQuiz&&!floorStaff.hasAttribute('hidden')?Number(floorHead.getAttribute('cy')):null;
+  const verdict=showFloorQuiz&&!floorVerdict.hidden?floorVerdict.textContent:'';
   replay3d.paintLive(view3dCanvas,t,riders,[W-1,H-1],impacts,positionAt,mode,startAt,math,noteY,roundView==='chase',lessMotion,verdict,floorVerdict.dataset.truth==='true');
   sparks.length=0;rings.length=0;impacts=impacts.filter(p=>t-p.at<IMPACT_MS);
   return;
