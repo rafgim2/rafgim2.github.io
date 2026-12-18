@@ -11,9 +11,8 @@ if(location.hostname==='rafgim2.github.io'){
   }).catch(()=>{});
 }
 </script>
-<link rel="stylesheet" href="style.css?v=50">
+<link rel="stylesheet" href="style.css?v=51">
 <body><main>
-<header class="top"><div class="brand"><svg viewBox="0 0 42 46" aria-hidden="true"><path d="M25 2 4 26h15l-4 18 23-26H24z"/></svg><div><h1>MULTI-<em>FAST</em></h1><small>OÍDO Y MATEMÁTICAS / MULTIJUGADOR</small></div></div><div class="tools"><select id="mf-language" aria-label="Idioma / Language / 語言"><option lang="es" value="es">Español</option><option lang="en" value="en">English</option><option lang="zh-Hant" value="zh-Hant">繁體中文</option></select><button id="mute" aria-label="Silenciar sonido" title="Sonido">♫</button><button id="full" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
 <section class="rig" id="rig">
 <div class="arena">
 <div class="arena-action">
@@ -31,27 +30,20 @@ if(location.hostname==='rafgim2.github.io'){
 </div></div>
 <div id="callout" class="callout" hidden></div>
 <div id="lobby" class="lobby">
-<p class="eyebrow"><span></span> SISTEMA LISTO // <b id="setup-badge">MODO EN SOLITARIO</b></p>
-<h2 class="lobby-title">MULTI-<em>FAST</em></h2>
+<div class="mf-menu-home" data-menu-screen="home">
+<div class="mf-emblem" aria-hidden="true"><svg viewBox="0 0 42 46"><path d="M25 2 4 26h15l-4 18 23-26H24z"/></svg></div>
+<h1 class="lobby-title">MULTI-<em>FAST</em></h1>
 <p class="lobby-tagline">Acierta o acelera</p>
-<div class="lobby-settings">
-<div class="number opponent-pick" id="opponent-pick" role="group" aria-label="Tipo de partida">
- <button type="button" data-opponent="local" aria-pressed="false">Multijugador local</button>
- <button type="button" data-opponent="solo" aria-pressed="true">Un jugador</button>
+<nav class="mf-home-actions" aria-label="Menú principal">
+ <button class="primary" type="button" data-menu-go="solo"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 5 12 7-12 7Z" fill="currentColor" stroke="none"/></svg></span><strong>Un jugador</strong><i aria-hidden="true">›</i></button>
+ <button class="secondary" type="button" data-menu-go="local"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 5a3 3 0 0 1 0 6m5 8v-2a4 4 0 0 0-3-4"/></svg></span><strong>Multijugador local</strong><i aria-hidden="true">›</i></button>
+ <button class="secondary" type="button" data-menu-go="online"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c4 4 4 12 0 16-4-4-4-12 0-16Z"/></svg></span><strong>Jugar online</strong><i aria-hidden="true">›</i></button>
+ <button class="mf-menu-settings secondary" type="button" data-menu-go="settings"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l.7 2.8 2.4 1.4 2.8-.8 2.1 3.6-2.1 2v2.8l1 2.2-3.1 2.2-2.3-1.6-2.5.8-.8 2.6H9l-.8-2.6-2.5-.8-2.3 1.6-2.3-3.1 1.8-2.2v-2.8L1 11l2.1-3.6 2.8.8 2.4-1.4z" transform="translate(2 2) scale(.83)"/><circle cx="12" cy="12.5" r="2.6"/></svg></span><strong>Configuración</strong></button>
+</nav>
 </div>
-<div class="setup-choices">
-<fieldset class="mode-pick"><legend>MODO DE JUEGO</legend><div class="number" id="modes"><button type="button" data-mode="math" aria-pressed="true">× Tablas del 1 al 10</button><button type="button" data-mode="addsub" aria-pressed="false">± Sumas y restas hasta 100</button><button type="button" data-mode="ear" aria-pressed="false">♫ Oído musical</button></div></fieldset>
-<fieldset class="turn-pick"><legend>TIPO DE GIRO</legend><div class="number" id="turn-modes"><button type="button" data-turn="snap" aria-pressed="true">90° al instante</button><button type="button" data-turn="progressive" aria-pressed="false">Giro progresivo</button></div></fieldset>
-</div>
-<fieldset class="notes-pick" id="notes-pick" hidden aria-describedby="notes-count"><legend>NOTAS DEL DUELO</legend><div class="number" id="note-options"></div><div class="notes-row"><p id="notes-count" class="notes-count" aria-live="polite"></p><button type="button" id="practice" class="secondary">♫ Escuchar las notas</button></div></fieldset>
-<div id="rp-view-pick" class="number rp-view-pick" role="group" aria-labelledby="rp-view-label">
- <span id="rp-view-label">VISTA DE LA PARTIDA</span>
- <button type="button" data-view="2d" aria-pressed="true">2D</button>
- <button type="button" data-view="3d" aria-pressed="false">3D</button>
- <button type="button" data-view="chase" aria-pressed="false">Cámara trasera</button>
- <small id="rp-chase-hint" hidden>Gira con ← y →. La moto avanza sola.</small>
-</div>
-<label class="pulse-option"><input id="music-pulse" type="checkbox"><span>Pulso visual de la música</span></label>
+<section class="mf-menu-screen lobby-settings" data-menu-screen="play" hidden aria-labelledby="mf-play-title">
+<header class="mf-screen-heading"><button class="secondary mf-back" type="button" data-menu-go="home" aria-label="Volver al menú">←</button><h2 id="mf-play-title" tabindex="-1">Un jugador</h2></header>
+<span id="setup-badge" hidden></span>
 <div class="setup-players">
 <fieldset id="local-count" hidden><legend>JUGADORES</legend><div class="number" id="players"><button type="button" data-count="2">2</button><button type="button" data-count="3">3</button><button type="button" data-count="4">4</button></div></fieldset>
 <fieldset id="solo-difficulty"><legend>DIFICULTAD</legend><div class="number" id="difficulties">
@@ -61,13 +53,36 @@ if(location.hostname==='rafgim2.github.io'){
 </div>
 <p id="local-name-hint" class="local-name-hint" role="status" hidden></p>
 <button id="start" type="button" class="primary" aria-describedby="local-name-hint" disabled>JUGAR CONTRA EL ORDENADOR <span>↗</span></button>
-<div class="online-options"><button id="online-create" type="button" class="secondary">Crear sala online</button><button id="online-join" type="button" class="secondary">Unirse con código</button></div>
-</div>
+<button class="secondary mf-quick-settings" type="button" data-menu-go="settings">⚙ <span>Configuración</span></button>
+</section>
+<section class="mf-menu-screen lobby-settings" data-menu-screen="online" hidden aria-labelledby="mf-online-menu-title">
+<header class="mf-screen-heading"><button class="secondary mf-back" type="button" data-menu-go="home" aria-label="Volver al menú">←</button><h2 id="mf-online-menu-title" tabindex="-1">Jugar online</h2></header>
+<div class="online-options"><button id="online-create" type="button" class="secondary">Crear sala online</button><button id="online-join" type="button" class="secondary">Unirse con código</button></div><button class="secondary mf-quick-settings" type="button" data-menu-go="settings">⚙ <span>Configuración</span></button>
+</section>
+<section class="mf-menu-screen lobby-settings" data-menu-screen="settings" hidden aria-labelledby="mf-settings-title">
+<header class="mf-screen-heading"><button class="secondary mf-back" type="button" data-menu-go="return" aria-label="Volver">←</button><h2 id="mf-settings-title" tabindex="-1">Configuración</h2></header>
+<nav class="mf-settings-nav number" aria-label="Apartados de configuración">
+ <button type="button" data-settings-tab="game" aria-pressed="true" aria-controls="mf-settings-game">Partida</button>
+ <button type="button" data-settings-tab="view" aria-pressed="false" aria-controls="mf-settings-view">Cámara y giro</button>
+ <button type="button" data-settings-tab="device" aria-pressed="false" aria-controls="mf-settings-device">Sonido e idioma</button>
+</nav>
+<div class="mf-settings-section" data-settings-panel="game" id="mf-settings-game"><fieldset class="mode-pick"><legend>MODO DE JUEGO</legend><div class="number" id="modes"><button type="button" data-mode="math" aria-pressed="true">× Tablas del 1 al 10</button><button type="button" data-mode="addsub" aria-pressed="false">± Sumas y restas hasta 20</button><button type="button" data-mode="ear" aria-pressed="false">♫ Oído musical</button></div></fieldset><fieldset class="notes-pick" id="notes-pick" hidden aria-describedby="notes-count"><legend>NOTAS DEL DUELO</legend><div class="number" id="note-options"></div><div class="notes-row"><p id="notes-count" class="notes-count" aria-live="polite"></p><button type="button" id="practice" class="secondary">♫ Escuchar las notas</button></div></fieldset></div>
+<div class="mf-settings-section" data-settings-panel="view" id="mf-settings-view" hidden>
+<fieldset id="opponent-pick"><legend>Configurar cámara para</legend><div class="number"><button type="button" data-opponent="solo" aria-pressed="true">Un jugador</button><button type="button" data-opponent="local" aria-pressed="false">Multijugador local</button></div></fieldset>
+<div id="rp-view-pick" class="number rp-view-pick" role="group" aria-labelledby="rp-view-label">
+ <span id="rp-view-label">VISTA DE LA PARTIDA</span>
+ <button type="button" data-view="2d" aria-pressed="true">2D</button>
+ <button type="button" data-view="3d" aria-pressed="false">3D</button>
+ <button type="button" data-view="chase" aria-pressed="false">Cámara trasera</button>
+ <small id="rp-chase-hint" hidden>Gira con ← y →. La moto avanza sola.</small>
+</div><fieldset class="turn-pick"><legend>TIPO DE GIRO</legend><div class="number" id="turn-modes"><button type="button" data-turn="snap" aria-pressed="true">90° al instante</button><button type="button" data-turn="progressive" aria-pressed="false">Giro progresivo</button></div></fieldset></div>
+<div class="mf-settings-section" data-settings-panel="device" id="mf-settings-device" hidden><div class="mf-preferences"><label><span>Idioma</span><select id="mf-language" aria-label="Idioma / Language / 語言"><option lang="es" value="es">Español</option><option lang="en" value="en">English</option><option lang="zh-Hant" value="zh-Hant">繁體中文</option></select></label><div class="mf-device-actions"><button type="button" class="secondary" id="mute" aria-label="Silenciar sonido" aria-pressed="false"><span aria-hidden="true">♫</span> <span>Silenciar sonido</span></button><button type="button" class="secondary" id="full"><span aria-hidden="true">⛶</span> <span>Pantalla completa</span></button></div></div><label class="pulse-option"><input id="music-pulse" type="checkbox"><span>Pulso visual de la música</span></label></div>
+</section>
 </div></div>
 
 <div class="deck" id="deck" hidden></div>
 <div class="online-strip" id="online-strip" hidden><span id="online-you"></span><button type="button" id="online-exit" class="secondary">Salir de la sala</button></div>
-<p class="footline"><span>MULTI-FAST // OÍDO Y MATEMÁTICAS</span><span id="setup-footer-count">1 JUGADOR</span></p>
+<span id="setup-footer-count" hidden></span>
 </section>
 <footer class="creator-credit"><a class="creator-menu-link" href="https://www.youtube.com/@rafgim" target="_blank" rel="noopener noreferrer">© By Rafael Gimeno</a><span class="creator-race-label">© By Rafael Gimeno</span></footer>
 </main>
@@ -144,4 +159,4 @@ if(location.hostname==='rafgim2.github.io'){
 <button type="button" class="secondary" id="online-close">Volver</button>
 </div>
 </dialog>
-<script src="tracks.js?v=3" defer></script><script src="music.js?v=4" defer></script><script src="effects.js?v=6" defer></script><script src="ghost.js?v=2" defer></script><script src="solo.js?v=4" defer></script><script src="i18n.js?v=11" defer></script><script src="server/arithmetic.js?v=1" defer></script><script src="replay.js?v=8" defer></script><script src="game.js?v=60" defer></script><script src="online.js?v=15" defer></script></body></html>
+<script src="tracks.js?v=3" defer></script><script src="music.js?v=4" defer></script><script src="effects.js?v=6" defer></script><script src="ghost.js?v=2" defer></script><script src="solo.js?v=4" defer></script><script src="i18n.js?v=12" defer></script><script src="server/arithmetic.js?v=2" defer></script><script src="replay.js?v=8" defer></script><script src="game.js?v=61" defer></script><script src="online.js?v=15" defer></script></body></html>

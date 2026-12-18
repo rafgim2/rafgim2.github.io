@@ -499,3 +499,60 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
  .rp-chase-split .player .keys{display:none}
  .rp-chase-split .player{grid-template-rows:minmax(30px,1fr) auto auto}
 }
+
+/* Home is a small arcade menu. All secondary choices have their own screen. */
+body:not(.in-game) .arena{min-height:min(640px,calc(100dvh - 94px))}
+body:not(.in-game) .arena .dock-hud{display:none}
+body:not(.in-game) .lobby{width:min(625px,100%);padding:clamp(20px,5vh,47px) clamp(13px,4vw,36px);background:radial-gradient(ellipse,#0a1027 26%,#0a1027f5 60%,transparent 84%)}
+.mf-emblem{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 15px;border:1px solid #61ffdd7a;border-radius:13px;background:#0d2639;box-shadow:0 0 28px #41f9de38}
+.mf-emblem svg{width:24px;height:27px;fill:var(--cyan);filter:drop-shadow(0 0 6px #41f9de88)}
+.mf-menu-home .lobby-title{line-height:.98;font-weight:1000;font-style:italic;text-shadow:0 0 34px #66ecff4d}
+.mf-menu-home .lobby-tagline{margin:8px 0 26px}
+.mf-home-actions{display:grid;width:min(342px,100%);gap:8px;margin:auto}
+.mf-home-actions>button{width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) 18px;align-items:center;text-align:left;gap:12px;min-height:48px;margin:0;padding:8px 14px;font-size:clamp(14px,3.8vw,16px);font-family:inherit}
+.mf-home-actions>button span{margin:0;text-align:center;font-size:18px}
+.mf-home-actions>button i{font-style:normal;text-align:right;font-size:22px}
+.mf-home-actions>.mf-menu-settings{display:flex;justify-content:center;gap:8px;margin-top:3px;background:#0e1731b9;border-color:#516186;color:#dce7ff}
+.mf-screen-heading{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;margin-bottom:6px}
+.mf-screen-heading h2{margin:0;font:950 clamp(22px,6.5vw,36px)/1.08 system-ui,sans-serif;letter-spacing:-.04em;text-wrap:balance}
+.mf-screen-heading .mf-back{padding:0;min-height:44px;font-size:24px;line-height:1}
+.mf-menu-screen .mf-quick-settings{justify-self:center;min-height:43px}
+.mf-menu-screen .setup-players{grid-template-columns:1fr;padding:12px;justify-items:stretch}
+.mf-menu-screen .setup-players>fieldset{display:block}
+.mf-menu-screen .setup-players>fieldset[hidden]{display:none}
+.mf-menu-screen .setup-players>fieldset legend{float:none;margin-bottom:6px}
+.mf-menu-screen #start{min-height:48px}
+.mf-menu-screen .online-options{display:grid;gap:8px;margin:0 auto;width:min(330px,100%)}
+.mf-menu-screen .online-options button{min-height:47px;font-size:14px}
+.mf-settings-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.mf-settings-nav button{min-width:0;min-height:44px;padding:5px;font:800 clamp(10px,3vw,13px)/1.1 system-ui,sans-serif}
+.mf-settings-section{border:1px solid #49628a;background:#0c142cea;border-radius:12px;text-align:left;padding:clamp(10px,3vw,18px);display:grid;gap:13px;min-width:0}
+.mf-settings-section legend{margin:0 0 6px;padding:0}
+.mf-settings-section .number{flex-wrap:wrap}
+.mf-settings-section .number button{min-height:41px}
+.mf-settings-section .mode-pick .number{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.mf-settings-section #rp-view-pick{justify-content:flex-start}
+.mf-settings-section #rp-view-label{width:100%}
+.mf-settings-section #rp-chase-hint{flex:1 0 100%;text-align:left}
+.mf-settings-section .pulse-option{justify-self:start;margin:0;min-height:44px}
+.mf-preferences{display:grid;gap:12px}
+.mf-preferences label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800}
+.mf-preferences #mf-language{min-height:42px}
+.mf-device-actions{display:flex;flex-wrap:wrap;gap:7px}
+.mf-device-actions button{min-height:43px}
+.mf-device-actions button[aria-pressed=true]{border-color:#ff93a7;color:#ffd9df}
+.lobby .mf-settings-section .notes-pick{padding:9px}
+.lobby .mf-settings-section #note-options{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+.mf-settings-section #note-options button{padding-inline:1px}
+@media(max-width:500px){
+ .lobby .mf-settings-section #note-options{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-height:460px) and (orientation:landscape){
+ body:not(.in-game) .lobby{padding-block:12px}
+ .mf-emblem{display:none}
+ .mf-menu-home .lobby-title{font-size:clamp(32px,15vh,60px)}
+ .mf-menu-home .lobby-tagline{margin:5px 0 12px}
+ .mf-home-actions{gap:5px}
+ .mf-home-actions>button{min-height:39px}
+}
+.mf-home-actions>button span svg{display:block;width:21px;height:21px;margin:auto}
