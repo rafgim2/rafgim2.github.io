@@ -1,0 +1,61 @@
+/* Readable text stays legible without changing each score's illustrations. */
+:root{--dt-ui-ink:#f4f8ff;--dt-ui-soft:#e4edf9;--dt-ui-panel:#14233b;--dt-ui-edge:#a4b9d1;--dt-overlay-ink:#fff5da;--dt-overlay-edge:#17253b}
+:root[data-dt-palette="light"]{--dt-ui-ink:#142d49;--dt-ui-soft:#203c59;--dt-ui-panel:#fff8e6;--dt-ui-edge:#546d85;--dt-overlay-ink:#102941;--dt-overlay-edge:#fff8dc}
+#intro :is(.eyebrow,.subtitle,.copy,.credit,.small,.langLabel),
+#finish :is(.eyebrow,.copy){color:var(--dt-ui-soft);text-shadow:none}
+#intro :is(h1,.dt-catalog-back),#finish :is(.finishTitle,#home){color:var(--dt-ui-ink)}
+#intro .langOptions{background:var(--dt-ui-panel);border-color:var(--dt-ui-edge)}
+#intro .langOptions button{color:var(--dt-ui-ink);text-shadow:none}
+#intro .langOptions button[aria-pressed="true"]{color:#10263e;background:#d9ecff;box-shadow:none}
+:root[data-dt-palette="light"] #intro .langOptions button[aria-pressed="true"]{color:#f5f8ff;background:#234b6b}
+#intro .dt-listen-choices :is(.dt-listen-button,.dt-game-button,#start){color:var(--dt-ui-ink);background:transparent;border-color:var(--dt-ui-edge);text-shadow:none}
+#intro :is(.dt-ranking-button,[data-dt-ranking],.dt-catalog-back),#finish #home{color:var(--dt-ui-ink);text-shadow:none}
+#intro .dt-catalog-back:focus-visible,#intro button:focus-visible,#finish button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#finish #guideResult,#finish #dtRankStatus:not(:empty),#finish #dtRankRetry:not([hidden]){
+ color:var(--dt-ui-ink);background:var(--dt-ui-panel);border:1px solid var(--dt-ui-edge);border-radius:8px;
+ line-height:1.35;box-sizing:border-box;max-width:100%;padding:5px 12px;text-shadow:none;
+}
+#finish #guideResult{font-size:clamp(16px,3vw,21px);font-weight:770;margin:0 0 7px}
+#finish #dtRankStatus:not(:empty){display:table;margin:0 auto 8px;font-size:13px;font-weight:650}
+#finish #dtRankStatus:empty{display:none}
+#finish .dt-final-board{color:#f2f7ff;background:#14233b;border-color:#637997}
+#finish .dt-final-board :is(h2,p,li,b,button){color:#f2f7ff}
+#finish #dtFinalRanks li::marker{color:#eef5ff}
+#performance #hint>div,#performance #verse{
+ color:var(--dt-ui-ink);background:var(--dt-ui-panel);border:1px solid var(--dt-ui-edge);
+ border-radius:12px;padding:8px 12px;text-shadow:none;
+}
+#performance #hint strong,#performance #hint span,#performance #verse *{color:inherit;text-shadow:none}
+#performance #verse{box-sizing:border-box;overflow-wrap:anywhere;white-space:pre-line}
+#performance #verse:empty{visibility:hidden}
+#performance #pad .band>.dt-band-mark,#performance #pad .band>span{
+ display:inline-block;color:#f1f6ff;background:#182944e8;padding:2px 6px;border-radius:4px;
+ line-height:1.25;font-weight:650;text-shadow:none;
+}
+#performance #pad .band.active>.dt-band-mark,#performance #pad .band.active>span{color:#fff1b7;background:#13233b}
+#performance .meta{color:var(--dt-ui-ink);background:var(--dt-ui-panel);border-radius:6px;padding:3px 6px;line-height:1.2}
+#performance .meta :is(#count,#dynamic,#sound){color:inherit}
+#performance .guideScorePop{-webkit-text-stroke:2px #122039;paint-order:stroke fill;text-shadow:0 1px 5px #10192d}
+#performance .dt-race-milestone{color:var(--dt-overlay-ink);text-shadow:0 1px 4px var(--dt-overlay-edge)}
+#performance .dt-race-milestone strong{-webkit-text-stroke:1px var(--dt-overlay-edge);paint-order:stroke fill}
+@media(max-height:500px){
+ #finish #guideResult,#finish #dtRankStatus:not(:empty){padding:3px 9px;margin-bottom:5px}
+ #performance #verse,#performance #hint>div{padding:5px 10px}
+ #performance .meta{padding-top:2px;padding-bottom:2px}
+}
+
+/* Approved DreamTouch cue: the gold cloud belongs to the new target only.
+   It is a visual effect and never delays or intercepts taps. */
+@media(prefers-reduced-motion:no-preference){
+ #guideTargets .guideTarget.dt-cue-arriving::before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;
+  left:50%;top:50%;width:clamp(100px,26vw,142px);height:clamp(100px,26vw,142px);
+  background:radial-gradient(circle at center,#ffe7ae38 0%,#ffe8b66b 19%,#ffd980aa 35%,#ffcf766f 49%,#ffca602b 61%,transparent 71%);
+  animation:dt-arriving-gold-cloud .8s ease-out both;
+ }
+}
+@keyframes dt-arriving-gold-cloud{
+ from{opacity:.94;transform:translate(-50%,-50%) scale(.82);filter:blur(1px)}
+ 54%{opacity:.76;transform:translate(-50%,-50%) scale(1.13);filter:blur(2px)}
+ to{opacity:0;transform:translate(-50%,-50%) scale(1.48);filter:blur(6px)}
+}

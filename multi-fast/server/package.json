@@ -1,0 +1,12 @@
+{
+  "name": "multi-fast-rooms",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "8.23.3"
+  }
+}
