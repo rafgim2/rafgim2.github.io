@@ -173,6 +173,7 @@
  function showRematch(m){
   if(mode!=='end'||seriesFinished||m.seriesChampion!=null)return;
   roundCanContinue=m.ready;
+  visible('#rematch-status',!m.ready);
   if(!m.ready){
    if(roundAdvanceRequested){quit();return;}
    $('#rematch-status').textContent=tr('Ya no queda otro jugador en la sala.');
@@ -241,9 +242,9 @@
    if(seriesFinished||mode!=='end')return;
    roundAdvanceRequested=true;
    if(!roundCanContinue){quit();return;}
-   $('#rematch-status').textContent=tr('Esperando a los demás jugadores…');
    send({type:'rematch'});
   },
   leave:quit
  };
 })();
+

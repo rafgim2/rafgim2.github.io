@@ -1,6 +1,6 @@
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const SERIES_WINS=3,SERIES_MENU_DELAY=4000,NEXT_ROUND_DELAY=3000;
+const SERIES_WINS=3,RESULT_SCREEN_MS=5000;
 let seriesFinished=false,seriesMenuTimer;
 const ROUND=45000,STEP=196,FRAME_STEP=1000/120,STEER_RATE=Math.PI/420,MIN_TAP=46;
 let W=64,H=27, online=null;
@@ -597,9 +597,7 @@ function end(leaders,onlineWins,seriesChampionId=null){
  d.classList.toggle('series-won',seriesFinished);
  d.style.setProperty('--champ',(champion||win)?.color||'#69fce9');
  if(canReturnManually)$('#setup').textContent=tr('VOLVER AL MENÚ');
- const next=$('#rematch-status');
- next.textContent=tr('La siguiente ronda empieza en 3 segundos.');
- next.hidden=seriesFinished;
+ $('#rematch-status').hidden=true;
  $('#resultTag').textContent=champion?tr('CAMPEÓN DE LA SERIE'):win?tr('CAMPEÓN DE LA ARENA'):tr('EMPATE EN LA ARENA');
  $('#winner').textContent=champion?champion.name:win?win.name:tr('¡Empate!');
  $('#resultDetail').textContent=champion?tr('¡Tres victorias! La serie ha terminado.'):win?(riders.filter(p=>p.alive).length===1?tr('Última moto en pie.'):tr('Tiempo cumplido. Más duelos acertados entre quienes siguieron en pista.')):(leaders.length?tr('{name} terminan igualados.',{name:new Intl.ListFormat(mfLanguage).format(leaders.map(p=>p.name))}):tr('Las últimas motos chocaron a la vez.'));
@@ -638,11 +636,11 @@ function end(leaders,onlineWins,seriesChampionId=null){
    if(mode!=='end'||!seriesFinished)return;
    leaveResults(); // Restores the previous local player count before saving.
    clearPlayerNames();registration();
-  },SERIES_MENU_DELAY);
+  },RESULT_SCREEN_MS);
   else if(!seriesFinished)seriesMenuTimer=setTimeout(()=>{
    if(mode!=='end'||seriesFinished||!d.open)return;
    if(online?.active)online.nextRound();else start(true);
-  },NEXT_ROUND_DELAY);
+  },RESULT_SCREEN_MS);
  },showAfter);
 }
 const star=Array.from({length:92},()=>[Math.random(),Math.random(),.05+Math.random()*.1,Math.random()]);
