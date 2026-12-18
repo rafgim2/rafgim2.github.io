@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Multi-Fast: carreras de luz con retos de oído y matemáticas para jugar en solitario contra el ordenador o de 2 a 4 personas, online o en una pantalla.">
+<base href="/multi-fast/">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#070917"><title>Multi-Fast · Acierta o acelera</title>
+<link rel="stylesheet" href="style.css?v=40">
+<style>
+.rp-demo{display:block;width:min(330px,100%);margin:2px auto 0;border-color:#bf79ff;color:#f5dcff;background:#2a174d}
+.rp-demo:hover{background:#452965}.rp-badge{display:inline-block;margin:0 auto 5px;padding:4px 8px;border:1px solid #bf79ff75;border-radius:20px;color:#edcffd;font-size:10px;font-weight:900;letter-spacing:.13em}
+.rp-frame{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;border:1px solid #8277db88;border-radius:20px;background:#0b0c21;box-shadow:0 12px 60px #060813aa,0 0 42px #714ad137}
+.rp-frame.rp-replay canvas{position:relative;inset:auto;width:100%;height:100%;min-height:0;min-width:0;display:block}
+#finish .rp-replay{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(920px,94vw);height:min(530px,85dvh);z-index:5}
+.rp-tag{position:absolute;z-index:2;top:11px;left:11px;padding:6px 10px;border-radius:8px;background:#16132cee;border:1px solid #b097ff80;color:#ebdcff;font:900 11px system-ui;letter-spacing:.13em;pointer-events:none}
+.rp-tag::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;background:#f8589b;border-radius:50%;box-shadow:0 0 8px #f8589b}
+.rp-meta{display:flex;align-items:center;justify-content:center;gap:8px 14px;flex-wrap:wrap;text-align:center;padding:8px 12px;background:#120f2c;color:#f3eaff;font-size:13px}
+.rp-meta strong{font-size:clamp(15px,3vw,20px);color:var(--champ,#f7d8ff)}
+.rp-meta span{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#rp-sample{width:min(900px,96vw);max-width:96vw;height:min(530px,78dvh);margin:auto;padding:0;border:0;border-radius:20px;background:transparent;color:#fff}
+#rp-sample::backdrop{background:#090719db}
+#rp-sample .rp-frame{width:100%;height:100%}
+.rp-meta button{padding:7px 11px}
+@media(max-height:500px){#finish .rp-replay,#rp-sample{height:92dvh}}
+</style>
+<body><main>
+<header class="top"><div class="brand"><svg viewBox="0 0 42 46" aria-hidden="true"><path d="M25 2 4 26h15l-4 18 23-26H24z"/></svg><div><h1>MULTI-<em>FAST</em></h1><small>OÍDO Y MATEMÁTICAS / MULTIJUGADOR</small></div></div><div class="tools"><select id="mf-language" aria-label="Idioma / Language / 語言"><option lang="es" value="es">Español</option><option lang="en" value="en">English</option><option lang="zh-Hant" value="zh-Hant">繁體中文</option></select><button id="mute" aria-label="Silenciar sonido" title="Sonido">♫</button><button id="full" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
+<section class="rig" id="rig">
+<div class="arena">
+<div class="arena-action">
+<canvas id="terrain" aria-hidden="true"></canvas>
+<canvas id="light-trails" aria-hidden="true"></canvas>
+<aside id="question-dock" class="question-dock" aria-label="Zona de preguntas" hidden>
+<div class="dock-idle" id="dock-idle"><b id="dock-mode">OÍDO MUSICAL</b><span>Siguiente pregunta en breve</span></div>
+<div class="challenge" id="challenge" aria-live="polite" hidden><div class="challenge-copy"><b id="cue">DUELO DE OÍDO</b><span id="question">¿Coincide con la nota del pentagrama?</span></div><div class="challenge-visual"><svg id="staff" hidden role="img" aria-label="Nota en el pentagrama" viewBox="0 0 125 64"><path d="M6 22h113M6 30h113M6 38h113M6 46h113M6 54h113"/><text x="12" y="46" font-size="32">𝄞</text><line id="ledger" x1="76" x2="109" y1="62" y2="62" /><ellipse id="head" cx="92" cy="50" rx="6.8" ry="4.7"/><line id="stem" x1="98" x2="98" y1="50" y2="24"/></svg><div id="math-statement" class="math-statement" hidden></div><strong id="quiz-verdict" class="quiz-verdict" aria-hidden="true" hidden></strong></div><div class="meter"><div id="progress"></div></div></div>
+</aside>
+<canvas id="board" aria-label="Arena de motos de luz"></canvas>
+</div>
+<div class="dock-hud"><span id="clock">00:45</span><span id="live-count">LOCAL</span></div>
+<div id="callout" class="callout" hidden></div>
+<div id="lobby" class="lobby">
+<p class="eyebrow"><span></span> SISTEMA LISTO // <b id="setup-badge">MODO EN SOLITARIO</b></p>
+<h2 class="lobby-title">MULTI-<em>FAST</em></h2>
+<p class="lobby-tagline">Acierta o acelera</p><p class="rp-badge">VERSIÓN DE PRUEBA</p>
+<div class="lobby-settings">
+<div class="number opponent-pick" id="opponent-pick" role="group" aria-label="Tipo de partida">
+ <button type="button" data-opponent="local" aria-pressed="false">Multijugador local</button>
+ <button type="button" data-opponent="solo" aria-pressed="true">Un jugador</button>
+</div>
+<div class="setup-choices">
+<fieldset class="mode-pick"><legend>MODO DE JUEGO</legend><div class="number" id="modes"><button type="button" data-mode="math" aria-pressed="true">× Tablas del 1 al 10</button><button type="button" data-mode="addsub" aria-pressed="false">± Sumas y restas hasta 100</button><button type="button" data-mode="ear" aria-pressed="false">♫ Oído musical</button></div></fieldset>
+<fieldset class="turn-pick"><legend>TIPO DE GIRO</legend><div class="number" id="turn-modes"><button type="button" data-turn="snap" aria-pressed="true">90° al instante</button><button type="button" data-turn="progressive" aria-pressed="false">Giro progresivo</button></div></fieldset>
+</div>
+<fieldset class="notes-pick" id="notes-pick" hidden aria-describedby="notes-count"><legend>NOTAS DEL DUELO</legend><div class="number" id="note-options"></div><div class="notes-row"><p id="notes-count" class="notes-count" aria-live="polite"></p><button type="button" id="practice" class="secondary">♫ Escuchar las notas</button></div></fieldset>
+<label class="pulse-option"><input id="music-pulse" type="checkbox"><span>Pulso visual de la música</span></label>
+<div class="setup-players">
+<fieldset id="local-count" hidden><legend>JUGADORES</legend><div class="number" id="players"><button type="button" data-count="2">2</button><button type="button" data-count="3">3</button><button type="button" data-count="4">4</button></div></fieldset>
+<fieldset id="solo-difficulty"><legend>DIFICULTAD</legend><div class="number" id="difficulties">
+<button type="button" data-level="easy" aria-pressed="true">Fácil</button><button type="button" data-level="normal" aria-pressed="false">Normal</button><button type="button" data-level="hard" aria-pressed="false">Difícil</button><button type="button" class="ghost-level" data-level="ghost" aria-pressed="false">Máquina Fantasma</button>
+</div></fieldset>
+<div class="register" id="names"></div>
+</div>
+<p id="local-name-hint" class="local-name-hint" role="status" hidden></p>
+<button id="start" type="button" class="primary" aria-describedby="local-name-hint" disabled>JUGAR CONTRA EL ORDENADOR <span>↗</span></button>
+<button type="button" class="secondary rp-demo" id="rp-demo">▶ Ver ejemplo de la repetición 3D</button>
+<div class="online-options" hidden><button id="online-create" type="button" class="secondary">Crear sala online</button><button id="online-join" type="button" class="secondary">Unirse con código</button></div>
+</div>
+</div></div>
+
+<div class="deck" id="deck" hidden></div>
+<div class="online-strip" id="online-strip" hidden><span id="online-you"></span><button type="button" id="online-exit" class="secondary">Salir de la sala</button></div>
+<p class="footline"><span>MULTI-FAST // OÍDO Y MATEMÁTICAS</span><span id="setup-footer-count">1 JUGADOR</span></p>
+</section>
+<footer class="creator-credit"><a class="creator-menu-link" href="https://www.youtube.com/@rafgim" target="_blank" rel="noopener noreferrer">© By Rafael Gimeno</a><span class="creator-race-label">© By Rafael Gimeno</span></footer>
+</main>
+<dialog id="finish" aria-labelledby="winner"><div id="rp-round" class="rp-frame rp-replay" hidden><span class="rp-tag">REPETICIÓN 3D · CÁMARA LENTA</span><canvas aria-hidden="true"></canvas><div class="rp-meta"><strong id="rp-winner"></strong><span id="rp-scores"></span></div></div><div class="finish-art" aria-hidden="true"></div><div class="victory"><div class="series-hero" aria-hidden="true">
+ <div class="series-orbit"></div>
+ <svg class="series-bike" viewBox="0 0 640 280" focusable="false">
+  <defs>
+   <linearGradient id="series-rim" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff5c3"/><stop offset=".42" stop-color="#ffc968"/><stop offset="1" stop-color="#9f465b"/></linearGradient>
+   <linearGradient id="series-body" x1="0" x2="0" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#cbe5fc"/><stop offset=".19" stop-color="#415277"/><stop offset=".5" stop-color="#151b36"/><stop offset="1" stop-color="#070916"/></linearGradient>
+   <linearGradient id="series-glass" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff1cd"/><stop offset=".42" stop-color="#78a8c9"/><stop offset="1" stop-color="#1b2b4a"/></linearGradient>
+   <filter id="series-flare" x="-.7" y="-.7" width="2.4" height="2.4"><feGaussianBlur stdDeviation="3.3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   <radialGradient id="series-ground"><stop stop-color="#ffdc8a" stop-opacity=".43"/><stop offset="1" stop-color="#ffbc5d" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="325" cy="228" rx="290" ry="43" fill="url(#series-ground)"/>
+  <g stroke="currentColor" fill="none" stroke-linecap="round" filter="url(#series-flare)" opacity=".55"><path d="M22 173h107m-88 12h72M14 198h114M524 116h83m-110 14h92" stroke-width="2"/><path d="M23 171l73-29h44m395 46h72l17-7" stroke-width="4"/></g>
+  <g fill="#090b1c" stroke="#674969" stroke-width="4"><circle cx="163" cy="177" r="67"/><circle cx="490" cy="178" r="64"/></g>
+  <path d="M102 183a63 63 0 1 1 19 39m306-47a61 61 0 1 1 18 44" fill="none" stroke="url(#series-rim)" stroke-width="6" stroke-linecap="round" filter="url(#series-flare)"/>
+  <g fill="none" stroke="currentColor"><circle cx="163" cy="177" r="51" stroke-width="2.4"/><circle cx="490" cy="178" r="48" stroke-width="2.4"/><circle cx="163" cy="177" r="41" stroke-width="4" stroke-dasharray="11 8"/><circle cx="490" cy="178" r="38" stroke-width="4" stroke-dasharray="11 8"/></g>
+  <path d="m133 179 64-53 96 24 68-47 67-6 55 56 19 24-17 13-65-43-64 9-45 38-126 11z" fill="#14182b" stroke="#8595b0" stroke-width="3"/>
+  <path d="m92 127 49-32 75-7 58 16 40-22 41-40 69-22 57 13 34 31 63 41 22 24-14 21-62-10-47-29-44 13-52 46-116 16-70-17-69-27z" fill="url(#series-body)" stroke="#aac7dd" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="m334 76 33-32 58-19 51 15 31 28-45-5-51 26-57 8z" fill="url(#series-glass)" stroke="#e8f7fd" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="m149 104 67-4 58 23 33-17 47 4-28 44-56 17-70-23z" fill="#141b36" stroke="#5d759b" stroke-width="2.4"/><path d="m187 113 51 12 27 21 54-22-20 23-38 12-50-19z" fill="currentColor" opacity=".37"/>
+  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" filter="url(#series-flare)"><path d="m95 128 55-16 65 0 57 32 50-17 28-34 60-10 50-20 66 40 56 24" stroke-width="5"/><path d="m311 170 76-21 45-36 37-1m60 29 36 4m-417 14 29 15" stroke-width="3.5"/><path d="m557 117 34 16-8 9-42-9" stroke="#fff3cd" stroke-width="3"/></g>
+  <g fill="#fff1bd" filter="url(#series-flare)"><circle cx="163" cy="177" r="5"/><circle cx="490" cy="178" r="5"/><path d="m69 96 5 9 10 5-10 5-5 10-5-10-10-5 10-5zm508 72 3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/></g>
+  <path d="m320 222 10 13-10 13-10-13z" fill="#fff0b6" opacity=".83" filter="url(#series-flare)"/>
+ </svg>
+ </div><svg class="victory-bike" viewBox="0 0 540 235" aria-hidden="true" focusable="false">
+<defs>
+ <linearGradient id="bike-shell" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#b5d9fa"/><stop offset=".14" stop-color="#405477"/><stop offset=".42" stop-color="#1b2646"/><stop offset="1" stop-color="#080e21"/></linearGradient>
+ <linearGradient id="bike-glass" x2="1" y2="1"><stop stop-color="#dfffff"/><stop offset=".38" stop-color="#455f7c"/><stop offset="1" stop-color="#10162d"/></linearGradient>
+ <linearGradient id="bike-trail"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor" stop-opacity=".85"/></linearGradient>
+ <radialGradient id="bike-floor"><stop stop-color="currentColor" stop-opacity=".53"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+ <filter id="bike-glow" x="-.6" y="-.6" width="2.2" height="2.2"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="bike-grid" width="40" height="10" patternUnits="userSpaceOnUse"><path d="M0 10V0H40" fill="none" stroke="currentColor" opacity=".14"/></pattern>
+</defs>
+<ellipse cx="288" cy="199" rx="238" ry="33" fill="url(#bike-floor)" opacity=".6"/>
+<path d="M107 183h328l63 36H42Z" fill="url(#bike-grid)" opacity=".54"/>
+<g fill="none" stroke="url(#bike-trail)" stroke-linecap="round"><path d="M22 104h123m-96 14h83M14 163h91m-77 16h92M62 192h149" stroke-width="2"/><path d="M46 153h105m-105 33h78" stroke-width="4" opacity=".72"/></g>
+<g fill="#071126" stroke="#304462" stroke-width="2.5"><circle cx="165" cy="151" r="52"/><circle cx="401" cy="151" r="52"/></g>
+<g fill="none" stroke="currentColor">
+ <path d="M131 116a47 47 0 1 1-7 58m244-58a47 47 0 1 1-7 58" stroke-width="5" filter="url(#bike-glow)"/>
+ <circle cx="165" cy="151" r="35" stroke-width="1.5" opacity=".56"/><circle cx="401" cy="151" r="35" stroke-width="1.5" opacity=".56"/>
+ <circle cx="165" cy="151" r="29" stroke-dasharray="7 8" opacity=".42"/><circle cx="401" cy="151" r="29" stroke-dasharray="7 8" opacity=".42"/>
+</g>
+<path d="m160 151 64-35 94 13 53-32 31 54-22 8-24-33-46 29-112 14z" fill="#141d33" stroke="#657994" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="m118 117 20-21 51-6 55 18-21 35-77 8c0-16-8-28-28-34z" fill="url(#bike-shell)" stroke="#6b86ac" stroke-width="2.2"/>
+<path d="m164 91 47-8 38 6 36-32 66-15 35 15 21 26 52 21 6 16-36-5-27-13-34 2-23 23-26 16-97 5-31-19 31-23-54-9z" fill="url(#bike-shell)" stroke="#7d98b9" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="m285 59 65-19 24 6 17 20-37-4-38 15-37 3z" fill="url(#bike-glass)" stroke="#c3eefc" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="m271 68 20-22 22-4" fill="none" stroke="#90bad8" stroke-width="3" stroke-linecap="round"/>
+<path d="m227 128 29-31 70-12 37 2-34 24-24 19z" fill="#0b1431" stroke="#6b88a8" stroke-width="1.7" stroke-linejoin="round"/>
+<path d="m249 113 20-12 34-4-17 13-38 10z" fill="currentColor" opacity=".23"/>
+<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" filter="url(#bike-glow)"><path d="m126 114 23-8 43-3 42 13 31-25 51-10 45-3 39 8 41 16" stroke-width="4"/><path d="m249 135 58-5 43-30 30-7M145 145l30 1m215 11 19 1" stroke-width="2.8"/><path d="m440 103 20 8" stroke="#e9ffff" stroke-width="4"/></g>
+<g fill="currentColor"><circle cx="80" cy="132" r="2"/><circle cx="112" cy="75" r="2.5" opacity=".55"/><circle cx="476" cy="78" r="2.1"/><circle cx="486" cy="146" r="1.5"/><path d="m459 55 4 5 5 1-5 2-2 5-1-5-5-2 5-1z" opacity=".8"/></g>
+</svg><p id="resultTag" class="eyebrow">CAMPEÓN DE LA ARENA</p><h2 id="winner"></h2><p id="resultDetail"></p><div id="summary"></div><section class="match-scoreboard" aria-labelledby="match-score-title"><h3 id="match-score-title">Marcador de victorias</h3><div id="match-scores"></div></section><div class="finish-buttons" id="finish-actions" hidden><button class="secondary" id="setup" disabled>VOLVER AL MENÚ</button></div><p id="rematch-status" class="rematch-status" role="status" aria-live="polite" hidden></p></div><footer class="creator-credit victory-credit">© By Rafael Gimeno</footer></dialog>
+<dialog id="online-dialog" aria-labelledby="online-title">
+<div class="online-box">
+<p class="eyebrow">MULTI-FAST · ONLINE</p>
+<h2 id="online-title" tabindex="-1">Crear sala online</h2>
+<p id="online-form-info">Cada jugador juega desde su propio dispositivo.</p>
+<form id="online-form">
+<label>Tu nombre<input id="online-name" type="text" maxlength="20" required autocomplete="off"></label>
+<label id="online-code-label" hidden>Código de sala<input id="online-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off"></label>
+<button type="submit" class="primary" id="online-submit">Crear sala</button>
+</form>
+<div id="online-room" hidden>
+<p>Código de sala</p><output id="online-code-show"></output>
+<button id="online-copy" type="button" class="secondary">Copiar enlace de invitación</button>
+<p id="online-rules"></p>
+<p id="online-arrival" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+<ol id="online-roster"></ol>
+<button id="online-start" type="button" class="primary" disabled>Empezar partida</button>
+</div>
+<p role="status" id="online-status" aria-live="polite"></p>
+<button type="button" class="secondary" id="online-close">Volver</button>
+</div>
+</dialog>
+<dialog id="rp-sample" aria-label="Ejemplo de repetición 3D"><div class="rp-frame rp-replay" hidden><span class="rp-tag">EJEMPLO · REPETICIÓN 3D</span><canvas aria-hidden="true"></canvas><div class="rp-meta"><button id="rp-again" class="secondary" type="button">↺ Repetir</button><button id="rp-close" class="secondary" type="button">Cerrar</button></div></div></dialog>
+<script src="tracks.js?v=3" defer></script><script src="music.js?v=4" defer></script><script src="effects.js?v=6" defer></script><script src="ghost.js?v=2" defer></script><script src="solo.js?v=4" defer></script><script src="i18n.js?v=8" defer></script><script src="server/arithmetic.js?v=1" defer></script><script src="/multi-fast-repeticion-3d/replay.js?v=1" defer></script><script src="/multi-fast-repeticion-3d/game.js?v=1" defer></script></body></html>
