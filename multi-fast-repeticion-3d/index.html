@@ -1692,11 +1692,12 @@ window.MultiFastReplay=(()=>{
   const focus=bikes.filter(p=>p.live&&Math.hypot(p.x-tx,p.y-ty)<13);
   const avg=focus.length?focus.reduce((a,p)=>[a[0]+p.x/focus.length,a[1]+p.y/focus.length],[0,0]):[tx,ty];
   const cx=mix(avg[0],tx,.72),cy=mix(avg[1],ty,.72);
-  const yaw=.45+.28*clamp(ms/dur,0,1),co=Math.cos(yaw),si=Math.sin(yaw);
-  const scale=Math.min(W/30,H/15)*(1+.12*k);
+  // Orthographic camera: distant tiles and bikes keep the same dimensions.
+  const yaw=.13,co=Math.cos(yaw),si=Math.sin(yaw);
+  const scale=Math.min(W/27,H/16);
   function project(x,y,z=0){
-   const dx=x-cx,dy=y-cy, a=dx*co-dy*si, b=dx*si+dy*co, p=34/Math.max(13,34+b*.62-z*.25);
-   return [W*.5+a*p*scale,H*.59+(b*.52-z*.90)*p*scale,b,p];
+   const dx=x-cx,dy=y-cy,a=dx*co-dy*si,b=dx*si+dy*co;
+   return [W*.5+a*scale,H*.57+(b*.66-z*.75)*scale,b,1];
   }
   function poly(ps,fill,stroke,width=1,glow=0){
    c.beginPath();ps.forEach((p,j)=>j?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));if(fill){c.closePath();c.fillStyle=fill;c.fill();}
@@ -1704,18 +1705,14 @@ window.MultiFastReplay=(()=>{
   }
   let bg=c.createLinearGradient(0,0,0,H);
   bg.addColorStop(0,'#07091c');bg.addColorStop(.58,'#10173a');bg.addColorStop(1,'#060d20');c.fillStyle=bg;c.fillRect(0,0,W,H);
-  const rx=Math.round(cx),ry=Math.round(cy),grid=18;
-  for(let n=-grid;n<=grid;n++){
-   const tone=n%4===0?'#62c9ff36':'#5476bc24';
-   poly([project(rx+n,ry-grid),project(rx+n,ry+grid)],null,tone);
-   poly([project(rx-grid,ry+n),project(rx+grid,ry+n)],null,tone);
-  }
-  const limits=data.limits;
-  if(limits){
-   const [w,h]=limits, x0=clamp(cx-17,0,w), x1=clamp(cx+17,0,w), y0=clamp(cy-17,0,h),y1=clamp(cy+17,0,h);
-   for(const x of [0,w])if(Math.abs(x-cx)<15)poly([project(x,y0,.03),project(x,y1,.03)],null,'#94baff90',2,5);
-   for(const y of [0,h])if(Math.abs(y-cy)<15)poly([project(x0,y,.03),project(x1,y,.03)],null,'#94baff90',2,5);
-  }
+  const [arenaW,arenaH]=data.limits||[64,32];
+  const x0=clamp(Math.floor(cx-21),0,arenaW),x1=clamp(Math.ceil(cx+21),0,arenaW);
+  const y0=clamp(Math.floor(cy-19),0,arenaH),y1=clamp(Math.ceil(cy+19),0,arenaH);
+  poly([project(x0,y0),project(x1,y0),project(x1,y1),project(x0,y1)],'#1727477d');
+  for(let x=x0;x<=x1;x++)poly([project(x,y0),project(x,y1)],null,x%4===0?'#62c9ff36':'#5476bc24');
+  for(let y=y0;y<=y1;y++)poly([project(x0,y),project(x1,y)],null,y%4===0?'#62c9ff36':'#5476bc24');
+  for(const x of [0,arenaW])if(x>=x0&&x<=x1)poly([project(x,y0,.03),project(x,y1,.03)],null,'#94baffb0',2,5);
+  for(const y of [0,arenaH])if(y>=y0&&y<=y1)poly([project(x0,y,.03),project(x1,y,.03)],null,'#94baffb0',2,5);
   const order=[], labels=[];
   for(const p of bikes){
    const path=[...p.trail,[p.x,p.y]];
@@ -1764,15 +1761,12 @@ window.MultiFastReplay=(()=>{
   }
   const dark=c.createLinearGradient(0,0,0,H);
   dark.addColorStop(0,'#03061285');dark.addColorStop(.26,'#03061200');dark.addColorStop(.78,'#03061200');dark.addColorStop(1,'#030612c2');c.fillStyle=dark;c.fillRect(0,0,W,H);
-  const placed=[];
   c.font='800 '+(W<400?12:14)+'px system-ui';c.textAlign='center';c.textBaseline='middle';
-  labels.sort((a,b)=>a.anchor[1]-b.anchor[1]).forEach(({p,anchor})=>{
+  labels.forEach(({p,anchor})=>{
    const name=Array.from(p.name).slice(0,20).join(''), width=Math.min(c.measureText(name).width+18,W*.62);
-   const x=clamp(anchor[0],width/2+5,W-width/2-5);
-   let y=clamp(anchor[1]-13,40,H-39);
-   while(placed.some(q=>Math.abs(q.x-x)<(q.w+width)/2+4&&Math.abs(q.y-y)<25)&&y>52)y-=25;
-   placed.push({x,y,w:width});
-   poly([[anchor[0],anchor[1]],[x,y+11]],null,p.c+'c0',1);
+   // Stable attachment: never shift the label to avoid another rider.
+   const x=anchor[0],y=anchor[1]-30;
+   poly([[x,anchor[1]],[x,y+11]],null,p.c+'a0',1);
    c.beginPath();if(c.roundRect)c.roundRect(x-width/2,y-10,width,21,6);else c.rect(x-width/2,y-10,width,21);c.fillStyle='#061025f2';c.fill();c.strokeStyle=p.c;c.lineWidth=1;c.stroke();
    c.fillStyle=p.c;c.fillText(name,x,y+.5,width-12);
   });
