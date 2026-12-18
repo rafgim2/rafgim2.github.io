@@ -246,7 +246,49 @@ window.MultiFastReplay=(()=>{
    panels.sort((a,b)=>b.z-a.z);
    for(const layer of panels)poly(layer.ps,layer.fill,layer.edge,layer.weight,layer.glow);
   }
+  function drawBoostTrail(p,path){
+   const reach=Math.min(13,6+p.boost*.045);
+   let used=0;
+   for(let j=path.length-1;j>0&&used<reach;j--){
+    const a=path[j],b=path[j-1],len=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if(len<.02)continue;
+    const run=Math.min(len,reach-used),ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len;
+    const pieces=Math.ceil(run/1.35);
+    for(let i=0;i<pieces;i++){
+     const x=run*i/pieces,y=run*(i+1)/pieces,fade=Math.max(0,1-(used+(x+y)/2)/reach);
+     const start=project(a[0]+x*ux,a[1]+x*uy,.55),end=project(a[0]+y*ux,a[1]+y*uy,.55);
+     c.save();c.globalAlpha=.16+.72*fade;
+     poly([start,end],null,'#ff9945',2.2+fade*3.4,fade*9);
+     poly([start,end],null,'#fff0bb',.7+fade*1.35);c.restore();
+    }
+    used+=run;
+   }
+  }
+  function drawEngineStreams(v,p){
+   for(const side of [-1,1]){
+    const widen=.047,base=p.id===0?.34:.27;
+    for(let i=0;i<5;i++){
+     const a=1.48+i*.63,b=a+.66,fade=1-i/5;
+     const near=v(-a,side*(base+a*widen),.68-i*.06);
+     const far=v(-b,side*(base+b*widen),.64-i*.06);
+     c.save();c.globalAlpha=fade*.88;
+     poly([near,far],null,'#ff9752',1.8+fade*2.9,6*fade);
+     poly([near,far],null,'#fff7bd',.65+fade*1.10);c.restore();
+    }
+   }
+  }
+  function chaseBoostBadge(anchor,p){
+   if(anchor[2]<near)return;
+   const label='+'+p.boost+' %';
+   c.save();c.font='900 '+(W<440?14:16)+'px system-ui';c.textAlign='center';c.textBaseline='middle';
+   const width=c.measureText(label).width+18,height=23;
+   const x=clamp(anchor[0]+width/2+12,3+width/2,W-3-width/2),y=clamp(anchor[1],16,H-16);
+   c.beginPath();if(c.roundRect)c.roundRect(x-width/2,y-height/2,width,height,6);else c.rect(x-width/2,y-height/2,width,height);
+   c.fillStyle='#27180df2';c.fill();c.strokeStyle='#ffae6a';c.lineWidth=1.2;c.stroke();
+   c.fillStyle='#fff0c8';c.fillText(label,x,y+.5);c.restore();
+  }
   const order=[], labels=[];
+  let ownBoost=null;
   for(const p of bikes){
    const path=[...p.trail,[p.x,p.y]];
    for(let j=1;j<path.length;j++){
@@ -266,6 +308,7 @@ window.MultiFastReplay=(()=>{
    if(chase&&project(p.x,p.y,1)[2]<near-.5)continue;
    const v=(x,y,z)=>project(p.x+(x*ch-y*sh)*model,p.y+(x*sh+y*ch)*model,z*model);
    order.push({depth:project(p.x,p.y)[2]-.1,draw:()=>{
+    if(chase&&p.boost){drawBoostTrail(p,path);drawEngineStreams(v,p);}
     if(chase&&p.id===0){drawChaseBike(v,p.c,p.boost);return;}
     // Real 3D geometry, projected as a shaded low-poly light bike.
     for(const x of [-.68,.73]){
@@ -283,6 +326,7 @@ window.MultiFastReplay=(()=>{
     }
    }});
    if(!chase||p.id!==0)labels.push({p,anchor:v(0,0,1.03)});
+   else if(p.boost)ownBoost={p,anchor:v(-.25,.84,.99)};
   }
   order.sort((a,b)=>b.depth-a.depth).forEach(o=>o.draw());
   const bursts=live?data.liveBursts:(ms>=1700?[{...data.impact,age:ms-1700}]:[]);
@@ -313,11 +357,12 @@ window.MultiFastReplay=(()=>{
    c.beginPath();if(c.roundRect)c.roundRect(x-width/2,y-half,width,2*half+1,compact?3:6);else c.rect(x-width/2,y-half,width,2*half+1);c.fillStyle='#061025f2';c.fill();c.strokeStyle=p.c;c.lineWidth=1;c.stroke();
    c.fillStyle=p.c;c.fillText(name,x,y+.5,width-12);
    if(live&&p.boost){
-    const tag=String(p.boost)+' %', w=c.measureText(tag).width+11, by=y-21;
+    const tag=(chase?'+':'')+String(p.boost)+' %', w=c.measureText(tag).width+11, by=y-21;
     c.beginPath();if(c.roundRect)c.roundRect(x-w/2,by-7,w,16,5);else c.rect(x-w/2,by-7,w,16);
     c.fillStyle='#2e1b31';c.fill();c.fillStyle='#ffcb96';c.fillText(tag,x,by+.5);
    }
   });
+  if(ownBoost)chaseBoostBadge(ownBoost.anchor,ownBoost.p);
   if(chase){
    // A small fixed overview keeps opponents and trails behind the camera visible.
    const mw=Math.min(118,W*.24),mh=Math.min(73,H*.25);

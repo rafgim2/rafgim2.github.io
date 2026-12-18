@@ -410,3 +410,14 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
  .rp-chase-playing #rp-live{inset:67px 0 0;height:calc(100% - 67px)}
  .rp-chase-playing .question-dock{inset:1px 17% auto;height:63px}
 }
+/* Reserve the larger musical HUD for the whole round so the camera never jumps. */
+.rp-chase-ear #rp-live{inset:151px 0 0;height:calc(100% - 151px)}
+.rp-chase-ear .question-dock{inset:46px 7px auto;height:100px}
+.rp-chase-ear .challenge .challenge-visual #staff{
+ width:clamp(152px,53vw,210px);height:90px;max-width:57vw;
+}
+@media(orientation:landscape){
+ .rp-chase-ear #rp-live{inset:94px 0 0;height:calc(100% - 94px)}
+ .rp-chase-ear .question-dock{inset:1px 15% auto;height:90px}
+ .rp-chase-ear .challenge .challenge-visual #staff{width:clamp(150px,33vw,195px);height:80px}
+}

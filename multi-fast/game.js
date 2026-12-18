@@ -269,6 +269,7 @@ function setMode(m){
  view3dCanvas.hidden=m==='setup'||roundView==='2d'||!replay3d;
  view3dCanvas.setAttribute('aria-label',tr(roundView==='chase'?'Vista desde detrás de tu moto':'Vista 3D de la pista'));
  document.body.classList.toggle('rp-chase-playing',!view3dCanvas.hidden&&roundView==='chase');
+ document.body.classList.toggle('rp-chase-ear',!view3dCanvas.hidden&&roundView==='chase'&&quizMode==='ear');
  document.body.classList.toggle('rp-playing-3d',!view3dCanvas.hidden);
  if(m==='race'&&mode!=='race')arenaPulseAt=performance.now()+ARENA_PULSE_DELAY;if(m!=='end')gameFx?.stopVictory();mode=m;document.body.classList.toggle('in-game',m!=='setup');document.body.classList.toggle('solo-play',m!=='setup'&&soloRunning());$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';$('#question-dock').hidden=m==='setup';syncMusic(m==='count');}
 function start(replay=false){
