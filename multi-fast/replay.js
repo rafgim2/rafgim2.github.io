@@ -363,26 +363,29 @@ window.MultiFastReplay=(()=>{
    }
   });
   if(ownBoost)chaseBoostBadge(ownBoost.anchor,ownBoost.p);
-  if(chase){
-   // A small fixed overview keeps opponents and trails behind the camera visible.
-   const mw=Math.min(118,W*.24),mh=Math.min(73,H*.25);
-   const unit=Math.min((mw-14)/arenaW,(mh-12)/arenaH);
-   const sx=W-mw-12+(mw-arenaW*unit)/2,sy=9+(mh-arenaH*unit)/2;
-   c.fillStyle='#061326e8';c.fillRect(W-mw-12,9,mw,mh);
-   c.strokeStyle='#6589c495';c.lineWidth=1;c.strokeRect(sx,sy,arenaW*unit,arenaH*unit);
-   for(const p of bikes){
-    const line=[...p.trail,[p.x,p.y]].map(([x,y])=>[sx+x*unit,sy+y*unit]);
-    poly(line,null,p.c+'a0',1.2);
-    if(p.alive){c.beginPath();c.arc(sx+p.x*unit,sy+p.y*unit,p.id===0?2.8:2.2,0,2*Math.PI);c.fillStyle=p.c;c.fill();}
-   }
-  }
   if(live&&data.count){
    c.fillStyle='#0a1028b0';c.fillRect(0,0,W,H);
    c.font='900 '+Math.min(74,H*.31)+'px system-ui';c.fillStyle='#e3ffff';
    c.shadowColor='#57fce2';c.shadowBlur=22;c.fillText(data.count,W/2,H/2);c.shadowBlur=0;
   }
  }
- function paintLive(canvas,t,riders,limits,impacts,positionAt,mode,startAt,math,noteY,chaseMode,reducedMotion,verdict,truth){
+ function paintMinimap(canvas,bikes,[arenaW,arenaH]){
+  const width=canvas.clientWidth,height=canvas.clientHeight;if(!width||!height)return;
+  const dpr=Math.min(2,devicePixelRatio||1),px=Math.round(width*dpr),py=Math.round(height*dpr);
+  if(canvas.width!==px||canvas.height!==py){canvas.width=px;canvas.height=py;}
+  const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,width,height);
+  const unit=Math.min((width-9)/arenaW,(height-7)/arenaH);
+  const ox=(width-arenaW*unit)/2,oy=(height-arenaH*unit)/2;
+  c.strokeStyle='#6b8ebad9';c.lineWidth=1;c.strokeRect(ox,oy,arenaW*unit,arenaH*unit);
+  c.save();c.beginPath();c.rect(ox-2,oy-2,arenaW*unit+4,arenaH*unit+4);c.clip();
+  for(const p of bikes){
+   c.beginPath();p.trail.forEach(([x,y],i)=>i?c.lineTo(ox+x*unit,oy+y*unit):c.moveTo(ox+x*unit,oy+y*unit));
+   c.lineTo(ox+p.x*unit,oy+p.y*unit);c.strokeStyle=p.c+'a0';c.lineWidth=1.15;c.stroke();
+   if(p.live){c.beginPath();c.arc(ox+p.x*unit,oy+p.y*unit,p.id===0?2.3:1.9,0,Math.PI*2);c.fillStyle=p.c;c.fill();}
+  }
+  c.restore();
+ }
+ function paintLive(canvas,t,riders,limits,impacts,positionAt,mode,startAt,math,noteY,chaseMode,reducedMotion,verdict,truth,minimap){
   const was=liveStyles.get(canvas);
   if(was&&t-was.t<17&&was.mode===mode&&was.math===math&&was.noteY===noteY&&was.verdict===verdict&&was.truth===truth)return;
   liveStyles.set(canvas,{t,mode,math,noteY,verdict,truth});
@@ -400,6 +403,7 @@ window.MultiFastReplay=(()=>{
    chaseStates.set(canvas,chase);
   }else chaseStates.delete(canvas);
   stage(canvas,{liveBikes,limits,liveBursts,math,noteY,chase,verdict,truth,count:mode==='count'?String(Math.max(1,Math.min(3,Math.ceil((startAt-t)/800)))):''},0);
+  if(chase&&minimap&&!minimap.hidden)paintMinimap(minimap,liveBikes,limits);
  }
  function show(el,data){
   if(!el||!data)return;

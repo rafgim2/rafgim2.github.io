@@ -14,7 +14,7 @@ const keys=[['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'],['ArrowUp','ArrowLeft','
 const keyLabels=['W A S D · Q / E','↑ ← ↓ → · , / .','I J K L · U / O','H B N M · T / Y'];
 const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','derecha'];
 const canvas=$('#board'),boardCtx=canvas.getContext('2d');
-const view3dCanvas=$('#rp-live'),floorMath=$('#math-statement'),floorChallenge=$('#challenge'),floorStaff=$('#staff'),floorHead=$('#head'),floorVerdict=$('#quiz-verdict'),replay3d=window.MultiFastReplay;
+const view3dCanvas=$('#rp-live'),minimapCanvas=$('#rp-minimap'),floorMath=$('#math-statement'),floorChallenge=$('#challenge'),floorStaff=$('#staff'),floorHead=$('#head'),floorVerdict=$('#quiz-verdict'),replay3d=window.MultiFastReplay;
 let chosenView='2d',roundView='2d',chosenChase=false;
 try{
  if(localStorage.getItem('multi-fast-arena-view')==='3d')chosenView='3d';
@@ -268,7 +268,9 @@ function setMode(m){
  if(m==='setup'){replay3d?.close();replay3d?.reset();}
  view3dCanvas.hidden=m==='setup'||roundView==='2d'||!replay3d;
  view3dCanvas.setAttribute('aria-label',tr(roundView==='chase'?'Vista desde detrás de tu moto':'Vista 3D de la pista'));
- document.body.classList.toggle('rp-chase-playing',!view3dCanvas.hidden&&roundView==='chase');
+ const chasing=!view3dCanvas.hidden&&roundView==='chase';
+ document.body.classList.toggle('rp-chase-playing',chasing);
+ minimapCanvas.hidden=!chasing;
  document.body.classList.toggle('rp-chase-ear',!view3dCanvas.hidden&&roundView==='chase'&&quizMode==='ear');
  document.body.classList.toggle('rp-playing-3d',!view3dCanvas.hidden);
  if(m==='race'&&mode!=='race')arenaPulseAt=performance.now()+ARENA_PULSE_DELAY;if(m!=='end')gameFx?.stopVictory();mode=m;document.body.classList.toggle('in-game',m!=='setup');document.body.classList.toggle('solo-play',m!=='setup'&&soloRunning());$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';$('#question-dock').hidden=m==='setup';syncMusic(m==='count');}
@@ -767,7 +769,7 @@ function render(t,dt){
   const math=showFloorQuiz&&!floorMath.hidden?floorMath.textContent:'';
   const noteY=showFloorQuiz&&!floorStaff.hasAttribute('hidden')?Number(floorHead.getAttribute('cy')):null;
   const verdict=showFloorQuiz&&!floorVerdict.hidden?floorVerdict.textContent:'';
-  replay3d.paintLive(view3dCanvas,t,riders,[W-1,H-1],impacts,positionAt,mode,startAt,math,noteY,roundView==='chase',lessMotion,verdict,floorVerdict.dataset.truth==='true');
+  replay3d.paintLive(view3dCanvas,t,riders,[W-1,H-1],impacts,positionAt,mode,startAt,math,noteY,roundView==='chase',lessMotion,verdict,floorVerdict.dataset.truth==='true',minimapCanvas);
   sparks.length=0;rings.length=0;impacts=impacts.filter(p=>t-p.at<IMPACT_MS);
   return;
  }

@@ -421,3 +421,13 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
  .rp-chase-ear .question-dock{inset:1px 15% auto;height:90px}
  .rp-chase-ear .challenge .challenge-visual #staff{width:clamp(150px,33vw,195px);height:80px}
 }
+
+/* Fixed minimap in the header, outside the moving 3D arena and its controls. */
+#rp-minimap{
+ position:absolute;z-index:4;pointer-events:none;top:5px;left:50%;transform:translateX(-50%);
+ width:clamp(72px,24vw,104px);height:35px;
+ background:#081126f5;border:1px solid #536e9a;border-radius:7px;
+}
+@media(orientation:landscape){
+ #rp-minimap{left:auto;right:13px;top:41px;transform:none;width:clamp(46px,12vw,93px);height:23px}
+}
