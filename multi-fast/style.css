@@ -356,6 +356,10 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 .rp-tag::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;background:#f8589b;border-radius:50%;box-shadow:0 0 8px #f8589b}
 .rp-view-pick{justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
 .rp-view-pick>span{font-size:10px;font-weight:900;letter-spacing:.10em;color:#c5d3ff;margin-right:3px}
+#rp-chase-hint{flex:0 0 100%;text-align:center;color:#c5d3ff;font-size:.73rem}
+.rp-chase-playing .player .dpad{display:flex;justify-content:center;align-items:center;gap:7px;min-height:0}
+.rp-chase-playing .dpad button:is([data-d="0"],[data-d="2"]){display:none}
+.rp-chase-playing .dpad button:is([data-d="1"],[data-d="3"]){width:clamp(38px,12vw,68px);font-size:1.3rem}
 #rp-live{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .rp-playing-3d :is(#terrain,#light-trails,#board){visibility:hidden}
 .rp-playing-3d #rp-live{inset:86px 0 0;height:calc(100% - 86px)}
@@ -365,12 +369,10 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 .rp-playing-3d .challenge .challenge-visual{
  width:auto;max-width:100%;height:100%;min-height:0;
  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;
- padding:1px 9px;border-radius:8px;background:#101b35;border:1px solid #6f98ce80;box-shadow:none;overflow:visible;
+ padding:0;background:transparent;border:0;box-shadow:none;overflow:visible;
 }
-/* Keep the accessible equation in the DOM; the 3D floor paints its visual. */
-.rp-playing-3d .challenge :is(#staff,.math-statement){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.rp-playing-3d .challenge-visual:not(:has(.quiz-verdict:not([hidden]))){background:transparent;border-color:transparent}
-.rp-playing-3d .challenge .quiz-verdict{font-size:clamp(10px,2.4vw,14px);padding:.25em .52em;max-width:45%;overflow:hidden}
+/* Keep the accessible questions and result in the DOM while the floor paints them. */
+.rp-playing-3d .challenge :is(#staff,.math-statement,.quiz-verdict){position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .rp-playing-3d .challenge .meter{top:auto;bottom:0;height:2px}
 @media(orientation:landscape){
  .rp-playing-3d #rp-live{inset:47px 0 0;height:calc(100% - 47px)}

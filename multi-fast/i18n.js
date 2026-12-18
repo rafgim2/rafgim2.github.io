@@ -1,4 +1,7 @@
 const mfTranslations=Object.freeze({
+ "Cámara trasera": ["Chase camera", "追尾視角"],
+ "Vista desde detrás de tu moto": ["View behind your bike", "摩托車後方視角"],
+ "Gira con ← y →. La moto avanza sola.": ["Steer with ← and →. The bike moves on its own.", "用 ← 和 → 轉向。摩托車會自動前進。"],
  "± Sumas y restas hasta 100": ["± Add and subtract up to 100", "± 100 以內加減法"],
  "Sumas y restas hasta 100": ["Add and subtract up to 100", "100 以內加減法"],
  "SUMAS Y RESTAS HASTA 100": ["ADD AND SUBTRACT UP TO 100", "100 以內加減法"],

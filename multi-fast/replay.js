@@ -4,8 +4,17 @@ window.MultiFastReplay=(()=>{
  const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
  const closeAngle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
  let tape=[],last=-Infinity,seq=0;
- const liveStyles=new WeakMap();
- let floorLabel;
+ const liveStyles=new WeakMap(), chaseStates=new WeakMap();
+ let floorLabel,floorOutcome;
+ function verdictTexture(text,truth){
+  if(floorOutcome?.text===text&&floorOutcome.truth===truth)return floorOutcome.canvas;
+  const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
+  const label=text.toLocaleUpperCase(),font='900 110px system-ui, sans-serif';
+  g.font=font;canvas.width=Math.ceil(g.measureText(label).width)+32;canvas.height=146;
+  g.font=font;g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle=truth?'#b4ffd8':'#ffc2bc';g.fillText(label,canvas.width/2,73);
+  floorOutcome={text,truth,canvas};return canvas;
+ }
  const floorStaves=new Map();
  function staffTexture(noteY){
   if(floorStaves.has(noteY))return floorStaves.get(noteY);
@@ -77,50 +86,104 @@ window.MultiFastReplay=(()=>{
   const minX=Math.min(...corners.map(p=>p[0])),maxX=Math.max(...corners.map(p=>p[0]));
   const minY=Math.min(...corners.map(p=>p[1])),maxY=Math.max(...corners.map(p=>p[1]));
   const scale=Math.max(.4,Math.min((W-2*leftPad)/(maxX-minX),(H-top-bottom)/(maxY-minY)));
-  const model=clamp((compact?4.8:6.7)/scale,1,1.7);
+  const chase=data.chase;
+  const model=chase?1.38:clamp((compact?4.8:6.7)/scale,1,1.7);
+  const fx=chase?Math.cos(chase.h):0,fy=chase?Math.sin(chase.h):1;
+  const focal=Math.max(W*.56,H*.78),pitchC=.845,pitchS=.535,back=14,alt=12,near=2.2;
+  const chaseY=H*.65-focal*(alt*pitchC-back*pitchS)/(back*pitchC+alt*pitchS);
+  function screenChase(u,v,depth){
+   const f=focal/Math.max(near,depth);
+   return [W/2+u*f,chaseY+v*f,depth,f,u,v];
+  }
   const shiftX=W/2-(minX+maxX)*scale/2,shiftY=(top+H-bottom)/2-(minY+maxY)*scale/2;
   function project(x,y,z=0){
+   if(chase){
+    const dx=x-chase.x,dy=y-chase.y,h=alt-z,q=back+dx*fx+dy*fy;
+    return screenChase(-dx*fy+dy*fx,h*pitchC-q*pitchS,q*pitchC+h*pitchS);
+   }
    const p=camera(x,y,z);
    return [shiftX+p[0]*scale,shiftY+p[1]*scale,-p[2],p[3]];
   }
   function poly(ps,fill,stroke,width=1,glow=0){
+   if(chase&&ps[0].length===6&&ps.some(p=>p[2]<near)){
+    const cross=(a,b)=>{const k=(near-a[2])/(b[2]-a[2]);return screenChase(mix(a[4],b[4],k),mix(a[5],b[5],k),near);};
+    if(ps.length===2){
+     const [a,b]=ps;
+     if(a[2]<near&&b[2]<near)return;
+     ps=a[2]<near?[cross(a,b),b]:[a,cross(a,b)];
+    }else{
+     const clipped=[];
+     ps.forEach((p,i)=>{const prev=ps[(i+ps.length-1)%ps.length];if((prev[2]>=near)!==(p[2]>=near))clipped.push(cross(prev,p));if(p[2]>=near)clipped.push(p);});
+     if(clipped.length<3)return;ps=clipped;
+    }
+   }
    c.beginPath();ps.forEach((p,j)=>j?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));if(fill){c.closePath();c.fillStyle=fill;c.fill();}
    if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.shadowColor=stroke;c.shadowBlur=glow;c.stroke();c.shadowBlur=0;}
   }
   let bg=c.createLinearGradient(0,0,0,H);
   bg.addColorStop(0,'#07091c');bg.addColorStop(.58,'#10173a');bg.addColorStop(1,'#060d20');c.fillStyle=bg;c.fillRect(0,0,W,H);
+  if(chase){
+   // A dim apron makes the horizon and out-of-bounds area read as a
+   // continuous ground plane without weakening the bright collision rim.
+   const margin=43,z=-.20,xMin=-margin,yMin=-margin,xMax=arenaW+margin,yMax=arenaH+margin;
+   const apron=c.createLinearGradient(0,0,0,H);
+   apron.addColorStop(0,'#090e25');apron.addColorStop(1,'#0e1731');
+   poly([project(xMin,yMin,z),project(xMax,yMin,z),project(xMax,yMax,z),project(xMin,yMax,z)],apron);
+   for(let x=-42;x<xMax;x+=6)poly([project(x,yMin,z),project(x,yMax,z)],null,'#34466b41');
+   for(let y=-42;y<yMax;y+=6)poly([project(xMin,y,z),project(xMax,y,z)],null,'#34466b41');
+  }
   const x0=0,x1=arenaW,y0=0,y1=arenaH;
   const farLeft=project(x0,y0),farRight=project(x1,y0),nearLeft=project(x0,y1),nearRight=project(x1,y1);
   const baseLeft=project(x0,y1,-floorDepth),baseRight=project(x1,y1,-floorDepth);
-  const face=c.createLinearGradient(0,nearLeft[1],0,baseLeft[1]+1);
+  const face=c.createLinearGradient(0,chase?H*.28:nearLeft[1],0,chase?H:baseLeft[1]+1);
   face.addColorStop(0,'#1c2f59');face.addColorStop(1,'#0b142d');
   poly([nearLeft,nearRight,baseRight,baseLeft],face,'#5478ad88',1);
-  const deck=c.createLinearGradient(0,farLeft[1],0,nearLeft[1]);
+  const deck=c.createLinearGradient(0,chase?0:farLeft[1],0,chase?H:nearLeft[1]);
   deck.addColorStop(0,'#112342');deck.addColorStop(1,'#1a2c51');
   poly([farLeft,farRight,nearRight,nearLeft],deck);
   for(let x=x0;x<=x1;x+=live?2:1)poly([project(x,y0),project(x,y1)],null,x%4===0?'#62c9ff36':'#5476bc24');
   for(let y=y0;y<=y1;y+=live?2:1)poly([project(x0,y),project(x1,y)],null,y%4===0?'#62c9ff36':'#5476bc24');
   for(const x of [0,arenaW])if(x>=x0&&x<=x1)poly([project(x,y0,.03),project(x,y1,.03)],null,'#94baffb0',2,5);
   for(const y of [0,arenaH])if(y>=y0&&y<=y1)poly([project(x0,y,.03),project(x1,y,.03)],null,'#94baffb0',2,5);
-  if(live&&(data.math||data.noteY!=null)){
-   const musical=data.noteY!=null;
-   const label=musical?staffTexture(data.noteY):mathTexture(data.math).canvas;
-   const maxHeight=musical?Math.min(arenaH*.55,arenaW*.64/(2.35*sp))
-    :Math.min(arenaH*.36,arenaW*.76*label.height/label.width/sp);
-   const width=musical?Math.min(arenaW*.64,maxHeight*sp*3.1):maxHeight*sp*label.width/label.height;
-   const y=cy+arenaH*.015-maxHeight/2;
-   // Project scanlines onto the same plane as the deck, then paint all bikes
-   // and trails over the lettering so no obstacle is masked by the question.
-   c.save();c.globalAlpha=musical?.54:.46;
+  // Paint onto the deck before trails and bikes: nothing becomes an opaque cover.
+  function floorAt(screenY){
+   const f=(screenY-chaseY)/focal;
+   return alt*(pitchC-f*pitchS)/(pitchS+f*pitchC)-back;
+  }
+  function floorMark(label,flatWidth,flatTop,flatDepth,alpha,chaseWidth,chaseTop,chaseBottom){
+   const front=floorAt(H*chaseTop),rear=floorAt(H*chaseBottom);
+   const screenDepth=(back+(front+rear)/2)*pitchC+alt*pitchS;
+   const width=(W*chaseWidth/focal)*screenDepth;
+   const at=(edge,pos)=>{
+    if(!chase)return project(cx+edge*flatWidth,flatTop+flatDepth*pos,.01);
+    const forward=mix(front,rear,pos),side=edge*width;
+    return project(chase.x+fx*forward-fy*side,chase.y+fy*forward+fx*side,.01);
+   };
+   c.save();c.globalAlpha=alpha;
    const strips=24;
    for(let j=0;j<strips;j++){
-    const a=project(cx-width/2,y+maxHeight*j/strips,.01);
-    const b=project(cx+width/2,y+maxHeight*j/strips,.01);
-    const next=project(cx-width/2,y+maxHeight*(j+1)/strips,.01);
-    const yy=Math.round(a[1]*dpr)/dpr, bottomY=Math.round(next[1]*dpr)/dpr;
+    const a=at(-.5,j/strips),b=at(.5,j/strips),next=at(-.5,(j+1)/strips);
+    const yy=Math.round(a[1]*dpr)/dpr,bottomY=Math.round(next[1]*dpr)/dpr;
     if(bottomY>yy)c.drawImage(label,0,j*label.height/strips,label.width,label.height/strips,a[0],yy,b[0]-a[0],bottomY-yy);
    }
    c.restore();
+  }
+  if(live&&(data.math||data.noteY!=null||data.verdict)){
+   let finishY=cy+arenaH*.07;
+   if(data.math||data.noteY!=null){
+    const musical=data.noteY!=null,label=musical?staffTexture(data.noteY):mathTexture(data.math).canvas;
+    const h=musical?Math.min(arenaH*.55,arenaW*.64/(2.35*sp))
+      :Math.min(arenaH*.36,arenaW*.76*label.height/label.width/sp);
+    const w=musical?Math.min(arenaW*.64,h*sp*3.1):h*sp*label.width/label.height;
+    const y=cy+arenaH*.015-h/2-(data.verdict?arenaH*.055:0);
+    floorMark(label,w,y,h,musical?.54:.46,musical?.56:.70,musical?.16:.22,data.verdict?.43:.49);
+    finishY=y+h+arenaH*.016;
+   }
+   if(data.verdict){
+    const label=verdictTexture(data.verdict,data.truth),aspect=label.width/label.height;
+    const h=Math.min(arenaH*.16,arenaW*.35/(aspect*sp)),w=h*sp*aspect;
+    floorMark(label,w,finishY,h,.69,Math.min(.46,aspect*.085),.45,.575);
+   }
   }
   const order=[], labels=[];
   for(const p of bikes){
@@ -139,6 +202,7 @@ window.MultiFastReplay=(()=>{
    }
    if(!p.live)continue;
    const ch=Math.cos(p.h),sh=Math.sin(p.h);
+   if(chase&&project(p.x,p.y,1)[2]<near-.5)continue;
    const v=(x,y,z)=>project(p.x+(x*ch-y*sh)*model,p.y+(x*sh+y*ch)*model,z*model);
    order.push({depth:project(p.x,p.y)[2]-.1,draw:()=>{
     // Real 3D geometry, projected as a shaded low-poly light bike.
@@ -151,14 +215,20 @@ window.MultiFastReplay=(()=>{
     poly([e,d,g,f],'#10243b',p.c,1.4,6);poly([a,b,g,f],'#264660',p.c,1.2,5);
     poly([a,e,f],'#13273d',p.c,1.1);poly([b,d,g],p.c,'#e6ffff',1,5);
     poly([f,g],null,'#e3fcff',1.8);
+    if(chase){
+     poly([v(-.98,-.40,.63),v(-.98,.40,.63),v(-.88,.34,.92),v(-.88,-.34,.92)],'#152d43',p.c,2.8,11);
+     poly([v(-1.02,-.31,.72),v(-1.02,.31,.72)],null,'#e6ffff',2.4,9);
+    }
    }});
-   labels.push({p,anchor:v(0,0,1.03)});
+   if(!chase||p.id!==0)labels.push({p,anchor:v(0,0,1.03)});
   }
   order.sort((a,b)=>b.depth-a.depth).forEach(o=>o.draw());
   const bursts=live?data.liveBursts:(ms>=1700?[{...data.impact,age:ms-1700}]:[]);
   for(const hit of bursts){
    if(hit.age>=490)continue;
-   const a=clamp(hit.age/490,0,1),ix=hit.x,iy=hit.y,p=project(ix,iy,.43),r=(.35+2.35*a)*scale*p[3];
+   const a=clamp(hit.age/490,0,1),ix=hit.x,iy=hit.y,p=project(ix,iy,.43);
+   if(chase&&p[2]<near)continue;
+   const r=(.35+2.35*a)*(chase?1:scale)*p[3];
    c.save();c.globalAlpha=(1-a)*.95;
    const flash=c.createRadialGradient(p[0],p[1],0,p[0],p[1],Math.max(1,r));
    flash.addColorStop(0,'#fff9e9');flash.addColorStop(.22,'#ffb765');flash.addColorStop(1,'#ff5e0000');c.fillStyle=flash;c.fillRect(p[0]-r,p[1]-r,r*2,r*2);
@@ -173,6 +243,7 @@ window.MultiFastReplay=(()=>{
   dark.addColorStop(0,'#03061285');dark.addColorStop(.26,'#03061200');dark.addColorStop(.78,'#03061200');dark.addColorStop(1,'#030612c2');c.fillStyle=dark;c.fillRect(0,0,W,H);
   c.font='800 '+(compact?8:W<400?12:14)+'px system-ui';c.textAlign='center';c.textBaseline='middle';
   labels.forEach(({p,anchor})=>{
+   if(chase&&(anchor[2]<near||anchor[0]<-50||anchor[0]>W+50||anchor[1]<-10||anchor[1]>H+40))return;
    const name=Array.from(p.name).slice(0,20).join(''), width=Math.min(c.measureText(name).width+18,W*.62);
    // Stable attachment: never shift the label to avoid another rider.
    const x=anchor[0],y=anchor[1]-(compact?12:live?18:30),half=compact?6:10;
@@ -185,22 +256,43 @@ window.MultiFastReplay=(()=>{
     c.fillStyle='#2e1b31';c.fill();c.fillStyle='#ffcb96';c.fillText(tag,x,by+.5);
    }
   });
+  if(chase){
+   // A small fixed overview keeps opponents and trails behind the camera visible.
+   const mw=Math.min(118,W*.24),mh=Math.min(73,H*.25);
+   const unit=Math.min((mw-14)/arenaW,(mh-12)/arenaH);
+   const sx=W-mw-12+(mw-arenaW*unit)/2,sy=9+(mh-arenaH*unit)/2;
+   c.fillStyle='#061326e8';c.fillRect(W-mw-12,9,mw,mh);
+   c.strokeStyle='#6589c495';c.lineWidth=1;c.strokeRect(sx,sy,arenaW*unit,arenaH*unit);
+   for(const p of bikes){
+    const line=[...p.trail,[p.x,p.y]].map(([x,y])=>[sx+x*unit,sy+y*unit]);
+    poly(line,null,p.c+'a0',1.2);
+    if(p.alive){c.beginPath();c.arc(sx+p.x*unit,sy+p.y*unit,p.id===0?2.8:2.2,0,2*Math.PI);c.fillStyle=p.c;c.fill();}
+   }
+  }
   if(live&&data.count){
    c.fillStyle='#0a1028b0';c.fillRect(0,0,W,H);
    c.font='900 '+Math.min(74,H*.31)+'px system-ui';c.fillStyle='#e3ffff';
    c.shadowColor='#57fce2';c.shadowBlur=22;c.fillText(data.count,W/2,H/2);c.shadowBlur=0;
   }
  }
- function paintLive(canvas,t,riders,limits,impacts,positionAt,mode,startAt,math,noteY){
+ function paintLive(canvas,t,riders,limits,impacts,positionAt,mode,startAt,math,noteY,chaseMode,reducedMotion,verdict,truth){
   const was=liveStyles.get(canvas);
-  if(was&&t-was.t<17&&was.mode===mode&&was.math===math&&was.noteY===noteY)return;
-  liveStyles.set(canvas,{t,mode,math,noteY});
+  if(was&&t-was.t<17&&was.mode===mode&&was.math===math&&was.noteY===noteY&&was.verdict===verdict&&was.truth===truth)return;
+  liveStyles.set(canvas,{t,mode,math,noteY,verdict,truth});
   const liveBikes=riders.map(p=>{
    const [x,y]=p.alive&&mode==='race'?positionAt(p,t):[p.x,p.y];
    return {id:p.id,name:p.name,c:p.color,x,y,h:p.heading,live:p.alive,trail:p.trail,boost:p.speedPct};
   });
   const liveBursts=impacts.map(hit=>({...hit,c:hit.color,age:t-hit.at})).filter(hit=>hit.age>=0&&hit.age<490);
-  stage(canvas,{liveBikes,limits,liveBursts,math,noteY,count:mode==='count'?String(Math.max(1,Math.min(3,Math.ceil((startAt-t)/800)))):''},0);
+  const player=liveBikes[0];let chase=null;
+  if(chaseMode&&player){
+   const prev=chaseStates.get(canvas);
+   const f=!prev||mode==='count'?(1):1-Math.exp(-Math.min(t-prev.t,100)/(reducedMotion?64:140));
+   const prevH=prev?.h??player.h;
+   chase={x:player.x,y:player.y,h:prevH+closeAngle(prevH,player.h)*f,t};
+   chaseStates.set(canvas,chase);
+  }else chaseStates.delete(canvas);
+  stage(canvas,{liveBikes,limits,liveBursts,math,noteY,chase,verdict,truth,count:mode==='count'?String(Math.max(1,Math.min(3,Math.ceil((startAt-t)/800)))):''},0);
  }
  function show(el,data){
   if(!el||!data)return;

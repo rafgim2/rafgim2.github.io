@@ -14,20 +14,32 @@ const keys=[['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'],['ArrowUp','ArrowLeft','
 const keyLabels=['W A S D · Q / E','↑ ← ↓ → · , / .','I J K L · U / O','H B N M · T / Y'];
 const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','derecha'];
 const canvas=$('#board'),boardCtx=canvas.getContext('2d');
-const view3dCanvas=$('#rp-live'),floorMath=$('#math-statement'),floorChallenge=$('#challenge'),floorStaff=$('#staff'),floorHead=$('#head'),replay3d=window.MultiFastReplay;
-let chosenView='2d',roundView='2d';
-try{if(localStorage.getItem('multi-fast-arena-view')==='3d')chosenView='3d';}catch{}
+const view3dCanvas=$('#rp-live'),floorMath=$('#math-statement'),floorChallenge=$('#challenge'),floorStaff=$('#staff'),floorHead=$('#head'),floorVerdict=$('#quiz-verdict'),replay3d=window.MultiFastReplay;
+let chosenView='2d',roundView='2d',chosenChase=false;
+try{
+ if(localStorage.getItem('multi-fast-arena-view')==='3d')chosenView='3d';
+ chosenChase=localStorage.getItem('multi-fast-solo-chase')==='on';
+}catch{}
 const refreshViewChoice=()=>{
+ const chase=$('[data-view="chase"]'),hint=$('#rp-chase-hint');
+ const selection=soloMenu&&chosenChase?'chase':chosenView;
  $('#rp-view-label').textContent=tr('VISTA DE LA PARTIDA');
- view3dCanvas.setAttribute('aria-label',tr('Vista 3D de la pista'));
- $$('#rp-view-pick button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===chosenView)));
+ chase.hidden=!soloMenu;chase.textContent=tr('Cámara trasera');
+ hint.hidden=selection!=='chase';hint.textContent=tr('Gira con ← y →. La moto avanza sola.');
+ view3dCanvas.setAttribute('aria-label',tr(roundView==='chase'?'Vista desde detrás de tu moto':'Vista 3D de la pista'));
+ $$('#rp-view-pick button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===selection)));
 };
 $('#rp-view-pick').addEventListener('click',e=>{
- const b=e.target.closest('[data-view]');if(!b)return;chosenView=b.dataset.view;refreshViewChoice();
- try{localStorage.setItem('multi-fast-arena-view',chosenView);}catch{}
+ const b=e.target.closest('[data-view]');if(!b||b.hidden)return;
+ if(b.dataset.view==='chase')chosenChase=soloMenu;
+ else {chosenView=b.dataset.view;if(soloMenu)chosenChase=false;}
+ refreshViewChoice();
+ try{
+  localStorage.setItem('multi-fast-arena-view',chosenView);
+  localStorage.setItem('multi-fast-solo-chase',chosenChase?'on':'off');
+ }catch{}
 });
 document.addEventListener('mf-language-change',refreshViewChoice);
-refreshViewChoice();
 
 const arena=canvas.closest('.arena');let lastBeatGlow=-1,arenaPulseAt=Infinity;
 const ARENA_PULSE_DELAY=7000;
@@ -87,7 +99,7 @@ function refreshOpponent(){
  $('#start').firstChild.textContent=(soloMenu?tr('JUGAR CONTRA EL ORDENADOR'):tr('JUGAR EN LOCAL'))+' ';
  $('#setup-badge').textContent=soloMenu?tr('MODO EN SOLITARIO'):tr('MODO LOCAL');
  $('#setup-footer-count').textContent=soloMenu?tr('1 JUGADOR'):tr('2–4 JUGADORES');
- $('#live-count').textContent=soloMenu?tr('1 JUGADOR'):tr('LOCAL');registration();
+ $('#live-count').textContent=soloMenu?tr('1 JUGADOR'):tr('LOCAL');refreshViewChoice();registration();
 }
 $('#opponent-pick').addEventListener('click',e=>{
  const b=e.target.closest('[data-opponent]');if(!b)return;soloMenu=b.dataset.opponent==='solo';refreshOpponent();
@@ -252,9 +264,11 @@ function controls(){
  }
 }
 function setMode(m){
- if(m==='count'){roundView=chosenView;replay3d?.close();replay3d?.reset();}
+ if(m==='count'){roundView=soloRunning()&&chosenChase?'chase':chosenView;replay3d?.close();replay3d?.reset();}
  if(m==='setup'){replay3d?.close();replay3d?.reset();}
- view3dCanvas.hidden=m==='setup'||roundView!=='3d'||!replay3d;
+ view3dCanvas.hidden=m==='setup'||roundView==='2d'||!replay3d;
+ view3dCanvas.setAttribute('aria-label',tr(roundView==='chase'?'Vista desde detrás de tu moto':'Vista 3D de la pista'));
+ document.body.classList.toggle('rp-chase-playing',!view3dCanvas.hidden&&roundView==='chase');
  document.body.classList.toggle('rp-playing-3d',!view3dCanvas.hidden);
  if(m==='race'&&mode!=='race')arenaPulseAt=performance.now()+ARENA_PULSE_DELAY;if(m!=='end')gameFx?.stopVictory();mode=m;document.body.classList.toggle('in-game',m!=='setup');document.body.classList.toggle('solo-play',m!=='setup'&&soloRunning());$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';$('#question-dock').hidden=m==='setup';syncMusic(m==='count');}
 function start(replay=false){
@@ -301,6 +315,13 @@ $('#finish').addEventListener('cancel',e=>{e.preventDefault();leaveFinalSolo();}
 function steerOn(i,d,token,tap=false){
  const p=riders[i];if(!p?.alive||(mode!=='race'&&mode!=='count'))return;
  if(online?.active){if(i===online.me)online.steer(d,token,tap);return;}
+ if(roundView==='chase'&&i===0){
+  if(d!==1&&d!==3)return;
+  const target=angleDelta(0,p.heading+(d===1?-Math.PI/2:Math.PI/2));
+  if(turnStyle==='snap'){if(p.snapHeading===null)p.snapHeading=target;return;}
+  const begins=Math.max(performance.now(),startAt);
+  p.steer={direction:d,target,token,begins,minUntil:begins+MIN_TAP,released:tap};controls();return;
+ }
  if(turnStyle==='snap'){
   const [dx,dy]=dir[d],next=Math.atan2(dy,dx);
   if(p.snapHeading===null&&Math.abs(Math.abs(angleDelta(p.heading,next))-Math.PI/2)<.00001)p.snapHeading=next;
@@ -491,7 +512,7 @@ function moveStep(p,t,dt){
  if(steer){
   const end=steer.released?Math.min(t,steer.minUntil):t;
   const elapsed=Math.max(0,end-Math.max(t-dt,steer.begins));
-  const [dx,dy]=dir[steer.direction],target=Math.atan2(dy,dx);
+  const [dx,dy]=dir[steer.direction],target=steer.target??Math.atan2(dy,dx);
   const raw=angleDelta(p.heading,target);
   const difference=Math.abs(Math.abs(raw)-Math.PI)<1e-8?Math.PI:raw;
   const limit=elapsed*STEER_RATE;
@@ -743,7 +764,8 @@ function render(t,dt){
  if(!view3dCanvas.hidden){
   const math=mode==='race'&&!floorChallenge.hidden&&!floorMath.hidden?floorMath.textContent:'';
   const noteY=mode==='race'&&!floorChallenge.hidden&&!floorStaff.hasAttribute('hidden')?Number(floorHead.getAttribute('cy')):null;
-  replay3d.paintLive(view3dCanvas,t,riders,[W-1,H-1],impacts,positionAt,mode,startAt,math,noteY);
+  const verdict=mode==='race'&&!floorChallenge.hidden&&!floorVerdict.hidden?floorVerdict.textContent:'';
+  replay3d.paintLive(view3dCanvas,t,riders,[W-1,H-1],impacts,positionAt,mode,startAt,math,noteY,roundView==='chase',lessMotion,verdict,floorVerdict.dataset.truth==='true');
   sparks.length=0;rings.length=0;impacts=impacts.filter(p=>t-p.at<IMPACT_MS);
   return;
  }
