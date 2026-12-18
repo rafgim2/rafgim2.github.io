@@ -12,6 +12,12 @@ if(location.hostname==='rafgim2.github.io'){
 }
 </script>
 <link rel="stylesheet" href="style.css?v=52">
+<style>
+#full{position:absolute;inset:10px 10px auto auto;z-index:6;display:grid;place-items:center;width:44px;height:44px;padding:0;background:#111b38ed;color:#dcf6ff}
+#full svg{width:24px;height:24px}
+#full:hover,:fullscreen #full{border-color:var(--cyan);color:var(--cyan)}
+.in-game #full{display:none}
+</style>
 <body><main>
 <section class="rig" id="rig">
 <div class="arena">
@@ -29,6 +35,7 @@ if(location.hostname==='rafgim2.github.io'){
 <canvas id="rp-minimap" aria-hidden="true" hidden></canvas><span id="live-count">LOCAL</span>
 </div></div>
 <div id="callout" class="callout" hidden></div>
+<button type="button" class="secondary" id="full" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
 <div id="lobby" class="lobby">
 <div class="mf-menu-home" data-menu-screen="home">
 <div class="mf-cover-wrap"><svg class="mf-cover" viewBox="0 0 760 278" aria-hidden="true" focusable="false">
@@ -132,7 +139,7 @@ if(location.hostname==='rafgim2.github.io'){
  <button type="button" data-view="chase" aria-pressed="false">Cámara trasera</button>
  <small id="rp-chase-hint" hidden>Gira con ← y →. La moto avanza sola.</small>
 </div><fieldset class="turn-pick"><legend>TIPO DE GIRO</legend><div class="number" id="turn-modes"><button type="button" data-turn="snap" aria-pressed="true">90° al instante</button><button type="button" data-turn="progressive" aria-pressed="false">Giro progresivo</button></div></fieldset></div>
-<div class="mf-settings-section" data-settings-panel="device" id="mf-settings-device" hidden><div class="mf-preferences"><label><span>Idioma</span><select id="mf-language" aria-label="Idioma / Language / 語言"><option lang="es" value="es">Español</option><option lang="en" value="en">English</option><option lang="zh-Hant" value="zh-Hant">繁體中文</option></select></label><div class="mf-device-actions"><button type="button" class="secondary" id="mute" aria-label="Silenciar sonido" aria-pressed="false"><span aria-hidden="true">♫</span> <span>Silenciar sonido</span></button><button type="button" class="secondary" id="full"><span aria-hidden="true">⛶</span> <span>Pantalla completa</span></button></div></div><label class="pulse-option"><input id="music-pulse" type="checkbox"><span>Pulso visual de la música</span></label></div>
+<div class="mf-settings-section" data-settings-panel="device" id="mf-settings-device" hidden><div class="mf-preferences"><label><span>Idioma</span><select id="mf-language" aria-label="Idioma / Language / 語言"><option lang="es" value="es">Español</option><option lang="en" value="en">English</option><option lang="zh-Hant" value="zh-Hant">繁體中文</option></select></label><div class="mf-device-actions"><button type="button" class="secondary" id="mute" aria-label="Silenciar sonido" aria-pressed="false"><span aria-hidden="true">♫</span> <span>Silenciar sonido</span></button></div></div><label class="pulse-option"><input id="music-pulse" type="checkbox"><span>Pulso visual de la música</span></label></div>
 </section>
 </div></div>
 
