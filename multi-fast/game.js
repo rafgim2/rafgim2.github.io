@@ -144,7 +144,7 @@ function showVerdict(match){
 }
 function audioReady(){
  if(muted)return;
- try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();bus=audio.createGain();bus.gain.value=.77;const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-14;bus.connect(limiter).connect(audio.destination);music=window.createNeonMusic?.(audio,bus);gameFx=window.createMultiFastEffects?.(audio,bus);gameFx?.prepareVictory();syncMusic();}
+ try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();bus=audio.createGain();bus.gain.value=.77;const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-14;bus.connect(limiter).connect(audio.destination);music=window.createNeonMusic?.(audio,bus);gameFx=window.createMultiFastEffects?.(audio,bus);gameFx?.prepareVictory();gameFx?.prepareSeriesVictory();syncMusic();}
  if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{});}catch{}
 }
 function syncMusic(reset=false){
@@ -582,13 +582,18 @@ function end(leaders,onlineWins,seriesChampionId=null){
  }));
  const art=$('.finish-art');art.innerHTML='';for(let i=0;i<(champion?125:70)&&!lessMotion;i++){const p=document.createElement('i');p.style.cssText='--x:'+((Math.random()-.5)*140)+'vw;--y:'+((Math.random()-.4)*130)+'vh;--r:'+(Math.random()*1100-550)+'deg;--lag:'+(Math.random()*(champion?2.45:.38))+'s;--d:'+(champion?(3.2+Math.random()*2.9):(1.45+Math.random()*1.55))+'s;--c:'+(i%3===0?(win?.color||'#69fce9'):colors[i%4]);art.append(p);}
  if(!muted&&audio){
-  const fallback=()=>{for(const [i,note] of [60,64,67,72,76,79,84].entries())tone(note,.52,audio.currentTime+fanfareWait()+i*.09,.11,'triangle');};
-  if(!win){fallback();}
-  else if(!gameFx?.victory(fanfareWait())){
-   const flight=gameFx?.prepareVictory();
+  const play=champion?'seriesVictory':'victory',prepare=champion?'prepareSeriesVictory':'prepareVictory';
+  const fallback=()=>{
+   const start=audio.currentTime+fanfareWait();
+   const notes=champion?[72,67,75,77,75,79,84]:[60,64,67,72,76,79,84];
+   for(const [i,note] of notes.entries())tone(note,champion&&i===6?.9:.52,start+i*(champion?.18:.09),.11,'triangle');
+  };
+  if(!win&&!champion){fallback();}
+  else if(!gameFx?.[play]?.(fanfareWait())){
+   const flight=gameFx?.[prepare]?.();
    if(!flight)fallback();
    else Promise.race([flight,new Promise(resolve=>setTimeout(resolve,950))]).then(()=>{
-    if(mode==='end'&&!muted&&!gameFx.victory(fanfareWait()))fallback();
+    if(mode==='end'&&!muted&&!gameFx?.[play]?.(fanfareWait()))fallback();
    });
   }
  }

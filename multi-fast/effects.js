@@ -24,14 +24,15 @@ window.createMultiFastEffects = function (ac, bus) {
    data[i]=Math.tanh((crack+body+roll+sparks)*swell)*Math.min(1,(duration-t)/.11)*.87;
   }
  }
- let fanfare=null, loaded=null, winVoice=null, lastCrash=-10;
- function prepareVictory(){
-  const url=window.neonTrackFiles?.victory;
-  if(!url)return null;
-  if(!loaded){
-   loaded=fetch(url,{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('Audio unavailable');return r.arrayBuffer();}).then(bytes=>ac.decodeAudioData(bytes)).then(buf=>{fanfare=buf;return buf;}).catch(()=>{loaded=null;return null;});
+ let winVoice=null,lastCrash=-10;
+ const round={url:window.neonTrackFiles?.victory,buffer:null,flight:null};
+ const series={url:'series-victory.mp3',buffer:null,flight:null};
+ function prepareCue(cue){
+  if(!cue.url)return null;
+  if(!cue.flight){
+   cue.flight=fetch(cue.url,{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('Audio unavailable');return r.arrayBuffer();}).then(bytes=>ac.decodeAudioData(bytes)).then(buf=>{cue.buffer=buf;return buf;}).catch(()=>{cue.flight=null;return null;});
   }
-  return loaded;
+  return cue.flight;
  }
  function crash(quiet=false){
   const t=ac.currentTime;
@@ -53,11 +54,12 @@ window.createMultiFastEffects = function (ac, bus) {
   try{src.stop(t+.075);}catch{}
  }
  const victoryFade=Float32Array.from({length:48},(_,i)=>(1+Math.cos(Math.PI*i/47))/2);
- function victory(delay=.08){
+ function playCue(cue,delay=.08){
+  const fanfare=cue.buffer;
   if(!fanfare)return false;
   stopVictory();
   const src=ac.createBufferSource(),gain=ac.createGain(),tail=ac.createGain();
-  const start=ac.currentTime+delay,fade=Math.min(1.15,fanfare.duration*.32);
+  const start=ac.currentTime+delay,fade=Math.min(cue===series?.24:1.15,fanfare.duration*.32);
   src.buffer=fanfare;gain.gain.value=.78;
   tail.gain.value=1;
   tail.gain.setValueCurveAtTime(victoryFade,start+fanfare.duration-fade,fade);
@@ -66,5 +68,5 @@ window.createMultiFastEffects = function (ac, bus) {
   src.start(start);
   return true;
  }
- return {crash,prepareVictory,victory,seriesVictory:victory,stopVictory};
+ return {crash,stopVictory,prepareVictory:()=>prepareCue(round),prepareSeriesVictory:()=>prepareCue(series),victory:delay=>playCue(round,delay),seriesVictory:delay=>playCue(series,delay)};
 };
