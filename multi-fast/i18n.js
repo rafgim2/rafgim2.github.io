@@ -1,4 +1,7 @@
 const mfTranslations=Object.freeze({
+ "Cámara trasera · pantalla dividida": ["Split-screen chase camera", "追尾視角・分割畫面"],
+ "Cada jugador tiene una cámara encima de sus controles.": ["Each player's camera is above their own controls.", "每位玩家的視角就在自己的控制按鈕上方。"],
+ "Cámara de {name}": ["{name}'s camera", "{name} 的視角"],
  "Cámara trasera": ["Chase camera", "追尾視角"],
  "Vista desde detrás de tu moto": ["View behind your bike", "摩托車後方視角"],
  "Gira con ← y →. La moto avanza sola.": ["Steer with ← and →. The bike moves on its own.", "用 ← 和 → 轉向。摩托車會自動前進。"],

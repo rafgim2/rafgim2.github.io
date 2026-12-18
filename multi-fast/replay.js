@@ -57,7 +57,7 @@ window.MultiFastReplay=(()=>{
  function stage(canvas,data,ms){
   const c=canvas.getContext('2d'), skin=canvas.getBoundingClientRect();
   const W=skin.width,H=skin.height;if(!W||!H)return;
-  const dpr=Math.min(2,devicePixelRatio||1);
+  const dpr=Math.min(data.split?1.25:2,devicePixelRatio||1);
   if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);}
   c.setTransform(dpr,0,0,dpr,0,0);
   const live=Array.isArray(data.liveBikes);
@@ -266,7 +266,7 @@ window.MultiFastReplay=(()=>{
   }
   function drawEngineStreams(v,p){
    for(const side of [-1,1]){
-    const widen=.047,base=p.id===0?.34:.27;
+    const widen=.047,base=p.id===chase.id?.34:.27;
     for(let i=0;i<5;i++){
      const a=1.48+i*.63,b=a+.66,fade=1-i/5;
      const near=v(-a,side*(base+a*widen),.68-i*.06);
@@ -309,7 +309,7 @@ window.MultiFastReplay=(()=>{
    const v=(x,y,z)=>project(p.x+(x*ch-y*sh)*model,p.y+(x*sh+y*ch)*model,z*model);
    order.push({depth:project(p.x,p.y)[2]-.1,draw:()=>{
     if(chase&&p.boost){drawBoostTrail(p,path);drawEngineStreams(v,p);}
-    if(chase&&p.id===0){drawChaseBike(v,p.c,p.boost);return;}
+    if(chase&&p.id===chase.id){drawChaseBike(v,p.c,p.boost);return;}
     // Real 3D geometry, projected as a shaded low-poly light bike.
     for(const x of [-.68,.73]){
      const wheel=Array.from({length:16},(_,n)=>v(x+.36*Math.cos(n*Math.PI/8),.05,.39+.36*Math.sin(n*Math.PI/8)));
@@ -325,7 +325,7 @@ window.MultiFastReplay=(()=>{
      poly([v(-1.02,-.31,.72),v(-1.02,.31,.72)],null,'#e6ffff',2.4,9);
     }
    }});
-   if(!chase||p.id!==0)labels.push({p,anchor:v(0,0,1.03)});
+   if(!chase||p.id!==chase.id)labels.push({p,anchor:v(0,0,1.03)});
    else if(p.boost)ownBoost={p,anchor:v(-.25,.84,.99)};
   }
   order.sort((a,b)=>b.depth-a.depth).forEach(o=>o.draw());
@@ -385,24 +385,24 @@ window.MultiFastReplay=(()=>{
   }
   c.restore();
  }
- function paintLive(canvas,t,riders,limits,impacts,positionAt,mode,startAt,math,noteY,chaseMode,reducedMotion,verdict,truth,minimap){
+ function paintLive(canvas,t,riders,limits,impacts,positionAt,mode,startAt,math,noteY,chaseMode,reducedMotion,verdict,truth,minimap,focusId=0,split=false){
   const was=liveStyles.get(canvas);
-  if(was&&t-was.t<17&&was.mode===mode&&was.math===math&&was.noteY===noteY&&was.verdict===verdict&&was.truth===truth)return;
+  if(was&&t-was.t<(split?31:17)&&was.mode===mode&&was.math===math&&was.noteY===noteY&&was.verdict===verdict&&was.truth===truth)return;
   liveStyles.set(canvas,{t,mode,math,noteY,verdict,truth});
   const liveBikes=riders.map(p=>{
    const [x,y]=p.alive&&mode==='race'?positionAt(p,t):[p.x,p.y];
    return {id:p.id,name:p.name,c:p.color,x,y,h:p.heading,live:p.alive,trail:p.trail,boost:p.speedPct};
   });
   const liveBursts=impacts.map(hit=>({...hit,c:hit.color,age:t-hit.at})).filter(hit=>hit.age>=0&&hit.age<490);
-  const player=liveBikes[0];let chase=null;
+  const player=liveBikes[focusId];let chase=null;
   if(chaseMode&&player){
    const prev=chaseStates.get(canvas);
    const f=!prev||mode==='count'?(1):1-Math.exp(-Math.min(t-prev.t,100)/(reducedMotion?64:140));
    const prevH=prev?.h??player.h;
-   chase={x:player.x,y:player.y,h:prevH+closeAngle(prevH,player.h)*f,t};
+   chase={id:focusId,x:player.x,y:player.y,h:prevH+closeAngle(prevH,player.h)*f,t};
    chaseStates.set(canvas,chase);
   }else chaseStates.delete(canvas);
-  stage(canvas,{liveBikes,limits,liveBursts,math,noteY,chase,verdict,truth,count:mode==='count'?String(Math.max(1,Math.min(3,Math.ceil((startAt-t)/800)))):''},0);
+  stage(canvas,{liveBikes,limits,liveBursts,math,noteY,chase,verdict,truth,split,count:mode==='count'?String(Math.max(1,Math.min(3,Math.ceil((startAt-t)/800)))):''},0);
   if(chase&&minimap&&!minimap.hidden)paintMinimap(minimap,liveBikes,limits);
  }
  function show(el,data){
