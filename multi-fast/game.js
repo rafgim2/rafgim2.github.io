@@ -509,12 +509,12 @@ function renderImpacts(t){
  const life=lessMotion?350:IMPACT_MS;
  impacts=impacts.filter(f=>t-f.at<life);
  if(!impacts.length)return;
- const {cw,ch,unit:cell,left,top}=field,unit=Math.max(.76,Math.min(1.34,Math.min(cw,ch)/310));
+ const cw=canvas.clientWidth,ch=canvas.clientHeight,unit=Math.max(.76,Math.min(1.34,Math.min(cw,ch)/310));
  ctx.save();
- ctx.setTransform(field.px,0,0,field.py,0,0);
+ ctx.setTransform(canvas.width/cw,0,0,canvas.height/ch,0,0);
  for(const f of impacts){
   const u=Math.max(0,(t-f.at)/life),motion=lessMotion?.38:1-(1-u)**2.4;
-  const x=left+Math.max(4,Math.min(W*cell-4,(f.x+.5)*cell)),y=top+Math.max(4,Math.min(H*cell-4,(f.y+.5)*cell));
+  const x=Math.max(4,Math.min(cw-4,(f.x+.5)*cw/W)),y=Math.max(4,Math.min(ch-4,(f.y+.5)*ch/H));
   ctx.save();ctx.translate(x,y);ctx.scale(unit,unit);ctx.globalCompositeOperation='lighter';
   const glow=ctx.createRadialGradient(0,0,0,0,0,22+26*motion);
   glow.addColorStop(0,lessMotion?'#ffefaa6e':'#fff4c6ff');glow.addColorStop(.24,'#ffb55ecb');
@@ -725,23 +725,9 @@ function end(leaders,onlineWins,seriesChampionId=null){
  },showAfter);
 }
 const star=Array.from({length:92},()=>[Math.random(),Math.random(),.05+Math.random()*.1,Math.random()]);
-let field;
 function resize(){
- const cw=Math.max(1,canvas.clientWidth),ch=Math.max(1,canvas.clientHeight),px=Math.min(devicePixelRatio||1,2);
- const w=Math.max(1,Math.round(cw*px)),h=Math.max(1,Math.round(ch*px));
+ const px=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(canvas.clientWidth*px)),h=Math.max(1,Math.round(canvas.clientHeight*px));
  for(const layer of [canvas,trailsCanvas])if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;}
- // One square cell in CSS pixels. Never stretch a live shared world to fit
- // a different device, or change its dimensions when a player rotates.
- const unit=Math.min(cw/W,ch/H);
- field={cw,ch,unit,left:(cw-W*unit)/2,top:(ch-H*unit)/2,px:w/cw,py:h/ch};
-}
-function fieldTransform(target){
- const {unit,left,top,px,py}=field;
- target.setTransform(unit*px,0,0,unit*py,left*px,top*py);
-}
-function clearLayer(target){
- target.resetTransform();
- target.clearRect(0,0,canvas.width,canvas.height);
 }
 new ResizeObserver(resize).observe(canvas);
 function positionTrailMask(){
@@ -775,13 +761,9 @@ function floor(ctx){
  for(const [x,y,dx,dy] of [[.5,.5,1,1],[W-.5,.5,-1,1],[.5,H-.5,1,-1],[W-.5,H-.5,-1,-1]]){ctx.moveTo(x,y+dy*1.1);ctx.lineTo(x,y);ctx.lineTo(x+dx*2.35,y);}ctx.stroke();
 }
 function paintFloor(time){
- const key=[W,H,canvas.width,canvas.height,field.cw,field.ch].join(':');
- if(key!==backdropKey){
-  backdropKey=key;background.width=canvas.width;background.height=canvas.height;
-  bgCtx.fillStyle='#060b1e';bgCtx.fillRect(0,0,background.width,background.height);
-  fieldTransform(bgCtx);floor(bgCtx);
- }
- clearLayer(ctx);fieldTransform(ctx);
+ const key=[W,H,canvas.width,canvas.height].join(':');
+ if(key!==backdropKey){backdropKey=key;background.width=canvas.width;background.height=canvas.height;bgCtx.setTransform(background.width/W,0,0,background.height/H,0,0);floor(bgCtx);}
+ ctx.clearRect(0,0,W,H);
  if(time<fxEnd){ctx.fillStyle='#ffcb6310';ctx.fillRect(0,0,W,H);}
 }
 function introTrails(time,bikes){
@@ -814,14 +796,15 @@ function renderRider(p,t,bikes){
 }
 function renderSignals(t){
  if(mode!=='race')return;
- const {unit,left,top,px,py,cw:maxX,ch:maxY}=field;
- ctx.save();ctx.setTransform(px,0,0,py,0,0);
+ const sx=canvas.width/W,sy=canvas.height/H,ratio=Math.min(devicePixelRatio||1,2);
+ ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);
+ const maxX=canvas.width/ratio,maxY=canvas.height/ratio;
  const labels=[];
  for(const p of riders){
   if(!p.alive)continue;
   const boosted=p.speedPct>0,credit=p.creditUntil>t;if(!boosted&&!credit)continue;
   const [x,y]=positionAt(p,t),label=boosted?(credit?'✓ +':'» +')+p.speedPct+' %':tr('✓ ACIERTO');
-  const base=top+(y+.5)*unit,lw=boosted?60:66,lx=Math.min(maxX-lw-3,Math.max(3,left+(x+.5)*unit-lw/2));
+  const base=(y+.5)*sy/ratio,lw=boosted?60:66,lx=Math.min(maxX-lw-3,Math.max(3,(x+.5)*sx/ratio-lw/2));
   let ly=base<30?base+14:base-28;
   if(labels.some(([a,b,w])=>Math.abs(ly-b)<18&&lx<a+w&&lx+lw>a))ly=base+14;
   ly=Math.min(maxY-21,Math.max(3,ly));labels.push([lx,ly,lw]);
@@ -852,9 +835,9 @@ function render(t,dt){
   sparks.length=0;rings.length=0;impacts=impacts.filter(p=>t-p.at<IMPACT_MS);
   return;
  }
- paintFloor(t);
+ ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);paintFloor(t);
  ctx=trailsCtx;
- clearLayer(ctx);fieldTransform(ctx);
+ ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);ctx.clearRect(0,0,W,H);
  const starsGain=(question?.stage==='open'||question?.stage==='done')?.27:1;
  ctx.fillStyle='#b7d4ff';
  for(const [x,y,size,alpha] of star){ctx.globalAlpha=(.15+.36*alpha)*starsGain;ctx.fillRect(x*W,y*H,size,size);}
