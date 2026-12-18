@@ -152,6 +152,7 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
 .setup-players .register{width:100%;max-width:none;margin:0}
 .setup-players .number button{min-width:30px;padding:6px 9px}
 .lobby-settings #start{display:block;width:min(330px,100%);margin:2px auto 0}
+.local-name-hint{margin:0 auto;width:min(430px,100%);color:#ffe59b;background:#ffca3614;border:1px solid #ffc76670;border-radius:8px;padding:7px 10px;font-size:clamp(12px,2.4vw,14px);font-weight:750;line-height:1.35}
 @media (max-width:570px){
  .setup-choices{grid-template-columns:1fr;gap:7px}
  .lobby-settings{gap:9px}

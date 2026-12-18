@@ -501,6 +501,14 @@ const mfTranslations=Object.freeze({
   "Optional",
   "選填"
  ],
+ "Escribe el nombre del jugador {n} para empezar.": [
+  "Enter player {n}’s name to start.",
+  "請輸入玩家 {n} 的名字以開始。"
+ ],
+ "Escribe los nombres de los jugadores {players} para empezar.": [
+  "Enter the names of players {players} to start.",
+  "請輸入玩家 {players} 的名字以開始。"
+ ],
  "Jugador {n}": [
   "Player {n}",
   "玩家 {n}"

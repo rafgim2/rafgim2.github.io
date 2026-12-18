@@ -48,11 +48,18 @@ function clearPlayerNames(){
  try{sessionStorage.removeItem('mf-online-name');}catch{}
 }
 const cleanPlayerName=value=>value.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20);
-function canStartLocal(){return names.slice(0,soloMenu?1:n).every(name=>!!cleanPlayerName(name));}
-function syncStartButton(){$('#start').disabled=!canStartLocal();}
+function missingLocalNames(){return Array.from({length:n},(_,i)=>i+1).filter(i=>!cleanPlayerName(names[i-1]));}
+function canStartLocal(){return soloMenu||missingLocalNames().length===0;}
+function syncStartButton(){
+ const missing=soloMenu?[]:missingLocalNames(),hint=$('#local-name-hint');
+ $('#start').disabled=missing.length>0;
+ hint.hidden=missing.length===0;
+ hint.textContent=missing.length===1?tr('Escribe el nombre del jugador {n} para empezar.',{n:missing[0]}):missing.length>1
+  ?tr('Escribe los nombres de los jugadores {players} para empezar.',{players:new Intl.ListFormat(mfLanguage).format(missing.map(String))}):'';
+}
 function registration(){
  $('#players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.count===n)));
- $('#names').innerHTML=Array.from({length:soloMenu?1:n},(_,i)=>'<label style="--p:'+colors[i]+'">'+(soloMenu?tr('TU NOMBRE'):'P'+(i+1)+' · '+tr('NOMBRE'))+'<input aria-label="'+(soloMenu?tr('Tu nombre'):tr('Nombre del jugador {n}',{n:i+1}))+'" type="text" maxlength="20" placeholder="'+(soloMenu?tr('Tu nombre'):tr('Jugador {n}',{n:i+1}))+'" value="'+esc(names[i])+'" autocomplete="off"></label>').join('');
+ $('#names').innerHTML=Array.from({length:soloMenu?1:n},(_,i)=>'<label style="--p:'+colors[i]+'">'+(soloMenu?tr('TU NOMBRE')+' · '+tr('Opcional'):'P'+(i+1)+' · '+tr('NOMBRE'))+'<input aria-label="'+(soloMenu?tr('Tu nombre'):tr('Nombre del jugador {n}',{n:i+1}))+'" type="text" maxlength="20" placeholder="'+tr('Jugador {n}',{n:i+1})+'" value="'+esc(names[i])+'" autocomplete="off"></label>').join('');
  $$('#names input').forEach((el,i)=>el.addEventListener('input',()=>{names[i]=el.value;syncStartButton();}));
  syncStartButton();
 }
@@ -243,7 +250,7 @@ function start(replay=false){
  $('#dock-idle span').textContent=tr('Siguiente pregunta en breve');
  if(!replay)localWins=Array(roundSolo?2:n).fill(0);
  if(!replay)registered=names.slice(0,roundSolo?1:n).map(cleanPlayerName);
- if(!replay&&roundSolo)registered.push(tr('Ordenador'));
+ if(!replay&&roundSolo){registered[0] ||= tr('Jugador {n}',{n:1});registered.push(tr('Ordenador'));}
  saveLocalSetup();
  riders=registered.map((name,i)=>({id:i,name,color:colors[i],steer:null,snapHeading:null,distance:0,speedPct:0,creditUntil:0,correct:0,alive:true,cpu:roundSolo&&i===1}));
  if(roundSolo)window.MultiFastSolo.setup(riders[1]);
