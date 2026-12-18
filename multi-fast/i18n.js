@@ -565,9 +565,9 @@ const mfTranslations=Object.freeze({
   "False",
   "錯誤"
  ],
- "Flechas o WASD · Q / E": [
-  "Arrow keys or WASD · Q / E",
-  "方向鍵或 WASD · Q／E"
+ "Flechas o WASD · V / F": [
+  "Arrow keys or WASD · V / F",
+  "方向鍵或 WASD · V／F"
  ],
  "RIVAL": [
   "RIVAL",

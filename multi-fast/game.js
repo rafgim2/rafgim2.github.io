@@ -206,10 +206,10 @@ function setNote(index){
 }
 function resetDeck(){
  $('#deck').style.setProperty('--n',online?.active?1:riders.length);
- $('#deck').innerHTML=riders.map((p,i)=>'<section class="player" data-player="'+i+'" style="--p:'+p.color+'"><div class="player-top"><strong></strong><b class="series-tally"><i aria-hidden="true">🏆</i> <output></output></b><span></span></div><div class="inputs"><div class="dpad" aria-label="'+tr('Cruceta')+'">'+symbols.map((s,k)=>'<button aria-label="'+tr(moves[k])+'" type="button" data-d="'+k+'">'+s+'</button>').join('')+'</div><div class="answers"><button type="button" data-a="true" aria-label="'+tr('Verdadero')+'" disabled><span aria-hidden="true">✓</span> <span class="answer-abbr" aria-hidden="true">'+(mfLanguage==='zh-Hant'?'對':mfLanguage==='en'?'T':'V')+'</span><span class="word">'+tr('Verdadero')+'</span></button><button type="button" data-a="false" aria-label="'+tr('Falso')+'" disabled><span aria-hidden="true">×</span> <span class="answer-abbr" aria-hidden="true">'+(mfLanguage==='zh-Hant'?'錯':'F')+'</span><span class="word">'+tr('Falso')+'</span></button></div></div><span class="keys">'+(online?.active?tr('Flechas o WASD · Q / E'):keyLabels[i])+'</span></section>').join('');
+ $('#deck').innerHTML=riders.map((p,i)=>'<section class="player" data-player="'+i+'" style="--p:'+p.color+'"><div class="player-top"><strong></strong><b class="series-tally"><i aria-hidden="true">🏆</i> <output></output></b><span></span></div><div class="inputs"><div class="dpad" aria-label="'+tr('Cruceta')+'">'+symbols.map((s,k)=>'<button aria-label="'+tr(moves[k])+'" type="button" data-d="'+k+'">'+s+'</button>').join('')+'</div><div class="answers"><button type="button" data-a="true" aria-label="'+tr('Verdadero')+'" disabled><span aria-hidden="true">✓</span> <span class="answer-abbr" aria-hidden="true">'+(mfLanguage==='zh-Hant'?'對':mfLanguage==='en'?'T':'V')+'</span><span class="word">'+tr('Verdadero')+'</span></button><button type="button" data-a="false" aria-label="'+tr('Falso')+'" disabled><span aria-hidden="true">×</span> <span class="answer-abbr" aria-hidden="true">'+(mfLanguage==='zh-Hant'?'錯':'F')+'</span><span class="word">'+tr('Falso')+'</span></button></div></div><span class="keys">'+(online?.active?tr('Flechas o WASD · V / F'):keyLabels[i])+'</span></section>').join('');
  $$('.player').forEach((node,i)=>{const p=riders[i];node.hidden=!!online?.active&&i!==online.me;node.querySelector('strong').textContent=p.name;
  if(p.cpu){node.classList.add('cpu-card');node.querySelector('.inputs').hidden=true;node.querySelector('.keys').textContent=tr('RIVAL')+' · '+tr(window.MultiFastSolo.levels[roundDifficulty].label).toLocaleUpperCase(mfLanguage);}
- else if(soloRunning())node.querySelector('.keys').textContent=tr('Flechas o WASD · Q / E');
+ else if(soloRunning())node.querySelector('.keys').textContent=tr('Flechas o WASD · V / F');
  p.panel=node;p.tally=node.querySelector('.series-tally');p.status=node.querySelector('.player-top span');p.buttons=[...node.querySelectorAll('[data-a]')];p.dpad=[...node.querySelectorAll('[data-d]')];});
  updateSeriesTallies();
 }
@@ -303,13 +303,12 @@ $('#deck').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDe
 for(const event of ['pointerup','pointercancel','lostpointercapture'])$('#deck').addEventListener(event,e=>steerOff('p'+e.pointerId));
 $('#deck').addEventListener('click',e=>{if(!e.detail&&(!e.pointerType||e.pointerType===''))dispatch(e,false);});
 window.addEventListener('keydown',e=>{if(mode!=='race'&&mode!=='count'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
- if(online?.active){
+ if(online?.active||soloRunning()){
+  const i=online?.active?online.me:0;
+  const letter=e.key.toLowerCase();
+  if(letter==='v'||letter==='f'){e.preventDefault();answer(i,letter==='v');return;}
   let j=keys[0].indexOf(e.code);if(j<0)j=keys[1].indexOf(e.code);if(j<0)return;e.preventDefault();
-  if(j<4)steerOn(online.me,j,'k'+e.code);else answer(online.me,j===4);return;
- }
- if(soloRunning()){
-  let j=keys[0].indexOf(e.code);if(j<0)j=keys[1].indexOf(e.code);if(j<0)return;e.preventDefault();
-  if(j<4)steerOn(0,j,'k'+e.code);else answer(0,j===4);return;
+  if(j<4)steerOn(i,j,'k'+e.code);else answer(i,j===4);return;
  }
  const alt=['KeyH','KeyB','KeyN','KeyM','KeyT','KeyY'];
  const i=alt.includes(e.code)?3:keys.findIndex(row=>row.includes(e.code));if(i<0||i>=n)return; e.preventDefault();
