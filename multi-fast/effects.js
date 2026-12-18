@@ -26,7 +26,7 @@ window.createMultiFastEffects = function (ac, bus) {
  }
  let winVoice=null,lastCrash=-10;
  const round={url:window.neonTrackFiles?.victory,buffer:null,flight:null};
- const series={url:'series-victory.mp3',buffer:null,flight:null};
+ const series={url:'series-victory.mp3?v=suno',buffer:null,flight:null};
  function prepareCue(cue){
   if(!cue.url)return null;
   if(!cue.flight){
