@@ -556,3 +556,19 @@ body:not(.in-game) .lobby{width:min(625px,100%);padding:clamp(20px,5vh,47px) cla
  .mf-home-actions>button{min-height:39px}
 }
 .mf-home-actions>button span svg{display:block;width:21px;height:21px;margin:auto}
+
+/* Cover illustration lives only on the arcade home screen. */
+.mf-cover-wrap{width:min(535px,100%);margin:-12px auto -6px;pointer-events:none}
+.mf-cover{display:block;width:100%;height:auto;overflow:visible}
+.mf-menu-home .lobby-title{margin-top:0}
+.mf-menu-home .lobby-tagline{margin-bottom:20px}
+@media (max-width:520px) and (max-height:690px){
+ .mf-cover-wrap{width:min(345px,94%);margin:-14px auto -9px}
+}
+@media (max-height:505px) and (orientation:landscape){
+ .mf-menu-home{display:grid;grid-template-columns:1fr minmax(185px, .75fr);grid-template-rows:auto auto 1fr;column-gap:12px;align-items:center}
+ .mf-cover-wrap{grid-column:1;grid-row:1;width:100%;margin:0 auto -8px}
+ .mf-menu-home .lobby-title{grid-column:1;grid-row:2;font-size:clamp(29px,8vw,52px)}
+ .mf-menu-home .lobby-tagline{grid-column:1;grid-row:3;align-self:start;margin:5px 0 0;font-size:clamp(12px,3vw,20px)}
+ .mf-home-actions{grid-column:2;grid-row:1/4}
+}

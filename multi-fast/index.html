@@ -11,7 +11,7 @@ if(location.hostname==='rafgim2.github.io'){
   }).catch(()=>{});
 }
 </script>
-<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="style.css?v=52">
 <body><main>
 <section class="rig" id="rig">
 <div class="arena">
@@ -31,7 +31,63 @@ if(location.hostname==='rafgim2.github.io'){
 <div id="callout" class="callout" hidden></div>
 <div id="lobby" class="lobby">
 <div class="mf-menu-home" data-menu-screen="home">
-<div class="mf-emblem" aria-hidden="true"><svg viewBox="0 0 42 46"><path d="M25 2 4 26h15l-4 18 23-26H24z"/></svg></div>
+<div class="mf-cover-wrap"><svg class="mf-cover" viewBox="0 0 760 278" aria-hidden="true" focusable="false">
+<defs>
+ <radialGradient id="cover-sky"><stop stop-color="#292050"/><stop offset="1" stop-color="#0a1126" stop-opacity="0"/></radialGradient>
+ <radialGradient id="cover-streak"><stop stop-color="#b9ddff" stop-opacity=".85"/><stop offset=".22" stop-color="#9976ff" stop-opacity=".4"/><stop offset="1" stop-color="#9976ff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="cover-floor" x2="0" y2="1"><stop stop-color="#273271" stop-opacity=".22"/><stop offset=".62" stop-color="#0e183b" stop-opacity=".75"/><stop offset="1" stop-color="#080f24" stop-opacity=".1"/></linearGradient>
+ <linearGradient id="cover-turquoise"><stop stop-color="#25f5ea" stop-opacity="0"/><stop offset=".48" stop-color="#1af5e9" stop-opacity=".68"/><stop offset="1" stop-color="#b7fff8"/></linearGradient>
+ <linearGradient id="cover-magenta"><stop stop-color="#ffb5ff"/><stop offset=".52" stop-color="#f263fb" stop-opacity=".68"/><stop offset="1" stop-color="#f263fb" stop-opacity="0"/></linearGradient>
+ <filter id="cover-bloom" x="-.25" y="-.45" width="1.5" height="1.9"><feGaussianBlur stdDeviation="9"/></filter>
+ <g id="cover-bike">
+<defs>
+ <linearGradient id="cover-bike-shell" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#b5d9fa"/><stop offset=".14" stop-color="#405477"/><stop offset=".42" stop-color="#1b2646"/><stop offset="1" stop-color="#080e21"/></linearGradient>
+ <linearGradient id="cover-bike-glass" x2="1" y2="1"><stop stop-color="#dfffff"/><stop offset=".38" stop-color="#455f7c"/><stop offset="1" stop-color="#10162d"/></linearGradient>
+ <linearGradient id="cover-bike-trail"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor" stop-opacity=".85"/></linearGradient>
+ <radialGradient id="cover-bike-floor"><stop stop-color="currentColor" stop-opacity=".53"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+ <filter id="cover-bike-glow" x="-.6" y="-.6" width="2.2" height="2.2"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="cover-bike-grid" width="40" height="10" patternUnits="userSpaceOnUse"><path d="M0 10V0H40" fill="none" stroke="currentColor" opacity=".14"/></pattern>
+</defs>
+<ellipse cx="288" cy="199" rx="238" ry="33" fill="url(#cover-bike-floor)" opacity=".6"/>
+<path d="M107 183h328l63 36H42Z" fill="url(#cover-bike-grid)" opacity=".54"/>
+<g fill="none" stroke="url(#cover-bike-trail)" stroke-linecap="round"><path d="M22 104h123m-96 14h83M14 163h91m-77 16h92M62 192h149" stroke-width="2"/><path d="M46 153h105m-105 33h78" stroke-width="4" opacity=".72"/></g>
+<g fill="#071126" stroke="#304462" stroke-width="2.5"><circle cx="165" cy="151" r="52"/><circle cx="401" cy="151" r="52"/></g>
+<g fill="none" stroke="currentColor">
+ <path d="M131 116a47 47 0 1 1-7 58m244-58a47 47 0 1 1-7 58" stroke-width="5" filter="url(#cover-bike-glow)"/>
+ <circle cx="165" cy="151" r="35" stroke-width="1.5" opacity=".56"/><circle cx="401" cy="151" r="35" stroke-width="1.5" opacity=".56"/>
+ <circle cx="165" cy="151" r="29" stroke-dasharray="7 8" opacity=".42"/><circle cx="401" cy="151" r="29" stroke-dasharray="7 8" opacity=".42"/>
+</g>
+<path d="m160 151 64-35 94 13 53-32 31 54-22 8-24-33-46 29-112 14z" fill="#141d33" stroke="#657994" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="m118 117 20-21 51-6 55 18-21 35-77 8c0-16-8-28-28-34z" fill="url(#cover-bike-shell)" stroke="#6b86ac" stroke-width="2.2"/>
+<path d="m164 91 47-8 38 6 36-32 66-15 35 15 21 26 52 21 6 16-36-5-27-13-34 2-23 23-26 16-97 5-31-19 31-23-54-9z" fill="url(#cover-bike-shell)" stroke="#7d98b9" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="m285 59 65-19 24 6 17 20-37-4-38 15-37 3z" fill="url(#cover-bike-glass)" stroke="#c3eefc" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="m271 68 20-22 22-4" fill="none" stroke="#90bad8" stroke-width="3" stroke-linecap="round"/>
+<path d="m227 128 29-31 70-12 37 2-34 24-24 19z" fill="#0b1431" stroke="#6b88a8" stroke-width="1.7" stroke-linejoin="round"/>
+<path d="m249 113 20-12 34-4-17 13-38 10z" fill="currentColor" opacity=".23"/>
+<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" filter="url(#cover-bike-glow)"><path d="m126 114 23-8 43-3 42 13 31-25 51-10 45-3 39 8 41 16" stroke-width="4"/><path d="m249 135 58-5 43-30 30-7M145 145l30 1m215 11 19 1" stroke-width="2.8"/><path d="m440 103 20 8" stroke="#e9ffff" stroke-width="4"/></g>
+<g fill="currentColor"><circle cx="80" cy="132" r="2"/><circle cx="112" cy="75" r="2.5" opacity=".55"/><circle cx="476" cy="78" r="2.1"/><circle cx="486" cy="146" r="1.5"/><path d="m459 55 4 5 5 1-5 2-2 5-1-5-5-2 5-1z" opacity=".8"/></g>
+</g>
+</defs>
+<ellipse cx="413" cy="111" rx="364" ry="118" fill="url(#cover-sky)"/>
+<ellipse cx="465" cy="108" rx="230" ry="42" fill="url(#cover-streak)" opacity=".55"/>
+<path d="M47 132 761 99v179H0Z" fill="url(#cover-floor)"/>
+<g fill="none" stroke="#6476d0" stroke-width="1.2" opacity=".32">
+ <path d="M479 102 26 272m453-170L182 278m297-176-136 176m136-176 17 176m-17-176 180 176m-180-176 337 158M49 138l691-39M24 161l735-48M0 192l760-57M0 230l760-67M0 267l760-66"/>
+ <path d="M37 110l97-15 145-4 42-5M594 80l103-10 48-13m-656 2 44-7m501-14 40-6" stroke="#a997ff"/>
+</g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path d="m477 110 133 3 35-22 115-4" stroke="#ee55fb" stroke-width="18" opacity=".57" filter="url(#cover-bloom)"/>
+ <path d="m477 110 133 3 35-22 115-4" stroke="url(#cover-magenta)" stroke-width="4"/>
+ <path d="m501 119 110 3 39-25 110-5" stroke="url(#cover-magenta)" stroke-width="1.6" opacity=".55"/>
+ <path d="m0 231 130-16 46-37 159-12" stroke="#30fff4" stroke-width="24" opacity=".57" filter="url(#cover-bloom)"/>
+ <path d="m0 231 130-16 46-37 159-12" stroke="url(#cover-turquoise)" stroke-width="6"/>
+ <path d="m0 245 137-19 47-42 159-12M0 218l124-15 44-37 159-12" stroke="url(#cover-turquoise)" stroke-width="1.8" opacity=".7"/>
+</g>
+<use href="#cover-bike" transform="translate(807 7) scale(-.66 .66)" style="color:#ff81f6"/>
+<use href="#cover-bike" transform="translate(168 36) scale(.88)" style="color:#62fff2"/>
+<g fill="#ccfff9"><circle cx="185" cy="164" r="2.7"/><circle cx="159" cy="178" r="1.8"/><circle cx="206" cy="152" r="1.4"/><circle cx="223" cy="196" r="1.8"/><circle cx="117" cy="227" r="2"/></g>
+<g fill="#ffc5fb"><circle cx="642" cy="81" r="2"/><circle cx="690" cy="89" r="2.4"/><circle cx="665" cy="114" r="1.5"/></g>
+</svg></div>
 <h1 class="lobby-title">MULTI-<em>FAST</em></h1>
 <p class="lobby-tagline">Acierta o acelera</p>
 <nav class="mf-home-actions" aria-label="Menú principal">
