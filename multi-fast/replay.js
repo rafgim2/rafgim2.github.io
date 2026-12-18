@@ -5,6 +5,17 @@ window.MultiFastReplay=(()=>{
  const closeAngle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
  let tape=[],last=-Infinity,seq=0;
  const liveStyles=new WeakMap();
+ let floorLabel;
+ function mathTexture(text){
+  if(floorLabel?.text===text)return floorLabel;
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  const font='900 148px ui-monospace, monospace';
+  ctx.font=font;canvas.width=Math.ceil(ctx.measureText(text).width)+32;canvas.height=164;
+  ctx.font=font;ctx.textBaseline='middle';ctx.textAlign='center';
+  ctx.strokeStyle='#c9e6ff';ctx.lineWidth=2;ctx.strokeText(text,canvas.width/2,80);
+  ctx.fillStyle='#e7f6ff';ctx.fillText(text,canvas.width/2,80);
+  return floorLabel={text,canvas};
+ }
  function reset(){tape=[];last=-Infinity;}
  function capture(t,riders,force=false){
   if(!force&&t-last<41)return;last=t;
@@ -74,6 +85,24 @@ window.MultiFastReplay=(()=>{
   for(let y=y0;y<=y1;y+=live?2:1)poly([project(x0,y),project(x1,y)],null,y%4===0?'#62c9ff36':'#5476bc24');
   for(const x of [0,arenaW])if(x>=x0&&x<=x1)poly([project(x,y0,.03),project(x,y1,.03)],null,'#94baffb0',2,5);
   for(const y of [0,arenaH])if(y>=y0&&y<=y1)poly([project(x0,y,.03),project(x1,y,.03)],null,'#94baffb0',2,5);
+  if(live&&data.math){
+   const {canvas:label}=mathTexture(data.math);
+   const maxHeight=Math.min(arenaH*.36,arenaW*.76*label.height/label.width/sp);
+   const width=maxHeight*sp*label.width/label.height;
+   const y=cy+arenaH*.015-maxHeight/2;
+   // Project scanlines onto the same plane as the deck, then paint all bikes
+   // and trails over the lettering so no obstacle is masked by the question.
+   c.save();c.globalAlpha=.46;
+   const strips=24;
+   for(let j=0;j<strips;j++){
+    const a=project(cx-width/2,y+maxHeight*j/strips,.01);
+    const b=project(cx+width/2,y+maxHeight*j/strips,.01);
+    const next=project(cx-width/2,y+maxHeight*(j+1)/strips,.01);
+    const yy=Math.round(a[1]*dpr)/dpr, bottomY=Math.round(next[1]*dpr)/dpr;
+    if(bottomY>yy)c.drawImage(label,0,j*label.height/strips,label.width,label.height/strips,a[0],yy,b[0]-a[0],bottomY-yy);
+   }
+   c.restore();
+  }
   const order=[], labels=[];
   for(const p of bikes){
    const path=[...p.trail,[p.x,p.y]];
@@ -143,16 +172,16 @@ window.MultiFastReplay=(()=>{
    c.shadowColor='#57fce2';c.shadowBlur=22;c.fillText(data.count,W/2,H/2);c.shadowBlur=0;
   }
  }
- function paintLive(canvas,t,riders,limits,impacts,positionAt,mode,startAt){
+ function paintLive(canvas,t,riders,limits,impacts,positionAt,mode,startAt,math){
   const was=liveStyles.get(canvas);
-  if(was&&t-was.t<17&&was.mode===mode)return;
-  liveStyles.set(canvas,{t,mode});
+  if(was&&t-was.t<17&&was.mode===mode&&was.math===math)return;
+  liveStyles.set(canvas,{t,mode,math});
   const liveBikes=riders.map(p=>{
    const [x,y]=p.alive&&mode==='race'?positionAt(p,t):[p.x,p.y];
    return {id:p.id,name:p.name,c:p.color,x,y,h:p.heading,live:p.alive,trail:p.trail,boost:p.speedPct};
   });
   const liveBursts=impacts.map(hit=>({...hit,c:hit.color,age:t-hit.at})).filter(hit=>hit.age>=0&&hit.age<490);
-  stage(canvas,{liveBikes,limits,liveBursts,count:mode==='count'?String(Math.max(1,Math.min(3,Math.ceil((startAt-t)/800)))):''},0);
+  stage(canvas,{liveBikes,limits,liveBursts,math,count:mode==='count'?String(Math.max(1,Math.min(3,Math.ceil((startAt-t)/800)))):''},0);
  }
  function show(el,data){
   if(!el||!data)return;

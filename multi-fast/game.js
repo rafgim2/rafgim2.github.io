@@ -14,7 +14,7 @@ const keys=[['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'],['ArrowUp','ArrowLeft','
 const keyLabels=['W A S D · Q / E','↑ ← ↓ → · , / .','I J K L · U / O','H B N M · T / Y'];
 const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','derecha'];
 const canvas=$('#board'),boardCtx=canvas.getContext('2d');
-const view3dCanvas=$('#rp-live'),replay3d=window.MultiFastReplay;
+const view3dCanvas=$('#rp-live'),floorMath=$('#math-statement'),floorChallenge=$('#challenge'),replay3d=window.MultiFastReplay;
 let chosenView='2d',roundView='2d';
 try{if(localStorage.getItem('multi-fast-arena-view')==='3d')chosenView='3d';}catch{}
 const refreshViewChoice=()=>{
@@ -741,7 +741,8 @@ function render(t,dt){
   ?Math.round((music?.beat?.()||0)*1000)/1000:0;
  if(glow!==lastBeatGlow){arena.style.setProperty('--arena-beat',String(glow));lastBeatGlow=glow;}
  if(!view3dCanvas.hidden){
-  replay3d.paintLive(view3dCanvas,t,riders,[W-1,H-1],impacts,positionAt,mode,startAt);
+  const math=mode==='race'&&!floorChallenge.hidden&&!floorMath.hidden?floorMath.textContent:'';
+  replay3d.paintLive(view3dCanvas,t,riders,[W-1,H-1],impacts,positionAt,mode,startAt,math);
   sparks.length=0;rings.length=0;impacts=impacts.filter(p=>t-p.at<IMPACT_MS);
   return;
  }
