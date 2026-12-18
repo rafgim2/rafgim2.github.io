@@ -367,10 +367,9 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;
  padding:1px 9px;border-radius:8px;background:#101b35;border:1px solid #6f98ce80;box-shadow:none;overflow:visible;
 }
-.rp-playing-3d .challenge #staff{width:76px;height:40px;max-height:40px;opacity:1;filter:none}
 /* Keep the accessible equation in the DOM; the 3D floor paints its visual. */
-.rp-playing-3d .challenge .math-statement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.rp-playing-3d .challenge-visual:not(:has(#staff:not([hidden]),.quiz-verdict:not([hidden]))){background:transparent;border-color:transparent}
+.rp-playing-3d .challenge :is(#staff,.math-statement){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rp-playing-3d .challenge-visual:not(:has(.quiz-verdict:not([hidden]))){background:transparent;border-color:transparent}
 .rp-playing-3d .challenge .quiz-verdict{font-size:clamp(10px,2.4vw,14px);padding:.25em .52em;max-width:45%;overflow:hidden}
 .rp-playing-3d .challenge .meter{top:auto;bottom:0;height:2px}
 @media(orientation:landscape){

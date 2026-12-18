@@ -6,6 +6,23 @@ window.MultiFastReplay=(()=>{
  let tape=[],last=-Infinity,seq=0;
  const liveStyles=new WeakMap();
  let floorLabel;
+ const floorStaves=new Map();
+ function staffTexture(noteY){
+  if(floorStaves.has(noteY))return floorStaves.get(noteY);
+  const c=document.createElement('canvas');c.width=528;c.height=272;
+  const g=c.getContext('2d');g.scale(4,4);
+  g.lineCap='round';g.lineJoin='round';
+  g.strokeStyle='#e7f6ffa6';g.lineWidth=1.35;
+  g.beginPath();for(let y=22;y<=54;y+=8){g.moveTo(6,y);g.lineTo(126,y);}g.stroke();
+  g.strokeStyle='#e7f6ff';g.fillStyle='#e7f6ff';g.lineWidth=2.45;
+  // Vector treble clef, independent of system music-font coverage.
+  g.stroke(new Path2D('M24 49 C16 48 13 43 14 37 C15 30 23 25 29 18 C34 12 33 7 31 4 C26 8 24 15 25 22 L31 53 C32 59 29 63 24 62 C21 62 19 60 19 57 M24 45 C18 43 19 37 23 35 C28 32 34 35 35 39 C37 45 32 50 24 49'));
+  g.beginPath();g.ellipse(20,57,2.6,2.1,0,0,2*Math.PI);g.fill();
+  g.beginPath();if(noteY===62){g.moveTo(73,62);g.lineTo(104,62);}
+  g.moveTo(94,noteY);g.lineTo(94,noteY-24);g.stroke();
+  g.beginPath();g.ellipse(88,noteY,7,4.7,-.22,0,2*Math.PI);g.fill();
+  floorStaves.set(noteY,c);return c;
+ }
  function mathTexture(text){
   if(floorLabel?.text===text)return floorLabel;
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
@@ -85,14 +102,16 @@ window.MultiFastReplay=(()=>{
   for(let y=y0;y<=y1;y+=live?2:1)poly([project(x0,y),project(x1,y)],null,y%4===0?'#62c9ff36':'#5476bc24');
   for(const x of [0,arenaW])if(x>=x0&&x<=x1)poly([project(x,y0,.03),project(x,y1,.03)],null,'#94baffb0',2,5);
   for(const y of [0,arenaH])if(y>=y0&&y<=y1)poly([project(x0,y,.03),project(x1,y,.03)],null,'#94baffb0',2,5);
-  if(live&&data.math){
-   const {canvas:label}=mathTexture(data.math);
-   const maxHeight=Math.min(arenaH*.36,arenaW*.76*label.height/label.width/sp);
-   const width=maxHeight*sp*label.width/label.height;
+  if(live&&(data.math||data.noteY!=null)){
+   const musical=data.noteY!=null;
+   const label=musical?staffTexture(data.noteY):mathTexture(data.math).canvas;
+   const maxHeight=musical?Math.min(arenaH*.55,arenaW*.64/(2.35*sp))
+    :Math.min(arenaH*.36,arenaW*.76*label.height/label.width/sp);
+   const width=musical?Math.min(arenaW*.64,maxHeight*sp*3.1):maxHeight*sp*label.width/label.height;
    const y=cy+arenaH*.015-maxHeight/2;
    // Project scanlines onto the same plane as the deck, then paint all bikes
    // and trails over the lettering so no obstacle is masked by the question.
-   c.save();c.globalAlpha=.46;
+   c.save();c.globalAlpha=musical?.54:.46;
    const strips=24;
    for(let j=0;j<strips;j++){
     const a=project(cx-width/2,y+maxHeight*j/strips,.01);
@@ -172,16 +191,16 @@ window.MultiFastReplay=(()=>{
    c.shadowColor='#57fce2';c.shadowBlur=22;c.fillText(data.count,W/2,H/2);c.shadowBlur=0;
   }
  }
- function paintLive(canvas,t,riders,limits,impacts,positionAt,mode,startAt,math){
+ function paintLive(canvas,t,riders,limits,impacts,positionAt,mode,startAt,math,noteY){
   const was=liveStyles.get(canvas);
-  if(was&&t-was.t<17&&was.mode===mode&&was.math===math)return;
-  liveStyles.set(canvas,{t,mode,math});
+  if(was&&t-was.t<17&&was.mode===mode&&was.math===math&&was.noteY===noteY)return;
+  liveStyles.set(canvas,{t,mode,math,noteY});
   const liveBikes=riders.map(p=>{
    const [x,y]=p.alive&&mode==='race'?positionAt(p,t):[p.x,p.y];
    return {id:p.id,name:p.name,c:p.color,x,y,h:p.heading,live:p.alive,trail:p.trail,boost:p.speedPct};
   });
   const liveBursts=impacts.map(hit=>({...hit,c:hit.color,age:t-hit.at})).filter(hit=>hit.age>=0&&hit.age<490);
-  stage(canvas,{liveBikes,limits,liveBursts,math,count:mode==='count'?String(Math.max(1,Math.min(3,Math.ceil((startAt-t)/800)))):''},0);
+  stage(canvas,{liveBikes,limits,liveBursts,math,noteY,count:mode==='count'?String(Math.max(1,Math.min(3,Math.ceil((startAt-t)/800)))):''},0);
  }
  function show(el,data){
   if(!el||!data)return;
