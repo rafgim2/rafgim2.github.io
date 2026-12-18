@@ -422,12 +422,23 @@ main>.creator-credit,#finish>.creator-credit{position:relative;width:100%;border
  .rp-chase-ear .challenge .challenge-visual #staff{width:clamp(150px,33vw,195px);height:80px}
 }
 
-/* Fixed minimap in the header, outside the moving 3D arena and its controls. */
+/* Clock and live-count sit in a fixed HUD, outside the moving 3D surface. */
+.dock-side{display:flex;align-items:center;gap:7px;min-width:0}
+.rp-chase-playing .dock-hud{top:5px;align-items:center}
 #rp-minimap{
- position:absolute;z-index:4;pointer-events:none;top:5px;left:50%;transform:translateX(-50%);
- width:clamp(72px,24vw,104px);height:35px;
+ position:static;inset:auto;flex:none;pointer-events:none;width:clamp(80px,26vw,115px);height:37px;
  background:#081126f5;border:1px solid #536e9a;border-radius:7px;
 }
 @media(orientation:landscape){
- #rp-minimap{left:auto;right:13px;top:41px;transform:none;width:clamp(46px,12vw,93px);height:23px}
+ .rp-chase-playing .dock-hud{top:7px;align-items:center}
+ #rp-minimap{width:clamp(76px,12vw,126px);height:clamp(34px,5vw,47px)}
+ /* Leave the time and the map/counter their own columns; the quiz adjusts between them. */
+ .rp-chase-playing .question-dock{
+  left:clamp(67px,11vw,120px);
+  right:calc(clamp(76px,12vw,126px) + clamp(91px,12vw,134px) + 35px);
+  width:auto;container-type:inline-size;
+ }
+ .rp-chase-playing .challenge .math-statement{font-size:clamp(14px,min(7.5cqw,10dvh),40px)}
+ .rp-chase-playing .challenge .quiz-verdict{font-size:clamp(10px,3.8cqw,16px)}
+ .rp-chase-ear .challenge .challenge-visual #staff{width:clamp(100px,55cqw,195px)}
 }

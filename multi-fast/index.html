@@ -11,7 +11,7 @@ if(location.hostname==='rafgim2.github.io'){
   }).catch(()=>{});
 }
 </script>
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 <body><main>
 <header class="top"><div class="brand"><svg viewBox="0 0 42 46" aria-hidden="true"><path d="M25 2 4 26h15l-4 18 23-26H24z"/></svg><div><h1>MULTI-<em>FAST</em></h1><small>OÍDO Y MATEMÁTICAS / MULTIJUGADOR</small></div></div><div class="tools"><select id="mf-language" aria-label="Idioma / Language / 語言"><option lang="es" value="es">Español</option><option lang="en" value="en">English</option><option lang="zh-Hant" value="zh-Hant">繁體中文</option></select><button id="mute" aria-label="Silenciar sonido" title="Sonido">♫</button><button id="full" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
 <section class="rig" id="rig">
@@ -26,8 +26,9 @@ if(location.hostname==='rafgim2.github.io'){
 </aside>
 <canvas id="board" aria-label="Arena de motos de luz"></canvas>
 </div>
-<div class="dock-hud"><span id="clock">00:45</span><span id="live-count">LOCAL</span></div>
-<canvas id="rp-minimap" aria-hidden="true" hidden></canvas>
+<div class="dock-hud"><span id="clock">00:45</span><div class="dock-side">
+<canvas id="rp-minimap" aria-hidden="true" hidden></canvas><span id="live-count">LOCAL</span>
+</div></div>
 <div id="callout" class="callout" hidden></div>
 <div id="lobby" class="lobby">
 <p class="eyebrow"><span></span> SISTEMA LISTO // <b id="setup-badge">MODO EN SOLITARIO</b></p>
