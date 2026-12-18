@@ -1,6 +1,6 @@
 'use strict';
 window.MultiFastReplay=(()=>{
- const $=s=>document.querySelector(s),span=2400;
+ const $=s=>document.querySelector(s),span=2400,replayHitMs=1700,replayEndMs=2300;
  const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
  const closeAngle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
  let tape=[],last=-Infinity,seq=0;
@@ -63,10 +63,11 @@ window.MultiFastReplay=(()=>{
   const live=Array.isArray(data.liveBikes);
   let bikes=data.liveBikes;
   if(!live){
-   const k=clamp(ms/1700,0,1),t=mix(data.from,data.to,k);
-   let i=data.frames.findIndex(f=>f.t>=t);if(i<1)i=1;
+   const k=clamp(ms/replayHitMs,0,1),t=mix(data.from,data.to,k);
+   let i=data.frames.findIndex(f=>f.t>=t);if(i===-1)i=data.frames.length-1;
+   i=Math.max(1,i);
    const before=data.frames[i-1],after=data.frames[i],f=clamp((t-before.t)/Math.max(1,after.t-before.t),0,1);
-   bikes=before.bikes.map((p,j)=>{const q=after.bikes[j]||p;return {...p,x:mix(p.x,q.x,f),y:mix(p.y,q.y,f),h:p.h+closeAngle(p.h,q.h)*f,live:ms>=1700?q.live:p.live,trail:f>=.99?q.trail:p.trail};});
+   bikes=before.bikes.map((p,j)=>{const q=after.bikes[j]||p;return {...p,x:mix(p.x,q.x,f),y:mix(p.y,q.y,f),h:p.h+closeAngle(p.h,q.h)*f,live:ms>=replayHitMs?q.live:p.live,trail:f>=.99?q.trail:p.trail};});
   }
   const [arenaW,arenaH]=data.limits||[64,32];
   const cx=arenaW/2,cy=arenaH/2;
@@ -85,7 +86,19 @@ window.MultiFastReplay=(()=>{
   const corners=[camera(0,0),camera(arenaW,0),camera(0,arenaH),camera(arenaW,arenaH),camera(0,arenaH,-floorDepth),camera(arenaW,arenaH,-floorDepth)];
   const minX=Math.min(...corners.map(p=>p[0])),maxX=Math.max(...corners.map(p=>p[0]));
   const minY=Math.min(...corners.map(p=>p[1])),maxY=Math.max(...corners.map(p=>p[1]));
-  const scale=Math.max(.4,Math.min((W-2*leftPad)/(maxX-minX),(H-top-bottom)/(maxY-minY)));
+  const fitScale=Math.max(.4,Math.min((W-2*leftPad)/(maxX-minX),(H-top-bottom)/(maxY-minY)));
+  let scale=fitScale;
+  let shiftX=W/2-(minX+maxX)*fitScale/2,shiftY=(top+H-bottom)/2-(minY+maxY)*fitScale/2;
+  if(!live&&data.impact&&!data.reducedMotion){
+   // Replay only: dolly toward the impact, with enough room for sparks
+   // even when a rider hits a corner. Hold the shot through the burst.
+   const u=clamp((ms-650)/(replayHitMs-650),0,1),e=u*u*(3-2*u);
+   const p=camera(data.impact.x,data.impact.y,.43);
+   const x=shiftX+p[0]*fitScale,y=shiftY+p[1]*fitScale;
+   scale=fitScale*(1+(compact?.83:.68)*e);
+   shiftX=mix(x,mix(x,W/2,.83),e)-p[0]*scale;
+   shiftY=mix(y,mix(y,top+(H-top-bottom)*.50,.83),e)-p[1]*scale;
+  }
   const chase=data.chase;
   const model=chase?1.38:clamp((compact?4.8:6.7)/scale,1,1.7);
   const fx=chase?Math.cos(chase.h):0,fy=chase?Math.sin(chase.h):1;
@@ -95,7 +108,6 @@ window.MultiFastReplay=(()=>{
    const f=focal/Math.max(near,depth);
    return [W/2+u*f,chaseY+v*f,depth,f,u,v];
   }
-  const shiftX=W/2-(minX+maxX)*scale/2,shiftY=(top+H-bottom)/2-(minY+maxY)*scale/2;
   function project(x,y,z=0){
    if(chase){
     const dx=x-chase.x,dy=y-chase.y,h=alt-z,q=back+dx*fx+dy*fy;
@@ -329,7 +341,7 @@ window.MultiFastReplay=(()=>{
    else if(p.boost)ownBoost={p,anchor:v(-.25,.84,.99)};
   }
   order.sort((a,b)=>b.depth-a.depth).forEach(o=>o.draw());
-  const bursts=live?data.liveBursts:(ms>=1700?[{...data.impact,age:ms-1700}]:[]);
+  const bursts=live?data.liveBursts:(ms>=replayHitMs?[{...data.impact,age:ms-replayHitMs}]:[]);
   for(const hit of bursts){
    if(hit.age>=490)continue;
    const a=clamp(hit.age/490,0,1),ix=hit.x,iy=hit.y,p=project(ix,iy,.43);
@@ -407,10 +419,11 @@ window.MultiFastReplay=(()=>{
  }
  function show(el,data){
   if(!el||!data)return;
-  const canvas=el.querySelector('canvas'),now=performance.now(),id=++seq;el.hidden=false;
+  const canvas=el.querySelector('canvas'),now=performance.now(),id=++seq;
+  const shot={...data,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches};el.hidden=false;
   function paint(t){
    if(id!==seq||!el.isConnected||el.hidden||!el.closest('dialog')?.open)return;
-   stage(canvas,data,t-now);if(t-now<2300)requestAnimationFrame(paint);
+   stage(canvas,shot,t-now);if(t-now<replayEndMs)requestAnimationFrame(paint);
   }
   requestAnimationFrame(paint);
  }
