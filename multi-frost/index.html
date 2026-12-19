@@ -127,7 +127,7 @@
  <div id="onlineForms">
   <div class="onlineFields"><label>Tu nombre<input id="onlineName" autocomplete="off" maxlength="18" placeholder="Opcional" /></label>
   <label>Jugadores al crear sala<select id="onlineMax"><option value="2">2 jugadores</option><option value="3">Hasta 3</option><option value="4" selected>Hasta 4</option></select></label></div>
-  <button type="button" id="createFrostRoom" class="primary">Crear sala</button>
+  <p id="onlineCurrentMode"></p><button type="button" id="createFrostRoom" class="primary">Crear sala</button>
   <div class="onlineFields" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Código de sala<input id="onlineCode" autocomplete="off" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 cifras" /></label><button type="button" id="joinFrostRoom" class="quiet">Unirse</button></div>
  </div>
  <div id="onlineLobby" hidden>
