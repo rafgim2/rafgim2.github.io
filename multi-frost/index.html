@@ -68,6 +68,7 @@
  .lane .feedback{font-size:clamp(.52rem,8cqi,.8rem);padding:4px 3px}
  .lane .hint{visibility:hidden}
 }
+#menuCredit{color:inherit;text-decoration:underline;text-underline-offset:.2em;text-decoration-color:#8fbded}#menuCredit:hover{color:#fff}
 </style>
 <body><main class="frame"><header class="top"><div class="brand">❄ MULTI-FROST</div><div class="tools"><button id="audio" class="quiet" title="Sonido" aria-label="Silenciar">🔊</button><button id="full" class="quiet" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
 <div id="arena" class="arena">
@@ -109,7 +110,7 @@
 <g id="particles" pointer-events="none"></g><circle id="flight" r="19" fill="url(#ballGrad)" stroke="#efffff" stroke-width="1.5" pointer-events="none" hidden/>
 </svg></template><section class="duel" id="game" hidden aria-label="Partida de Multi-Frost"><header class="duelHead"><button id="back" class="quiet">Menú</button><div class="clock" id="clock" role="timer" aria-label="Tiempo de partida">1:00</div><small id="duelCount">2 a la vez</small></header><div class="duelProgress"><i id="meter"></i></div><div class="lanes" id="lanes"></div></section>
 <section id="done" class="solved" hidden><div class="card"><div id="trophy" style="font-size:43px" aria-hidden="true">🏆</div><div class="kicker">Última bola lanzada</div><h2 id="winner"></h2><ol class="endList" id="rank"></ol><div class="endActions"><button id="new" class="quiet">Cambiar jugadores</button><button id="again" class="primary">Otra partida</button></div></div></section>
-</div><footer class="footer">© By Rafael Gimeno</footer></main>
+</div><footer class="footer"><a id="menuCredit" href="https://www.youtube.com/@rafgim" target="_blank" rel="noopener noreferrer">© By Rafael Gimeno</a><span id="plainCredit" hidden>© By Rafael Gimeno</span></footer></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -213,6 +214,7 @@ function playSfx(kind,flightMs=350){
 }
 function switchView(name){
  phase=name;for(const id of ['menu','setup','game','done'])$(id).hidden=id!==name;
+ $('menuCredit').hidden=name!=='menu';$('plainCredit').hidden=name==='menu';
 }
 function syncPlayerCount(){
  const count=Number($('playerCount').value);
