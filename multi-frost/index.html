@@ -71,6 +71,22 @@
 #menuCredit{color:inherit;text-decoration:underline;text-underline-offset:.2em;text-decoration-color:#8fbded}#menuCredit:hover{color:#fff}
 .lane .hud .bubble:has(.staff){width:min(97%,15rem,29svh);padding:2px clamp(2px,1.5cqi,6px)}
 .staff{display:block;width:100%;height:auto;color:#e7fcff}
+
+.laneTop{width:100%;padding:4px 6px}
+.laneScore{display:inline-flex;align-items:baseline;gap:.22em;padding:.16em .4em;border:1px solid #ffdb848c;border-radius:.45em;background:#1a2e47;color:#fff4af;font-size:clamp(.69rem,8.5cqi,1.15rem);line-height:1;text-align:center;min-width:0}
+.laneScore b{font-size:clamp(1.05rem,12.5cqi,2rem);font-weight:970}
+.laneScore small{font-size:.64em;font-weight:900}
+.lane[data-outcome="point"] .laneScore{background:#e8ffb3;color:#143a23;border-color:#e8ffb3;box-shadow:0 0 15px #8df79dcc}
+.lane[data-outcome="point"]{border-color:#b9ff9d}
+.lane[data-outcome="miss"]{border-color:#ffab9c}
+.lane[data-outcome="miss"] .laneScore{outline:2px solid #ffab9c}
+.lane .feedback{bottom:clamp(12px,4cqi,24px);width:max-content;max-width:calc(100% - 6px);transform:translateX(-50%);white-space:normal;line-height:1.04;font-size:clamp(.67rem,8cqi,1.42rem);padding:.32em .45em}
+.lane .feedback.good{color:#123d25;background:#d3ffac;border-color:#f1ffda;box-shadow:0 0 24px #a7ff9288}
+.lane .feedback.bad{color:#fff7ee;background:#862e3d;border-color:#ffd0c0}
+.lane .feedback b{display:block;font-size:1.28em}
+.lane .feedback small{display:block;margin-top:.25em;font-weight:750;font-size:.73em}
+@container(max-width:115px){.laneTop{padding:3px;grid-template-columns:1fr;justify-items:center;gap:2px}.laneTop strong{max-width:100%}}
+@media(prefers-reduced-motion:no-preference){.lane[data-outcome="point"] .laneScore{animation:pointPop .28s ease-out both}@keyframes pointPop{50%{transform:scale(1.11)}}}
 </style>
 <body><main class="frame"><header class="top"><div class="brand">❄ MULTI-FROST</div><div class="tools"><button id="audio" class="quiet" title="Sonido" aria-label="Silenciar">🔊</button><button id="full" class="quiet" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
 <div id="arena" class="arena">
@@ -289,7 +305,7 @@ function staffMarkup(result){
 function laneMarkup(index){
  const svg=$('field-template').innerHTML.trim().replace(/ id="([^"]+)"/g,(_,s)=>' id="p'+index+'-'+s+'"').replace(/url\(#([^)]+)\)/g,(_,s)=>'url(#p'+index+'-'+s+')');
  const el=document.createElement('section');el.className='lane';el.style.setProperty('--player',playerColors[index]);el.setAttribute('aria-label','Pista del jugador '+(index+1));
- el.innerHTML=svg+'<div class="hud"><div class="laneTop"><strong data-player></strong><span class="laneScore" data-score>0 pts</span></div><div class="bubble"><div class="laneQuestion" data-question></div></div></div><div class="feedback" data-feedback role="status" hidden></div><div class="hint" data-hint>Desliza y suelta</div>';
+ el.innerHTML=svg+'<div class="hud"><div class="laneTop"><strong data-player></strong><span class="laneScore"><b data-score>0</b><small>pts</small></span></div><div class="bubble"><div class="laneQuestion" data-question></div></div></div><div class="feedback" data-feedback role="status" hidden></div><div class="hint" data-hint>Desliza y suelta</div>';
  const find=id=>el.querySelector('#p'+index+'-'+id);
  return {el,field:find('field'),targets:find('targets'),aim:find('aim'),shadowAim:find('shadowAim'),launcher:find('launcher'),flight:find('flight'),particles:find('particles'),question:el.querySelector('[data-question]'),nameEl:el.querySelector('[data-player]'),scoreEl:el.querySelector('[data-score]'),feedback:el.querySelector('[data-feedback]'),hint:el.querySelector('[data-hint]')};
 }
@@ -323,6 +339,7 @@ function tick(now){
 function newQuestion(p){
  p.q=match.notes?drawMusic():match.arithmetic?drawArithmetic(p):drawMultiplication();
  const q=p.q;
+ delete p.el.dataset.outcome;
  p.phase='aim';p.drag=null;p.feedback.hidden=true;p.flight.setAttribute('hidden','');p.launcher.removeAttribute('hidden');p.hint.textContent='Desliza y suelta';hideAim(p);
  if(match.notes)p.question.innerHTML=staffMarkup(q.result);
  else p.question.textContent=q.a+' '+(q.op||'×')+' '+q.b+' = ?';
@@ -468,12 +485,15 @@ function throwBall(p,i,landing){
  requestAnimationFrame(move)
 }
 function resolve(p,i,landing,win,run){
- p.phase='feedback';p.scoreEl.textContent=p.points+' pts';
+ p.phase='feedback';p.scoreEl.textContent=String(p.points);p.el.dataset.outcome=win?'point':'miss';
  if(i>=0)p.targets.children[i]?.classList.add(...(win?['hit','correct']:['wrong']));
  if(!win)[...p.targets.children].find((_,index)=>p.q.opts[index]===p.q.result)?.classList.add('correct');
- const msg=p.feedback;msg.textContent=win?'¡Diana! +1':i<0?'¡Fuera! Era '+p.q.result:'¡Casi! Era '+p.q.result;msg.className='feedback '+(win?'good':'bad');msg.hidden=false;p.hint.textContent='';
+ const msg=p.feedback,title=document.createElement('b'),detail=document.createElement('small');
+ title.textContent=win?'✓ +1 punto':'× Sin punto';
+ detail.textContent=win?'¡Acierto!':(i<0?'Fuera · ':'')+'Era '+p.q.result;
+ msg.replaceChildren(title,detail);msg.className='feedback '+(win?'good':'bad');msg.hidden=false;p.hint.textContent='';
  playSfx(win?'hit':'miss');burst(p,landing,win,run);
- setTimeout(()=>{if(run!==act||phase!=='game'||performance.now()>=deadline)return;p.turn++;newQuestion(p);resize(p)},reduced?370:570)
+ setTimeout(()=>{if(run!==act||phase!=='game'||performance.now()>=deadline)return;p.turn++;newQuestion(p);resize(p)},reduced?680:760)
 }
 function burst(p,pt,win,run){
  const root=p.particles;root.replaceChildren();if(reduced)return;const start=performance.now();
