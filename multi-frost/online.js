@@ -2,7 +2,7 @@
 (()=>{
 const local=['localhost','127.0.0.1'].includes(location.hostname);
 const endpoint=local?'http://'+location.hostname+':10000':'https://multi-frost-salas.onrender.com';
-let ws=null,room=null,request=null,retry=0,attempt=0,flight=null,pendingQuestion=null,endsTimer=0,userRequested=false;
+let ws=null,room=null,request=null,retry=0,attempt=0,flight=null,pendingQuestion=null,endsTimer=0,userRequested=false,lastScores=[];
 const modeText={multiply:'Multiplicaciones',add:'Sumas y restas',music:'Lectura musical'};
 const node=id=>document.getElementById(id);
 function status(message){node('onlineStatus').textContent=message}
@@ -15,6 +15,8 @@ function stopSocket(){
 }
 function open(){
  stopSocket();userRequested=true;switchView('online');useTune('menu');showRoom();
+ const current=node('mode').value;
+ node('onlineCurrentMode').textContent='Reto al crear: '+modeText[current]+(current==='add'?' hasta '+node('sumLimit').value:'')+' · Se cambia en Configuración.';
  status('Crea una sala o introduce el código que te han dado.');
  node('onlineName').focus();
  fetch(endpoint+'/healthz',{cache:'no-store',signal:AbortSignal.timeout(30_000)}).catch(()=>{});
@@ -66,10 +68,11 @@ function goRoom(){
 }
 function updateScores(players){
  const live=node('frostOnlineScores');if(!room)return;
+ lastScores=players;
  live.replaceChildren(...players.map((p,i)=>{
   const el=document.createElement('li'),n=document.createElement('span'),score=document.createElement('b');
   el.style.setProperty('--color',playerColors[i]);n.textContent=p.name+(p.id===room.me?' (tú)':p.connected?'':' · salió');
-  score.textContent=String(p.score);el.append(n,score);return el;
+  score.textContent=String(p.id===room.me&&flight?flight.p.points:p.score);el.append(n,score);return el;
  }));
 }
 function paintOnline(p,q){
@@ -111,6 +114,7 @@ function finishShot(){
  const {p,i,landing,run,result}=flight;flight=null;
  if(run!==act||phase==='done'||phase==='menu')return;
  p.q.result=result.result;p.points=result.score;resolve(p,i,landing,result.win,run);
+ if(result.win){const pRow=lastScores.find(item=>item.id===room?.me);if(pRow)pRow.score=result.score;updateScores(lastScores)}
  if(pendingQuestion)paintOnline(p,pendingQuestion);
 }
 function showEnd(players){
