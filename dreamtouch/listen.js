@@ -4,6 +4,33 @@
 'use strict';
 const intro=document.getElementById('intro');
 if(intro){
+ const fullscreenStyles=document.createElement('style');fullscreenStyles.textContent="#dt-fullscreen{box-sizing:border-box;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid #e4a3b780;border-radius:12px;background:#301725;color:#fff0f5;cursor:pointer}#dt-fullscreen:hover{border-color:#ffcadb;background:#482338}#dt-fullscreen:focus-visible{outline:2px solid #ffcadb;outline-offset:3px}#intro #dt-fullscreen{position:absolute;z-index:3;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}";document.head.append(fullscreenStyles);
+ (()=>{
+ const host=intro, root=document.documentElement;
+ const enter=root.requestFullscreen||root.webkitRequestFullscreen;
+ const exit=document.exitFullscreen||document.webkitExitFullscreen;
+ if(!host||window.self!==window.top||!enter||!exit||!(document.fullscreenEnabled??document.webkitFullscreenEnabled??true))return;
+ const control=document.createElement('button');
+ control.type='button';control.id='dt-fullscreen';
+ control.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path/></svg>';
+ const glyph=control.querySelector('path');
+ const active=()=>Boolean(document.fullscreenElement||document.webkitFullscreenElement);
+ const labels={es:['Pantalla completa','Salir de pantalla completa'],en:['Fullscreen','Exit fullscreen'],zh:['全螢幕','離開全螢幕']};
+ const update=()=>{
+  const full=active(),label=(labels[root.lang.split('-')[0]]||labels.es)[Number(full)];
+  control.title=label;control.setAttribute('aria-label',label);
+  glyph.setAttribute('d',full?'M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4':'M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5');
+ };
+ control.addEventListener('click',async()=>{
+  try{if(active())await exit.call(document);else await enter.call(root);}catch{}
+  update();
+ });
+ document.addEventListener('fullscreenchange',update);
+ document.addEventListener('webkitfullscreenchange',update);
+ new MutationObserver(update).observe(root,{attributes:true,attributeFilter:['lang']});
+ update();host.append(control);
+})();
+
  const css=document.createElement('style');css.textContent='#intro .dt-catalog-back{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:4px 12px;margin:6px auto 0;color:var(--dt-ink,inherit);font:500 14px/1.2 system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}#intro .dt-catalog-back:hover{opacity:.82}#intro .dt-catalog-back:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:5px}@media(max-height:500px){#intro .dt-catalog-back{margin-top:3px;min-height:36px}}';
  document.head.appendChild(css);
  if(!intro.querySelector('.dt-catalog-back'))intro.insertAdjacentHTML('beforeend',"<a class=\"dt-catalog-back\" href=\"../dreamtouch/\"><svg viewBox=\"0 0 24 24\" width=\"17\" height=\"17\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19 12H5m7-7-7 7 7 7\"/></svg><span>Volver al catálogo</span></a>");
