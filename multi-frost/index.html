@@ -142,14 +142,14 @@
 <section id="setup" class="menu" aria-labelledby="setupTitle" hidden><div class="card setup-card">
  <h2 id="setupTitle" tabindex="-1">Configuración</h2>
  <div class="settings mode-row">
-  <label for="playerCount">Jugadores<select id="playerCount" autocomplete="off"><option value="" selected disabled>Elige jugadores</option><option value="1">1 jugador</option><option value="2">2 jugadores</option><option value="3">3 jugadores</option><option value="4">4 jugadores</option></select></label>
-  <label for="mode">Tipo de reto<select id="mode" autocomplete="off"><option value="" selected disabled>Elige un reto</option><option value="multiply">Multiplicaciones</option><option value="add">Sumas y restas</option><option value="music">Lectura musical</option></select></label>
-  <label for="level" id="levelWrap" hidden>Tablas<select id="level"><option value="all">Del 1 al 10</option><option value="quick">Del 2 al 5</option><option value="hard">Del 6 al 10</option></select></label>
+  <label for="playerCount">Jugadores<select id="playerCount" autocomplete="off"><option value="1" selected>1 jugador</option><option value="2">2 jugadores</option><option value="3">3 jugadores</option><option value="4">4 jugadores</option></select></label>
+  <label for="mode">Tipo de reto<select id="mode" autocomplete="off"><option value="multiply" selected>Multiplicaciones</option><option value="add">Sumas y restas</option><option value="music">Lectura musical</option></select></label>
+  <label for="level" id="levelWrap">Tablas<select id="level"><option value="all">Del 1 al 10</option><option value="quick">Del 2 al 5</option><option value="hard">Del 6 al 10</option></select></label>
   <label for="sumLimit" id="sumLimitWrap" hidden>Límite de números<select id="sumLimit"><option value="20">Hasta 20</option><option value="40">Hasta 40</option><option value="60">Hasta 60</option><option value="100" selected>Hasta 100</option></select></label>
  </div>
- <fieldset class="players-settings" id="playersSettings" hidden><legend>Nombres <span>(opcional)</span></legend><div class="names" id="names"></div></fieldset>
- <p class="instruction" id="modeHint">Elige el número de jugadores y el tipo de reto.</p>
- <div class="menu-actions"><button type="button" id="startSetup" class="primary" disabled>Jugar</button><button type="button" id="closeSettings" class="quiet">Volver</button></div>
+ <fieldset class="players-settings" id="playersSettings"><legend>Nombres <span>(opcional)</span></legend><div class="names" id="names"></div></fieldset>
+ <p class="instruction" id="modeHint">Desliza la bola rápido hacia la respuesta y suelta. Solo importa la dirección, no la fuerza.</p>
+ <div class="menu-actions"><button type="button" id="startSetup" class="primary">Jugar</button><button type="button" id="closeSettings" class="quiet">Volver</button></div>
 </div></section>
 <template id="field-template"><svg id="field" class="field" xmlns="http://www.w3.org/2000/svg" aria-label="Pista de nieve">
 <defs>
