@@ -19,22 +19,22 @@
 .lane .laneQuestion{font-size:clamp(1.37rem,4.2vw,2.7rem)}
 .lane .hud .bubble{padding-block:2px .2em;box-shadow:0 3px 0 #0b2145a0}
 
-#menu{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(8px,1.8vh,16px);
- isolation:isolate;overflow:hidden;text-align:center;min-height:0;padding:clamp(12px,2.1vh,23px) 12px clamp(15px,2.8vh,28px);
- background:#101f44 url('./snow-village.webp') center/cover no-repeat}
-#menu::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#07152f84,#101d39aa 64%,#07162df7)}
-.cover-scene{display:block;width:auto;height:auto;max-width:100%;max-height:min(52svh,520px);object-fit:contain;margin-inline:auto;border-radius:14px;box-shadow:0 6px 25px #06133070}
-#menu::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#061330d9 0%,#101b4117 30%,transparent 68%,#071735d9 100%)}
-.cover-title{max-width:100%;text-align:center;pointer-events:none}
+#menu{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;isolation:isolate;overflow:hidden;text-align:center;min-height:0;padding:0;background:#0b2145}
+.cover-hero{position:relative;isolation:isolate;width:100%;height:clamp(270px,calc(100svh - 200px),690px);overflow:hidden;background:#10254c}
+.cover-hero picture{position:absolute;inset:0;display:block}
+.cover-scene{display:block;width:100%;height:100%;object-fit:cover;object-position:center 50%}
+.cover-hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#07152f8c 0%,transparent 35%,transparent 86%,#0b214588 100%)}
+.cover-title{position:absolute;z-index:1;top:clamp(10px,2.4vh,24px);left:0;right:0;padding-inline:12px;max-width:100%;text-align:center;pointer-events:none}
 .cover-title .kicker{display:inline-block;background:#10254cce;border:1px solid #ffd68787;border-radius:999px;padding:4px 11px;color:#ffe8a9;text-shadow:0 2px 3px #08142b}
-.cover-title h1{margin:.12em 0;white-space:nowrap;line-height:.96;font-size:clamp(2rem,min(10vw,11vh),6.2rem);font-weight:990;letter-spacing:-.06em;
+.cover-title h1{margin:.12em 0;white-space:nowrap;line-height:.96;font-size:clamp(2rem,min(8.5vw,10vh),6.2rem);font-weight:990;letter-spacing:-.06em;
  color:#f0fdff;-webkit-text-stroke:clamp(1px,.32vw,3px) #1d5e9d;paint-order:stroke fill;
  text-shadow:0 3px 0 #4899c9,0 6px 0 #19517d,0 9px 0 #112c55,0 12px 24px #040e28;transform:rotate(-3deg)}
 .cover-tagline{display:table;margin:.35em auto 0;padding:4px 12px;border-radius:999px;background:#0b2145e3;border:1px solid #c9ecff65;color:#f5fbff;font-size:clamp(.72rem,2.1vw,1.08rem);font-weight:850;box-shadow:0 3px 14px #06133170}
-.cover-actions{border-radius:20px;padding:10px 14px 14px;background:#0b2145e3;border:1px solid #c9ecff65;box-shadow:0 8px 26px #0a162b94;max-width:100%}
+.cover-actions{width:100%;padding:12px 16px 16px;background:linear-gradient(180deg,#16365a,#0c2040);border-top:1px solid #c9ecff65}
 .home-caption{font-variant-numeric:tabular-nums;color:#e3f6ff;margin:0;font-size:clamp(.78rem,2.4vw,1.05rem)}
-.cover-actions .menu-actions{margin-top:8px}.cover-actions .primary{font-size:1.13rem}
-@media(max-height:500px) and (orientation:landscape){#menu{gap:6px;padding-block:8px 10px}.cover-scene{max-height:42svh}.cover-title .kicker{font-size:.61rem;padding-block:2px}.cover-title h1{font-size:clamp(2.2rem,10vh,3rem)}.cover-actions{padding:5px 10px 8px}.cover-actions .menu-actions button{min-height:36px;padding:5px 10px}.cover-actions .menu-actions{margin-top:4px}}
+.cover-actions .menu-actions{margin-top:8px;max-width:400px}.cover-actions .menu-actions button{flex:1;min-width:0}.cover-actions .primary{font-size:1.13rem}
+@media(max-width:600px) and (orientation:portrait){.cover-hero{height:clamp(290px,60svh,520px)}.cover-scene{object-position:center 49%}.cover-title h1{font-size:clamp(2rem,9vw,3.8rem)}.cover-actions{padding:10px 12px 14px}}
+@media(max-height:500px) and (orientation:landscape){.cover-hero{height:clamp(185px,calc(100svh - 154px),340px)}.cover-title{top:7px}.cover-title .kicker{font-size:.61rem;padding-block:2px}.cover-title h1{font-size:clamp(1.7rem,8vh,2.9rem)}.cover-tagline{font-size:.65rem;padding:2px 8px}.cover-actions{padding:5px 10px 8px}.cover-actions .menu-actions button{min-height:36px;padding:5px 10px}.cover-actions .menu-actions{margin-top:4px}}
 .menu-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:17px auto 0}
 .menu-actions button{min-width:132px;min-height:46px}
 .setup-card{width:min(90%,520px)}.setup-card h2{margin:0 0 .45rem;font-size:clamp(1.6rem,6vw,2.4rem)}
@@ -64,8 +64,9 @@
 <div class="art" aria-hidden="true"></div>
 <svg class="scenery" viewBox="0 0 1200 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="snowHill" x2="0" y2="1"><stop stop-color="#f8ffff"/><stop offset="1" stop-color="#93c9ef"/></linearGradient><radialGradient id="moonHalo"><stop stop-color="#effaff" stop-opacity=".85"/><stop offset="1" stop-color="#f8ffff" stop-opacity="0"/></radialGradient><g id="tree"><path d="M-19 0h38l-8-12h5L3-34h7L0-56-10-34h7l-13 22h5z" fill="#25587b"/><path d="M0-54l-9 22 8-2 9 2zM-1-22L-15-9l15-3 15 3L6-23l-5 5z" fill="#d9effc"/></g><g id="hutch"><path d="M-42-25v54h84v-54z" fill="#6a648a"/><path d="M-54-22l54-42 54 42z" fill="#f3fafd"/><rect x="-24" y="-13" width="13" height="19" rx="3" fill="#ffdd8a"/><rect x="11" y="-13" width="13" height="19" rx="3" fill="#ffdd8a"/></g></defs><circle cx="954" cy="111" r="115" fill="url(#moonHalo)"/><circle cx="954" cy="111" r="47" fill="#eaf7ff"/><path d="M0 398L145 184l146 194 108-111 109 132L677 233l189 177 135-159 199 129v270H0z" fill="#7eabcc"/><path d="M0 438l163-119 147 84 163-74 258 115 251-107 218 109v204H0z" fill="#c7e4f6"/><path d="M0 553c185-117 403-56 601-75s372-56 599 14v158H0z" fill="url(#snowHill)"/><g transform="translate(137 476) scale(1.05)"><use href="#hutch"/></g><g transform="translate(245 478) scale(.8)"><use href="#hutch"/></g><g transform="translate(996 475) scale(.9)"><use href="#hutch"/></g><g transform="translate(1095 492) scale(1.34)"><use href="#hutch"/></g><g transform="translate(74 515) scale(2)"><use href="#tree"/></g><g transform="translate(313 470) scale(.8)"><use href="#tree"/></g><g transform="translate(921 472) scale(.8)"><use href="#tree"/></g><g transform="translate(1180 525) scale(2.4)"><use href="#tree"/></g><path d="M0 618c249-82 338-13 561-42 293-38 418-29 639 35v39H0z" fill="#e3f6ff"/><path d="M439 650c57-68 89-99 159-124 89 37 121 78 153 124z" fill="#bfddf2" opacity=".8"/></svg>
 <section id="menu" class="menu" aria-labelledby="menuTitle">
+ <div class="cover-hero"><picture><source media="(max-width:600px) and (orientation:portrait)" srcset="./snow-cover.webp"><img class="cover-scene" src="./snow-cover-wide.webp" alt="" fetchpriority="high"></picture>
  <div class="cover-title"><div class="kicker">Especial Navidad</div><h1 id="menuTitle">MULTI-FROST</h1><p class="cover-tagline">Calcula, apunta y lanza</p></div>
- <img class="cover-scene" src="./snow-cover.webp" alt="" fetchpriority="high">
+ </div>
  <div class="cover-actions"><p class="home-caption"><strong>De 2 a 4 jugadores · 1 minuto</strong></p>
   <div class="menu-actions"><button type="button" id="start" class="primary">Jugar</button><button type="button" id="openSettings" class="quiet">Configuración</button></div>
  </div>
