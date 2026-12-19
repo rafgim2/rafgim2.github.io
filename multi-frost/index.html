@@ -108,6 +108,8 @@
 .onlineScores li{display:flex;align-items:center;justify-content:space-between;font-size:clamp(.61rem,2.4vw,.95rem);font-weight:850;gap:4px;padding-inline:5px}
 .onlineScores li b{font-size:1.13em;color:#ffefb0}
 .onlineScores[hidden]{display:none}
+#startSetup:disabled{opacity:.52;cursor:not-allowed;filter:saturate(.6)}
+#setupTitle:focus{outline:none}
 </style>
 <body><main class="frame"><header class="top"><div class="brand">❄ MULTI-FROST</div><div class="tools"><button id="audio" class="quiet" title="Sonido" aria-label="Silenciar">🔊</button><button id="full" class="quiet" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
 <div id="arena" class="arena">
@@ -138,16 +140,16 @@
  <p id="onlineStatus" role="status"></p><button type="button" id="leaveFrostRoom" class="quiet">Volver al menú</button>
 </div></section>
 <section id="setup" class="menu" aria-labelledby="setupTitle" hidden><div class="card setup-card">
- <h2 id="setupTitle">Configuración</h2>
+ <h2 id="setupTitle" tabindex="-1">Configuración</h2>
  <div class="settings mode-row">
-  <label for="playerCount">Jugadores<select id="playerCount"><option value="1" selected>1 jugador</option><option value="2">2 jugadores</option><option value="3">3 jugadores</option><option value="4">4 jugadores</option></select></label>
-  <label for="mode">Tipo de reto<select id="mode"><option value="multiply">Multiplicaciones</option><option value="add">Sumas y restas</option><option value="music">Lectura musical</option></select></label>
-  <label for="level" id="levelWrap">Tablas<select id="level"><option value="all">Del 1 al 10</option><option value="quick">Del 2 al 5</option><option value="hard">Del 6 al 10</option></select></label>
+  <label for="playerCount">Jugadores<select id="playerCount" autocomplete="off"><option value="" selected disabled>Elige jugadores</option><option value="1">1 jugador</option><option value="2">2 jugadores</option><option value="3">3 jugadores</option><option value="4">4 jugadores</option></select></label>
+  <label for="mode">Tipo de reto<select id="mode" autocomplete="off"><option value="" selected disabled>Elige un reto</option><option value="multiply">Multiplicaciones</option><option value="add">Sumas y restas</option><option value="music">Lectura musical</option></select></label>
+  <label for="level" id="levelWrap" hidden>Tablas<select id="level"><option value="all">Del 1 al 10</option><option value="quick">Del 2 al 5</option><option value="hard">Del 6 al 10</option></select></label>
   <label for="sumLimit" id="sumLimitWrap" hidden>Límite de números<select id="sumLimit"><option value="20">Hasta 20</option><option value="40">Hasta 40</option><option value="60">Hasta 60</option><option value="100" selected>Hasta 100</option></select></label>
  </div>
- <fieldset class="players-settings"><legend>Nombres <span>(opcional)</span></legend><div class="names" id="names"></div></fieldset>
- <p class="instruction" id="modeHint">Desliza la bola rápido hacia la respuesta y suelta. Solo importa la dirección, no la fuerza.</p>
- <div class="menu-actions"><button type="button" id="startSetup" class="primary">Jugar</button><button type="button" id="closeSettings" class="quiet">Volver</button></div>
+ <fieldset class="players-settings" id="playersSettings" hidden><legend>Nombres <span>(opcional)</span></legend><div class="names" id="names"></div></fieldset>
+ <p class="instruction" id="modeHint">Elige el número de jugadores y el tipo de reto.</p>
+ <div class="menu-actions"><button type="button" id="startSetup" class="primary" disabled>Jugar</button><button type="button" id="closeSettings" class="quiet">Volver</button></div>
 </div></section>
 <template id="field-template"><svg id="field" class="field" xmlns="http://www.w3.org/2000/svg" aria-label="Pista de nieve">
 <defs>
@@ -275,7 +277,8 @@ function switchView(name){
 }
 function syncPlayerCount(){
  const count=Number($('playerCount').value);
- $('names').style.setProperty('--count',Math.min(2,count));
+ $('playersSettings').hidden=count===0;
+ $('names').style.setProperty('--count',Math.max(1,Math.min(2,count)));
  updateModeHint();
  [...$('names').children].forEach((input,i)=>{input.disabled=input.hidden=i>=count});
 }
@@ -348,7 +351,8 @@ function laneMarkup(index){
  return {el,field:find('field'),targets:find('targets'),aim:find('aim'),shadowAim:find('shadowAim'),launcher:find('launcher'),flight:find('flight'),particles:find('particles'),question:el.querySelector('[data-question]'),nameEl:el.querySelector('[data-player]'),scoreEl:el.querySelector('[data-score]'),feedback:el.querySelector('[data-feedback]'),hint:el.querySelector('[data-hint]')};
 }
 function start(replay=false){
- if(!replay)settings={mode:$('mode').value,level:$('level').value,sumLimit:Number($('sumLimit').value),names:[...$('names').querySelectorAll('input:not(:disabled)')].map((e,i)=>e.value.trim()||'Jugador '+(i+1))};
+ if(!replay)settings={mode:$('mode').value||'multiply',level:$('level').value,sumLimit:Number($('sumLimit').value),names:[...$('names').querySelectorAll('input:not(:disabled)')].map((e,i)=>e.value.trim()||'Jugador '+(i+1))};
+ if(!settings.names.length)settings.names=['Jugador 1'];
  act++;cancelAnimationFrame(clockRaf);clearTimeout(finalTimer);
  match={run:act,players:[],...(settings.mode==='add'?{arithmetic:[0,1].map(op=>arithmeticPool(settings.sumLimit,op)),firstOperator:Math.random()<.5?0:1}:settings.mode==='music'?{notes:shuffle(noteNames.slice())}:{deck:questions(100,settings.level)})};
  $('lanes').replaceChildren();$('lanes').dataset.count=String(settings.names.length);
@@ -561,15 +565,20 @@ $('mode').onchange=()=>{
  updateModeHint();
 };
 function updateModeHint(){
- const mode=$('mode').value,multi=Number($('playerCount').value)>1;
+ const mode=$('mode').value,count=Number($('playerCount').value),multi=count>1;
+ $('startSetup').disabled=!count||!mode;
+ if(!count||!mode){
+  $('modeHint').textContent=!count&&!mode?'Elige el número de jugadores y el tipo de reto.':!count?'Elige el número de jugadores.':'Elige el tipo de reto.';
+  return;
+ }
  const music=mode==='music'?'Lee la nota en clave de sol y apunta al muñeco con su nombre. ':'';
  const distinct=multi?(mode==='music'?'Cada jugador ve una nota distinta. ':'Cada jugador tiene operaciones distintas. '):'';
  $('modeHint').textContent=music+distinct+'Desliza la bola rápido hacia la respuesta y suelta. Solo importa la dirección, no la fuerza.';
 }
-$('openSettings').onclick=()=>{switchView('setup');$('mode').focus()};
+$('openSettings').onclick=()=>{switchView('setup');$('setupTitle').focus({preventScroll:true})};
 $('closeSettings').onclick=()=>{switchView('menu');$('openSettings').focus()};
 $('setup').addEventListener('keydown',e=>{if(e.key==='Escape')$('closeSettings').click()});
-$('start').onclick=$('startSetup').onclick=()=>start();$('again').onclick=()=>match?.remote?window.FrostOnline.goRoom():start(true);$('new').onclick=()=>match?.remote?window.FrostOnline.exit():menu(true);$('back').onclick=()=>match?.remote?window.FrostOnline.exit():menu(false);
+$('start').onclick=()=>start();$('startSetup').onclick=()=>{if(!$('startSetup').disabled)start()};$('again').onclick=()=>match?.remote?window.FrostOnline.goRoom():start(true);$('new').onclick=()=>match?.remote?window.FrostOnline.exit():menu(true);$('back').onclick=()=>match?.remote?window.FrostOnline.exit():menu(false);
 $('audio').onclick=()=>{
  sound=!sound;musicUnlocked=true;$('audio').textContent=sound?'🔊':'🔇';
  $('audio').setAttribute('aria-label',sound?'Silenciar':'Activar sonido');
@@ -582,4 +591,4 @@ if(!root.requestFullscreen||!document.fullscreenEnabled)$('full').hidden=true;
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen()}catch{}};
 document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa');match?.players.forEach(resize)});
 new ResizeObserver(()=>match?.players.forEach(resize)).observe($('lanes'));renderNames();
-</script><script src="./online.js?v=1" defer></script></body></html>
+</script><script src="./online.js?v=2" defer></script></body></html>
