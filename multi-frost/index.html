@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0c2548"><meta name="description" content="Duelo navideño para 2 a 4 jugadores en pantalla dividida. Multiplicaciones o sumas y restas: un minuto para acertar más lanzamientos.">
-<meta property="og:description" content="Duelo navideño para 2 a 4 jugadores en pantalla dividida."><meta property="og:title" content="Multi-Frost · Calcula, apunta y lanza"><title>Multi-Frost · Calcula, apunta y lanza</title><link rel="canonical" href="https://rafgim2.github.io/multi-frost/">
+<meta name="theme-color" content="#0c2548"><meta name="description" content="Juego navideño de 1 a 4 jugadores. Multiplicaciones, sumas y restas o lectura musical: un minuto para acertar más lanzamientos.">
+<meta property="og:description" content="Lanza bolas de nieve en solitario o con hasta 4 jugadores en pantalla dividida."><meta property="og:title" content="Multi-Frost · Calcula, apunta y lanza"><title>Multi-Frost · Calcula, apunta y lanza</title><link rel="canonical" href="https://rafgim2.github.io/multi-frost/">
 <style>
 :root{color-scheme:dark;--ice:#eaffff;--night:#0b1d39;--gold:#ffda8b;--stroke:#addef976;font-family:system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box}body{margin:0;min-height:100svh;color:var(--ice);background:radial-gradient(ellipse at 50% 0%,#22517c 0%,#112b52 41%,#0a1a36 100%);overflow-x:hidden}button,input,select{font:inherit}button{cursor:pointer;touch-action:manipulation}button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #fff2a1;outline-offset:3px}button:disabled{opacity:.55;cursor:default}[hidden]{display:none!important}.frame{max-width:1450px;margin:auto;padding:12px clamp(8px,2.4vw,27px) 20px}.top{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:950;letter-spacing:.045em;font-size:clamp(.8rem,2.8vw,1.08rem)}.tools{display:flex;gap:6px}.quiet,.primary{color:inherit;background:#15365c;border:1px solid var(--stroke);border-radius:11px;padding:8px 13px;min-height:42px;font-weight:850;box-shadow:0 3px 0 #07192c80}.quiet:hover{background:#26537e}.primary{background:linear-gradient(#fff0a9,#ffd172);color:#142b45;border-color:#fff1b7;box-shadow:0 4px 0 #9b6536,0 6px 12px #11213d80;padding:10px 24px}.primary:hover{background:#fff3bf}.arena{isolation:isolate;position:relative;width:100%;margin-top:7px;overflow:hidden;border:2px solid #a7dbfc88;border-radius:20px;box-shadow:0 5px 0 #07162a99,0 16px 46px #0005;background:linear-gradient(180deg,#223d77,#a9d8f6 65%,#f0fcff 100%)}
@@ -54,6 +54,7 @@
 @media(max-width:425px){.menu-actions{gap:8px}.menu-actions button{flex:1;min-width:min(100%,132px)}}
 
 /* One full-height lane per child, in one row at every viewport. */
+.lanes[data-count="1"]{grid-template-columns:minmax(0,1fr);width:min(100%,max(520px,112svh));margin-inline:auto}
 .lanes[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 .lanes[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
 .lane{container-type:inline-size}
@@ -97,14 +98,14 @@
  <div class="cover-title"><div class="kicker">Especial Navidad</div><h1 id="menuTitle">MULTI-FROST</h1><p class="cover-tagline">Calcula, apunta y lanza</p></div>
  <picture><source media="(max-width:600px) and (orientation:portrait)" srcset="./snow-cover.webp"><img class="cover-scene" src="./snow-cover-wide.webp" alt="" fetchpriority="high"></picture>
  </div>
- <div class="cover-actions"><p class="home-caption"><strong>De 2 a 4 jugadores · 1 minuto</strong></p>
+ <div class="cover-actions"><p class="home-caption"><strong>De 1 a 4 jugadores · 1 minuto</strong></p>
   <div class="menu-actions"><button type="button" id="start" class="primary">Jugar</button><button type="button" id="openSettings" class="quiet">Configuración</button></div>
  </div>
 </section>
 <section id="setup" class="menu" aria-labelledby="setupTitle" hidden><div class="card setup-card">
  <h2 id="setupTitle">Configuración</h2>
  <div class="settings mode-row">
-  <label for="playerCount">Jugadores<select id="playerCount"><option value="2">2 jugadores</option><option value="3">3 jugadores</option><option value="4">4 jugadores</option></select></label>
+  <label for="playerCount">Jugadores<select id="playerCount"><option value="1" selected>1 jugador</option><option value="2">2 jugadores</option><option value="3">3 jugadores</option><option value="4">4 jugadores</option></select></label>
   <label for="mode">Tipo de reto<select id="mode"><option value="multiply">Multiplicaciones</option><option value="add">Sumas y restas</option><option value="music">Lectura musical</option></select></label>
   <label for="level" id="levelWrap">Tablas<select id="level"><option value="all">Del 1 al 10</option><option value="quick">Del 2 al 5</option><option value="hard">Del 6 al 10</option></select></label>
   <label for="sumLimit" id="sumLimitWrap" hidden>Límite de números<select id="sumLimit"><option value="20">Hasta 20</option><option value="40">Hasta 40</option><option value="60">Hasta 60</option><option value="100" selected>Hasta 100</option></select></label>
@@ -126,7 +127,7 @@
 <g id="targets"></g><path id="shadowAim" class="dottedBorder" hidden/><path id="aim" class="dottedAim" hidden/>
 <g id="launcher" class="snowLauncher" role="img" aria-label="Bola de nieve: desliza y suelta en movimiento"><ellipse cy="28" rx="37" ry="10" fill="#446d94" opacity=".34"/><circle r="34" fill="#22415c24" stroke="#fffde0" stroke-width="2" stroke-dasharray="3 5"/><circle r="24" fill="url(#ballGrad)" stroke="white" stroke-width="1.3"/><path d="M-10 -12q8-7 17-5m-21 7 1-2" stroke="white" stroke-linecap="round" stroke-width="4" fill="none" opacity=".83"/><circle r="37" fill="transparent"/></g>
 <g id="particles" pointer-events="none"></g><circle id="flight" r="19" fill="url(#ballGrad)" stroke="#efffff" stroke-width="1.5" pointer-events="none" hidden/>
-</svg></template><section class="duel" id="game" hidden aria-label="Partida de Multi-Frost"><header class="duelHead"><button id="back" class="quiet">Menú</button><div class="clock" id="clock" role="timer" aria-label="Tiempo de partida">1:00</div><small id="duelCount">2 a la vez</small></header><div class="duelProgress"><i id="meter"></i></div><div class="lanes" id="lanes"></div></section>
+</svg></template><section class="duel" id="game" hidden aria-label="Partida de Multi-Frost"><header class="duelHead"><button id="back" class="quiet">Menú</button><div class="clock" id="clock" role="timer" aria-label="Tiempo de partida">1:00</div><small id="duelCount">En solitario</small></header><div class="duelProgress"><i id="meter"></i></div><div class="lanes" id="lanes"></div></section>
 <section id="done" class="solved" hidden><div class="card"><div id="trophy" style="font-size:43px" aria-hidden="true">🏆</div><div class="kicker">Última bola lanzada</div><h2 id="winner"></h2><ol class="endList" id="rank"></ol><div class="endActions"><button id="new" class="quiet">Cambiar jugadores</button><button id="again" class="primary">Otra partida</button></div></div></section>
 </div><footer class="footer"><a id="menuCredit" href="https://www.youtube.com/@rafgim" target="_blank" rel="noopener noreferrer">© By Rafael Gimeno</a><span id="plainCredit" hidden>© By Rafael Gimeno</span></footer></main>
 <script>
@@ -239,11 +240,13 @@ function switchView(name){
 }
 function syncPlayerCount(){
  const count=Number($('playerCount').value);
+ $('names').style.setProperty('--count',Math.min(2,count));
+ updateModeHint();
  [...$('names').children].forEach((input,i)=>{input.disabled=input.hidden=i>=count});
 }
 function renderNames(clear=false){
  const prev=clear?[]:[...$('names').querySelectorAll('input')].map(e=>e.value);
- $('names').style.setProperty('--count',2);$('names').replaceChildren();
+ $('names').replaceChildren();
  for(let i=0;i<4;i++){const el=document.createElement('input');el.type='text';el.autocomplete='off';el.placeholder='Jugador '+(i+1);el.maxLength=18;el.setAttribute('aria-label','Nombre del jugador '+(i+1));el.value=prev[i]||'';$('names').appendChild(el)}
  syncPlayerCount();
 }
@@ -314,7 +317,7 @@ function start(replay=false){
  act++;cancelAnimationFrame(clockRaf);clearTimeout(finalTimer);
  match={run:act,players:[],...(settings.mode==='add'?{arithmetic:[0,1].map(op=>arithmeticPool(settings.sumLimit,op)),firstOperator:Math.random()<.5?0:1}:settings.mode==='music'?{notes:shuffle(noteNames.slice())}:{deck:questions(100,settings.level)})};
  $('lanes').replaceChildren();$('lanes').dataset.count=String(settings.names.length);
- $('duelCount').textContent=settings.names.length+' a la vez';
+ $('duelCount').textContent=settings.names.length===1?'En solitario':settings.names.length+' a la vez';
  for(let i=0;i<settings.names.length;i++){
   const p={...laneMarkup(i),name:settings.names[i],i,points:0,turn:0,phase:'ready',drag:null};
   p.nameEl.textContent=p.name;match.players.push(p);$('lanes').appendChild(p.el);wire(p);newQuestion(p)
@@ -501,9 +504,10 @@ function burst(p,pt,win,run){
  function animate(now){if(run!==act||phase==='done'||phase==='menu')return;const t=(now-start)/820;if(t>=1){for(const o of parts)o.el.remove();return;}for(const o of parts){o.el.setAttribute('cx',pt.x+o.vx*t);o.el.setAttribute('cy',pt.y+o.vy*t+56*t*t);o.el.setAttribute('opacity',1-t)}requestAnimationFrame(animate)}requestAnimationFrame(animate)
 }
 function end(){
- switchView('done');useTune('menu');const r=match.players.slice().sort((a,b)=>b.points-a.points||a.i-b.i);const tie=r[1].points===r[0].points;
- $('winner').textContent=tie?'¡Empate!':'¡Gana '+r[0].name+'!';
- $('rank').replaceChildren(...r.map(p=>{const el=document.createElement('li'),n=document.createElement('span'),cnt=document.createElement('strong');n.textContent=p.name;cnt.textContent=p.points+' aciertos';el.append(n,cnt);return el}));tone([490,610,780,1050])
+ switchView('done');useTune('menu');const r=match.players.slice().sort((a,b)=>b.points-a.points||a.i-b.i);const solo=r.length===1,tie=!solo&&r[1].points===r[0].points;
+ $('winner').textContent=solo?'¡Tiempo!':tie?'¡Empate!':'¡Gana '+r[0].name+'!';
+ $('new').textContent=solo?'Volver al menú':'Cambiar jugadores';
+ $('rank').replaceChildren(...r.map(p=>{const el=document.createElement('li'),n=document.createElement('span'),cnt=document.createElement('strong');n.textContent=p.name;cnt.textContent=p.points+(p.points===1?' acierto':' aciertos');el.append(n,cnt);return el}));tone([490,610,780,1050])
 }
 function menu(clear){
  act++;cancelAnimationFrame(clockRaf);clearTimeout(finalTimer);$('lanes').replaceChildren();switchView('menu');useTune('menu');if(clear)renderNames(true)
@@ -511,8 +515,14 @@ function menu(clear){
 $('playerCount').onchange=syncPlayerCount;
 $('mode').onchange=()=>{
  const mode=$('mode').value,arithmetic=mode==='add';$('levelWrap').hidden=mode!=='multiply';$('sumLimitWrap').hidden=!arithmetic;
- $('modeHint').textContent=(mode==='music'?'Lee la nota en clave de sol y apunta al muñeco con su nombre. Cada jugador ve una nota distinta. ':arithmetic?'Cada jugador tiene operaciones distintas. ':'')+'Desliza la bola rápido hacia la respuesta y suelta. Solo importa la dirección, no la fuerza.';
+ updateModeHint();
 };
+function updateModeHint(){
+ const mode=$('mode').value,multi=Number($('playerCount').value)>1;
+ const music=mode==='music'?'Lee la nota en clave de sol y apunta al muñeco con su nombre. ':'';
+ const distinct=multi?(mode==='music'?'Cada jugador ve una nota distinta. ':'Cada jugador tiene operaciones distintas. '):'';
+ $('modeHint').textContent=music+distinct+'Desliza la bola rápido hacia la respuesta y suelta. Solo importa la dirección, no la fuerza.';
+}
 $('openSettings').onclick=()=>{switchView('setup');$('mode').focus()};
 $('closeSettings').onclick=()=>{switchView('menu');$('openSettings').focus()};
 $('setup').addEventListener('keydown',e=>{if(e.key==='Escape')$('closeSettings').click()});
