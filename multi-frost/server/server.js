@@ -2,9 +2,9 @@
 const http = require('node:http');
 const {randomInt,randomUUID} = require('node:crypto');
 const {WebSocketServer,WebSocket} = require('ws');
-const PORT = Number(process.env.PORT)||10000, PROD=process.env.NODE_ENV==='production';
+const PORT = process.env.PORT===undefined?10000:Number(process.env.PORT), PROD=process.env.NODE_ENV==='production';
 const ROUND=PROD?60_000:Math.max(1_000,Math.min(60_000,Number(process.env.ROUND_MS)||60_000));
-const COUNTDOWN=2_500, NEXT=1100, MAX_ROOMS=250, ROOM_IDLE=30*60_000;
+const COUNTDOWN=2_500, NEXT=1100, MAX_ROOMS=24, ROOM_IDLE=30*60_000;
 const ORIGINS=new Set(['https://rafgim2.github.io']);
 const rooms=new Map();
 const wsServer=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
@@ -152,7 +152,7 @@ const server=http.createServer((req,res)=>{
 server.on('upgrade',(req,socket,head)=>{
  const origin=req.headers.origin||'';
  const dev=!PROD&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
- if(req.url!=='/rooms'||(!ORIGINS.has(origin)&&!dev)||wsServer.clients.size>=1200){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return}
+ if(req.url!=='/rooms'||(!ORIGINS.has(origin)&&!dev)||wsServer.clients.size>=120){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return}
  wsServer.handleUpgrade(req,socket,head,ws=>wsServer.emit('connection',ws,req));
 });
 const housekeeping=setInterval(()=>{
@@ -164,4 +164,4 @@ const housekeeping=setInterval(()=>{
  }
 },15000);
 housekeeping.unref();
-server.listen(PORT,'0.0.0.0',()=>console.log('Multi-Frost rooms on '+PORT));
+server.listen(PORT,'0.0.0.0',()=>console.log('Multi-Frost rooms on '+server.address().port));
