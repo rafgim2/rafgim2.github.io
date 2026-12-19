@@ -714,8 +714,7 @@ function end(leaders,onlineWins,seriesChampionId=null){
    const notes=champion?[72,67,75,77,75,79,84]:[60,64,67,72,76,79,84];
    for(const [i,note] of notes.entries())tone(note,champion&&i===6?.9:.52,start+i*(champion?.18:.09),.11,'triangle');
   };
-  if(!win&&!champion){fallback();}
-  else if(!gameFx?.[play]?.(fanfareWait())){
+  if(!gameFx?.[play]?.(fanfareWait())){
    const flight=gameFx?.[prepare]?.();
    if(!flight)fallback();
    else Promise.race([flight,new Promise(resolve=>setTimeout(resolve,950))]).then(()=>{
