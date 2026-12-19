@@ -88,6 +88,26 @@
 .lane .feedback small{display:block;margin-top:.25em;font-weight:750;font-size:.73em}
 @container(max-width:115px){.laneTop{padding:3px;grid-template-columns:1fr;justify-items:center;gap:2px}.laneTop strong{max-width:100%}}
 @media(prefers-reduced-motion:no-preference){.lane[data-outcome="point"] .laneScore{animation:pointPop .28s ease-out both}@keyframes pointPop{50%{transform:scale(1.11)}}}
+
+.cover-actions .menu-actions{max-width:530px;flex-wrap:nowrap;gap:6px}
+.cover-actions .menu-actions button{min-width:0;padding-inline:clamp(4px,1.25vw,12px);font-size:clamp(.65rem,2.7vw,1.02rem)}
+.cover-actions .menu-actions .primary{font-size:clamp(.78rem,3.2vw,1.14rem)}
+.onlineCard{width:min(94%,560px)}
+.onlineCard h2{margin:.25em 0}
+.onlineCard .onlineFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left;margin:12px auto}
+.onlineCard .onlineFields label{display:grid;gap:5px;font-weight:840;font-size:.86rem}
+.onlineCard input,.onlineCard select{min-height:42px;width:100%;min-width:0;padding:7px 10px;color:#e7fcff;background:#183754;border:1px solid #9edbff;border-radius:10px;font:inherit}
+.onlineCard input::placeholder{color:#c1ddf0}
+.onlineCard #onlineStatus{min-height:2.5em;margin-block:10px;color:#ffe4a0}
+.onlineCard #frostRoomCode{font-size:clamp(2rem,10vw,3rem);letter-spacing:.16em;font-weight:950}
+.onlineRoster,.onlineScores{list-style:none;padding:0;display:grid;gap:6px}
+.onlineRoster{grid-template-columns:repeat(2,minmax(0,1fr))}
+.onlineRoster li,.onlineScores li{border:1px solid var(--color,#a9ddff);border-radius:8px;color:var(--color,#a9ddff);background:#142c49;padding:5px 8px;min-width:0}
+.onlineRoster li,.onlineScores li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onlineScores{grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0}
+.onlineScores li{display:flex;align-items:center;justify-content:space-between;font-size:clamp(.61rem,2.4vw,.95rem);font-weight:850;gap:4px;padding-inline:5px}
+.onlineScores li b{font-size:1.13em;color:#ffefb0}
+.onlineScores[hidden]{display:none}
 </style>
 <body><main class="frame"><header class="top"><div class="brand">❄ MULTI-FROST</div><div class="tools"><button id="audio" class="quiet" title="Sonido" aria-label="Silenciar">🔊</button><button id="full" class="quiet" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
 <div id="arena" class="arena">
@@ -99,9 +119,24 @@
  <picture><source media="(max-width:600px) and (orientation:portrait)" srcset="./snow-cover.webp"><img class="cover-scene" src="./snow-cover-wide.webp" alt="" fetchpriority="high"></picture>
  </div>
  <div class="cover-actions"><p class="home-caption"><strong>De 1 a 4 jugadores · 1 minuto</strong></p>
-  <div class="menu-actions"><button type="button" id="start" class="primary">Jugar</button><button type="button" id="openSettings" class="quiet">Configuración</button></div>
+  <div class="menu-actions"><button type="button" id="start" class="primary">Jugar</button><button type="button" id="openOnline" class="quiet">Jugar online</button><button type="button" id="openSettings" class="quiet">Configuración</button></div>
  </div>
 </section>
+<section id="online" class="menu" aria-labelledby="onlineTitle" hidden><div class="card onlineCard">
+ <div class="kicker">2 a 4 dispositivos</div><h2 id="onlineTitle">Jugar online</h2>
+ <div id="onlineForms">
+  <div class="onlineFields"><label>Tu nombre<input id="onlineName" autocomplete="off" maxlength="18" placeholder="Opcional" /></label>
+  <label>Jugadores al crear sala<select id="onlineMax"><option value="2">2 jugadores</option><option value="3">Hasta 3</option><option value="4" selected>Hasta 4</option></select></label></div>
+  <p id="onlineCurrentMode"></p><button type="button" id="createFrostRoom" class="primary">Crear sala</button>
+  <div class="onlineFields" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Código de sala<input id="onlineCode" autocomplete="off" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 cifras" /></label><button type="button" id="joinFrostRoom" class="quiet">Unirse</button></div>
+ </div>
+ <div id="onlineLobby" hidden>
+  <div id="frostRoomCode"></div><button type="button" id="copyFrostCode" class="quiet">Copiar código</button>
+  <p id="frostRoomMode"></p><ul id="frostRoomPlayers" class="onlineRoster"></ul>
+  <button type="button" id="frostRoomStart" class="primary">Empezar partida</button>
+ </div>
+ <p id="onlineStatus" role="status"></p><button type="button" id="leaveFrostRoom" class="quiet">Volver al menú</button>
+</div></section>
 <section id="setup" class="menu" aria-labelledby="setupTitle" hidden><div class="card setup-card">
  <h2 id="setupTitle">Configuración</h2>
  <div class="settings mode-row">
@@ -127,7 +162,7 @@
 <g id="targets"></g><path id="shadowAim" class="dottedBorder" hidden/><path id="aim" class="dottedAim" hidden/>
 <g id="launcher" class="snowLauncher" role="img" aria-label="Bola de nieve: desliza y suelta en movimiento"><ellipse cy="28" rx="37" ry="10" fill="#446d94" opacity=".34"/><circle r="34" fill="#22415c24" stroke="#fffde0" stroke-width="2" stroke-dasharray="3 5"/><circle r="24" fill="url(#ballGrad)" stroke="white" stroke-width="1.3"/><path d="M-10 -12q8-7 17-5m-21 7 1-2" stroke="white" stroke-linecap="round" stroke-width="4" fill="none" opacity=".83"/><circle r="37" fill="transparent"/></g>
 <g id="particles" pointer-events="none"></g><circle id="flight" r="19" fill="url(#ballGrad)" stroke="#efffff" stroke-width="1.5" pointer-events="none" hidden/>
-</svg></template><section class="duel" id="game" hidden aria-label="Partida de Multi-Frost"><header class="duelHead"><button id="back" class="quiet">Menú</button><div class="clock" id="clock" role="timer" aria-label="Tiempo de partida">1:00</div><small id="duelCount">En solitario</small></header><div class="duelProgress"><i id="meter"></i></div><div class="lanes" id="lanes"></div></section>
+</svg></template><section class="duel" id="game" hidden aria-label="Partida de Multi-Frost"><header class="duelHead"><button id="back" class="quiet">Menú</button><div class="clock" id="clock" role="timer" aria-label="Tiempo de partida">1:00</div><small id="duelCount">En solitario</small></header><div class="duelProgress"><i id="meter"></i></div><ul id="frostOnlineScores" class="onlineScores" aria-label="Puntuación online" hidden></ul><div class="lanes" id="lanes"></div></section>
 <section id="done" class="solved" hidden><div class="card"><div id="trophy" style="font-size:43px" aria-hidden="true">🏆</div><div class="kicker">Última bola lanzada</div><h2 id="winner"></h2><ol class="endList" id="rank"></ol><div class="endActions"><button id="new" class="quiet">Cambiar jugadores</button><button id="again" class="primary">Otra partida</button></div></div></section>
 </div><footer class="footer"><a id="menuCredit" href="https://www.youtube.com/@rafgim" target="_blank" rel="noopener noreferrer">© By Rafael Gimeno</a><span id="plainCredit" hidden>© By Rafael Gimeno</span></footer></main>
 <script>
@@ -235,7 +270,7 @@ function playSfx(kind,flightMs=350){
  }catch{}
 }
 function switchView(name){
- phase=name;for(const id of ['menu','setup','game','done'])$(id).hidden=id!==name;
+ phase=name;for(const id of ['menu','setup','online','game','done'])$(id).hidden=id!==name;
  $('menuCredit').hidden=name!=='menu';$('plainCredit').hidden=name==='menu';
 }
 function syncPlayerCount(){
@@ -317,6 +352,7 @@ function start(replay=false){
  act++;cancelAnimationFrame(clockRaf);clearTimeout(finalTimer);
  match={run:act,players:[],...(settings.mode==='add'?{arithmetic:[0,1].map(op=>arithmeticPool(settings.sumLimit,op)),firstOperator:Math.random()<.5?0:1}:settings.mode==='music'?{notes:shuffle(noteNames.slice())}:{deck:questions(100,settings.level)})};
  $('lanes').replaceChildren();$('lanes').dataset.count=String(settings.names.length);
+ $('frostOnlineScores').hidden=true;$('again').textContent='Otra partida';
  $('duelCount').textContent=settings.names.length===1?'En solitario':settings.names.length+' a la vez';
  for(let i=0;i<settings.names.length;i++){
   const p={...laneMarkup(i),name:settings.names[i],i,points:0,turn:0,phase:'ready',drag:null};
@@ -337,14 +373,17 @@ function tick(now){
  const run=act;phase='ending';
  $('clock').classList.add('final');
  for(const p of match.players){p.drag=null;hideAim(p);p.hint.textContent='¡Tiempo!'}
- finalTimer=setTimeout(()=>{if(run===act)end()},700);
+ if(!match.remote)finalTimer=setTimeout(()=>{if(run===act)end()},700);
 }
 function newQuestion(p){
  p.q=match.notes?drawMusic():match.arithmetic?drawArithmetic(p):drawMultiplication();
+ paintQuestion(p);
+}
+function paintQuestion(p){
  const q=p.q;
  delete p.el.dataset.outcome;
  p.phase='aim';p.drag=null;p.feedback.hidden=true;p.flight.setAttribute('hidden','');p.launcher.removeAttribute('hidden');p.hint.textContent='Desliza y suelta';hideAim(p);
- if(match.notes)p.question.innerHTML=staffMarkup(q.result);
+ if(match.notes||q.note!==undefined)p.question.innerHTML=staffMarkup(q.result);
  else p.question.textContent=q.a+' '+(q.op||'×')+' '+q.b+' = ?';
  p.targets.replaceChildren(...p.q.opts.map((n,i)=>target(p,n,i)));
 }
@@ -481,11 +520,15 @@ function throwBall(p,i,landing){
  p.phase='flight';p.launcher.setAttribute('hidden','');p.hint.textContent='¡Allá va!';hideAim(p);
  const duration=reduced?110:350;
  const a=arc(p.layout.anchor,landing),start=performance.now(),run=act;
+ const animate=after=>{
+  const ball=p.flight;ball.removeAttribute('hidden');playSfx('throw',duration);
+  function move(now){if(run!==act||phase==='done'||phase==='menu')return;const t=Math.min(1,(now-start)/duration);const q=onArc(a,t);ball.setAttribute('cx',q.x);ball.setAttribute('cy',q.y);ball.setAttribute('r',19-8*t);if(t<1){requestAnimationFrame(move);return}ball.setAttribute('hidden','');after()}
+  requestAnimationFrame(move);
+ };
+ if(match.remote){window.FrostOnline.shot(p,i,landing,animate);return}
  const win=p.q.opts[i]===p.q.result;
  if(win)p.points++;
- const ball=p.flight;ball.removeAttribute('hidden');playSfx('throw',duration);
- function move(now){if(run!==act||phase==='done'||phase==='menu')return;const t=Math.min(1,(now-start)/duration);const q=onArc(a,t);ball.setAttribute('cx',q.x);ball.setAttribute('cy',q.y);ball.setAttribute('r',19-8*t);if(t<1){requestAnimationFrame(move);return}ball.setAttribute('hidden','');resolve(p,i,landing,win,run)}
- requestAnimationFrame(move)
+ animate(()=>resolve(p,i,landing,win,run));
 }
 function resolve(p,i,landing,win,run){
  p.phase='feedback';p.scoreEl.textContent=String(p.points);p.el.dataset.outcome=win?'point':'miss';
@@ -496,7 +539,7 @@ function resolve(p,i,landing,win,run){
  detail.textContent=win?'¡Acierto!':(i<0?'Fuera · ':'')+'Era '+p.q.result;
  msg.replaceChildren(title,detail);msg.className='feedback '+(win?'good':'bad');msg.hidden=false;p.hint.textContent='';
  playSfx(win?'hit':'miss');burst(p,landing,win,run);
- setTimeout(()=>{if(run!==act||phase!=='game'||performance.now()>=deadline)return;p.turn++;newQuestion(p);resize(p)},reduced?680:760)
+ if(!match.remote)setTimeout(()=>{if(run!==act||phase!=='game'||performance.now()>=deadline)return;p.turn++;newQuestion(p);resize(p)},reduced?680:760)
 }
 function burst(p,pt,win,run){
  const root=p.particles;root.replaceChildren();if(reduced)return;const start=performance.now();
@@ -526,7 +569,7 @@ function updateModeHint(){
 $('openSettings').onclick=()=>{switchView('setup');$('mode').focus()};
 $('closeSettings').onclick=()=>{switchView('menu');$('openSettings').focus()};
 $('setup').addEventListener('keydown',e=>{if(e.key==='Escape')$('closeSettings').click()});
-$('start').onclick=$('startSetup').onclick=()=>start();$('again').onclick=()=>start(true);$('new').onclick=()=>menu(true);$('back').onclick=()=>menu(false);
+$('start').onclick=$('startSetup').onclick=()=>start();$('again').onclick=()=>match?.remote?window.FrostOnline.goRoom():start(true);$('new').onclick=()=>match?.remote?window.FrostOnline.exit():menu(true);$('back').onclick=()=>match?.remote?window.FrostOnline.exit():menu(false);
 $('audio').onclick=()=>{
  sound=!sound;musicUnlocked=true;$('audio').textContent=sound?'🔊':'🔇';
  $('audio').setAttribute('aria-label',sound?'Silenciar':'Activar sonido');
@@ -539,4 +582,4 @@ if(!root.requestFullscreen||!document.fullscreenEnabled)$('full').hidden=true;
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen()}catch{}};
 document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa');match?.players.forEach(resize)});
 new ResizeObserver(()=>match?.players.forEach(resize)).observe($('lanes'));renderNames();
-</script></body></html>
+</script><script src="./online.js?v=1" defer></script></body></html>
