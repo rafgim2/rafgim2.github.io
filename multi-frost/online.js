@@ -15,7 +15,7 @@ function stopSocket(){
 }
 function open(){
  stopSocket();userRequested=true;switchView('online');useTune('menu');showRoom();
- const current=node('mode').value;
+ const current=node('mode').value||'multiply';
  node('onlineCurrentMode').textContent='Reto al crear: '+modeText[current]+(current==='add'?' hasta '+node('sumLimit').value:'')+' · Se cambia en Configuración.';
  status('Crea una sala o introduce el código que te han dado.');
  node('onlineName').focus();
@@ -164,7 +164,7 @@ window.FrostOnline={
 node('openOnline').onclick=open;
 node('leaveFrostRoom').onclick=exit;
 node('createFrostRoom').onclick=()=>connect({t:'create',name:node('onlineName').value,max:Number(node('onlineMax').value),
- mode:node('mode').value,level:node('level').value,sumLimit:Number(node('sumLimit').value)});
+ mode:node('mode').value||'multiply',level:node('level').value,sumLimit:Number(node('sumLimit').value)});
 node('joinFrostRoom').onclick=()=>{
  const code=node('onlineCode').value.trim();
  if(!/^\d{6}$/.test(code)){status('Escribe un código de seis cifras.');node('onlineCode').focus();return}
