@@ -15,33 +15,39 @@ const keyLabels=['W A S D · Q / E','↑ ← ↓ → · , / .','I J K L · U / O
 const symbols=['↑','←','↓','→'], moves=['arriba','izquierda','abajo','derecha'];
 const canvas=$('#board'),boardCtx=canvas.getContext('2d');
 const view3dCanvas=$('#rp-live'),minimapCanvas=$('#rp-minimap'),floorMath=$('#math-statement'),floorChallenge=$('#challenge'),floorStaff=$('#staff'),floorHead=$('#head'),floorVerdict=$('#quiz-verdict'),replay3d=window.MultiFastReplay;
-let cameraTargetSolo=true;
-let chosenView='2d',roundView='2d',chosenChase=false,chosenLocalChase=false;
+const cameraOptions=['2d','3d','chase','cycle'];
+const cameraByMode={solo:'2d',local:'2d',online:'2d'};
+let cameraTarget='solo',roundView='2d',seriesCamera='2d',cameraRound=0;
 try{
- if(localStorage.getItem('multi-fast-arena-view')==='3d')chosenView='3d';
- chosenChase=localStorage.getItem('multi-fast-solo-chase')==='on';
- chosenLocalChase=localStorage.getItem('multi-fast-local-chase')==='on';
+ const oldView=localStorage.getItem('multi-fast-arena-view')==='3d'?'3d':'2d';
+ for(const key of Object.keys(cameraByMode)){
+  const saved=localStorage.getItem('multi-fast-camera-'+key);
+  cameraByMode[key]=cameraOptions.includes(saved)?saved:
+   key!=='online'&&localStorage.getItem('multi-fast-'+key+'-chase')==='on'?'chase':oldView;
+ }
 }catch{}
+function chooseRoundCamera(gameType,newSeries){
+ if(newSeries){seriesCamera=cameraByMode[gameType];cameraRound=0;}else cameraRound++;
+ const selected=seriesCamera==='cycle'?cameraOptions[cameraRound%3]:seriesCamera;
+ roundView=!replay3d?'2d':selected==='chase'&&gameType==='local'?'split':selected;
+}
 const refreshViewChoice=()=>{
  const chase=$('[data-view="chase"]'),hint=$('#rp-chase-hint');
- const selection=(cameraTargetSolo?chosenChase:chosenLocalChase)?'chase':chosenView;
+ const selection=cameraByMode[cameraTarget];
  $('#rp-view-label').textContent=tr('VISTA DE LA PARTIDA');
- chase.textContent=tr(cameraTargetSolo?'Cámara trasera':'Cámara trasera · pantalla dividida');
- hint.hidden=selection!=='chase';hint.textContent=tr(cameraTargetSolo?'Gira con ← y →. La moto avanza sola.':'Cada jugador tiene una cámara encima de sus controles.');
+ chase.textContent=tr(cameraTarget==='local'?'Cámara trasera · pantalla dividida':'Cámara trasera');
+ hint.hidden=!['chase','cycle'].includes(selection);
+ hint.textContent=tr(selection==='cycle'?'Ronda 1: 2D · Ronda 2: 3D · Ronda 3: cámara trasera. Si la serie sigue, el ciclo se repite.':
+  cameraTarget==='local'?'Cada jugador tiene una cámara encima de sus controles.':
+  cameraTarget==='online'?'La cámara solo cambia en tu pantalla.':'Gira con ← y →. La moto avanza sola.');
  view3dCanvas.setAttribute('aria-label',tr(roundView==='chase'?'Vista desde detrás de tu moto':'Vista 3D de la pista'));
  $$('#rp-view-pick button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===selection)));
 };
 $('#rp-view-pick').addEventListener('click',e=>{
  const b=e.target.closest('[data-view]');if(!b||b.hidden)return;
- const useChase=b.dataset.view==='chase';
- if(cameraTargetSolo)chosenChase=useChase;else chosenLocalChase=useChase;
- if(!useChase)chosenView=b.dataset.view;
+ cameraByMode[cameraTarget]=b.dataset.view;
  refreshViewChoice();
- try{
-  localStorage.setItem('multi-fast-arena-view',chosenView);
-  localStorage.setItem('multi-fast-solo-chase',chosenChase?'on':'off');
-  localStorage.setItem('multi-fast-local-chase',chosenLocalChase?'on':'off');
- }catch{}
+ try{localStorage.setItem('multi-fast-camera-'+cameraTarget,b.dataset.view);}catch{}
 });
 document.addEventListener('mf-language-change',refreshViewChoice);
 
@@ -96,7 +102,7 @@ function registration(){
 }
 $('#players').addEventListener('click',e=>{const b=e.target.closest('[data-count]');if(!b)return;n=+b.dataset.count;registration();});
 function refreshOpponent(){
- $$('#opponent-pick button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.opponent==='solo')===cameraTargetSolo)));
+ $$('#opponent-pick button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.opponent===cameraTarget)));
  $$('#difficulties button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.level===chosenDifficulty)));
  $('#solo-difficulty').hidden=!soloMenu;$('#local-count').hidden=soloMenu;
  $('.setup-players').classList.toggle('solo-settings',soloMenu);
@@ -106,13 +112,25 @@ function refreshOpponent(){
  $('#live-count').textContent=soloMenu?tr('1 JUGADOR'):tr('LOCAL');refreshViewChoice();registration();
 }
 $('#opponent-pick').addEventListener('click',e=>{
- const b=e.target.closest('[data-opponent]');if(!b)return;cameraTargetSolo=b.dataset.opponent==='solo';
+ const b=e.target.closest('[data-opponent]');if(!b)return;cameraTarget=b.dataset.opponent;paintSettingsStart();
  $$('#opponent-pick button').forEach(button=>button.setAttribute('aria-pressed',String(button===b)));refreshViewChoice();
 });
 $('#difficulties').addEventListener('click',e=>{
  const b=e.target.closest('[data-level]');if(!b)return;chosenDifficulty=b.dataset.level;refreshOpponent();
 });
 let menuScreen='home',settingsFrom='home',settingsTab='game',homeFocus='solo';
+function settingsPlayMode(){return settingsFrom==='online'?'online':settingsFrom==='play'?(soloMenu?'solo':'local'):cameraTarget;}
+function paintSettingsStart(){
+ const target=settingsPlayMode();
+ $('#settings-start').textContent=tr(target==='online'?'Jugar online':target==='local'?'Jugar en local':'Jugar');
+}
+$('#settings-start').addEventListener('click',()=>{
+ const target=settingsPlayMode();
+ if(target==='online'){showMenuScreen('online');return;}
+ soloMenu=target==='solo';refreshOpponent();paintPlayMenuTitle();
+ if(canStartLocal()){start();return;}
+ showMenuScreen('play');$('#names input:placeholder-shown')?.focus();
+});
 function setSettingsTab(tab){
  settingsTab=tab;
  $$('[data-settings-panel]').forEach(panel=>{panel.hidden=panel.dataset.settingsPanel!==tab;});
@@ -140,8 +158,8 @@ $('#lobby').addEventListener('click',event=>{
  }
  if(action==='settings'){
   settingsFrom=menuScreen;
-  if(menuScreen==='play')cameraTargetSolo=soloMenu;
-  refreshOpponent();setSettingsTab('game');
+  cameraTarget=menuScreen==='online'?'online':soloMenu?'solo':'local';
+  refreshOpponent();paintSettingsStart();setSettingsTab('game');
  }
  if(action==='return'){showMenuScreen(settingsFrom);return;}
  showMenuScreen(action);
@@ -282,7 +300,7 @@ function setNote(index){
  $('#ledger').style.display=index===0?'':'none';
 }
 function resetDeck(){
- const deck=$('#deck'),split=!online?.active&&!roundSolo&&chosenLocalChase&&!!replay3d;
+ const deck=$('#deck'),split=roundView==='split';
  deck.style.setProperty('--n',online?.active?1:riders.length);
  deck.dataset.splitCount=split?String(riders.length):'';
 
@@ -317,7 +335,6 @@ function controls(){
 }
 function setMode(m){
  if(m==='count'){
-  roundView=online?.active?chosenView:soloRunning()?(chosenChase?'chase':chosenView):(chosenLocalChase&&replay3d?'split':chosenView);
   replay3d?.close();replay3d?.reset();
  }
  if(m==='setup'){replay3d?.close();replay3d?.reset();}
@@ -348,7 +365,7 @@ function start(replay=false){
  saveLocalSetup();
  riders=registered.map((name,i)=>({id:i,name,color:colors[i],steer:null,snapHeading:null,distance:0,speedPct:0,creditUntil:0,correct:0,alive:true,cpu:roundSolo&&i===1}));
  if(roundSolo)window.MultiFastSolo.setup(riders[1]);
- resetDeck();setMode('count');
+ chooseRoundCamera(roundSolo?'solo':'local',!replay);resetDeck();setMode('count');
  const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight);
  W=roundView==='split'?64:aspect>=1?64:Math.max(32,Math.round(64*aspect));H=roundView==='split'?36:aspect<1?64:Math.max(21,Math.round(64/aspect));
  const seeds=[[.13,.28,3],[.86,.72,1],[.13,.57,3],[.86,.43,1]].map(([x,y,d])=>[Math.floor(x*W),Math.floor(y*H),d]),t=performance.now();startAt=t+2460;endAt=startAt+ROUND;nextQuiz=startAt+1900;
@@ -831,7 +848,7 @@ function render(t,dt){
   const math=showFloorQuiz&&!floorMath.hidden?floorMath.textContent:'';
   const noteY=showFloorQuiz&&!floorStaff.hasAttribute('hidden')?Number(floorHead.getAttribute('cy')):null;
   const verdict=showFloorQuiz&&!floorVerdict.hidden?floorVerdict.textContent:'';
-  replay3d.paintLive(view3dCanvas,t,riders,[W-1,H-1],impacts,positionAt,mode,startAt,math,noteY,roundView==='chase',lessMotion,verdict,floorVerdict.dataset.truth==='true',minimapCanvas);
+  replay3d.paintLive(view3dCanvas,t,riders,[W-1,H-1],impacts,positionAt,mode,startAt,math,noteY,roundView==='chase',lessMotion,verdict,floorVerdict.dataset.truth==='true',minimapCanvas,online?.active?online.me:0);
   sparks.length=0;rings.length=0;impacts=impacts.filter(p=>t-p.at<IMPACT_MS);
   return;
  }
@@ -897,7 +914,7 @@ document.addEventListener('visibilitychange',()=>{
 resize();requestAnimationFrame(frame);
 
 document.addEventListener('mf-language-change',()=>{
- if(mode==='setup'){refreshOpponent();paintPlayMenuTitle();refreshNotes();$('#practice').textContent=tr((audio?.currentTime||0)<scaleUntil?'♫ Sonando…':'♫ Escuchar las notas');}
+ if(mode==='setup'){refreshOpponent();paintPlayMenuTitle();paintSettingsStart();refreshNotes();$('#practice').textContent=tr((audio?.currentTime||0)<scaleUntil?'♫ Sonando…':'♫ Escuchar las notas');}
  $('#mute').setAttribute('aria-label',tr(muted?'Activar sonido':'Silenciar sonido'));
  $('#mute span:last-child').textContent=tr(muted?'Activar sonido':'Silenciar sonido');
 });

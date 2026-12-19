@@ -90,6 +90,7 @@
  function begin(m){
   resetSeriesScreen();
   if(dialog.open)dialog.close();if($('#finish').open)$('#finish').close();
+  chooseRoundCamera('online',!online.active);
   if(!online.active){localN=n;online.ownWins=0;}
   roundCanContinue=false;roundAdvanceRequested=false;
   online.active=true;online.me=m.me;host=m.host;token=null;stamp=0;online.beat=0;lastLive=-1;questionKey='';shownStatus='';submittedQuestion=null;

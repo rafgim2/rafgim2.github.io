@@ -1,4 +1,9 @@
 const mfTranslations=Object.freeze({
+ "Jugar": ["Play", "開始遊玩"],
+ "Jugar en local": ["Play locally", "本機遊玩"],
+ "Cámara alterna": ["Rotating camera", "輪換視角"],
+ "Ronda 1: 2D · Ronda 2: 3D · Ronda 3: cámara trasera. Si la serie sigue, el ciclo se repite.": ["Round 1: 2D · Round 2: 3D · Round 3: chase camera. The cycle repeats if the series continues.", "第 1 局：2D・第 2 局：3D・第 3 局：追尾視角。若系列賽繼續，將循環切換。"],
+ "La cámara solo cambia en tu pantalla.": ["The camera only changes on your screen.", "視角只會在你的螢幕上切換。"],
  "Menú principal": ["Main menu", "主選單"],
  "Jugar online": ["Play online", "線上遊玩"],
  "Configuración": ["Settings", "設定"],
