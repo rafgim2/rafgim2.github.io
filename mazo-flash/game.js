@@ -11,7 +11,7 @@ const tracks={menu:$('audio-menu'),game:$('audio-game')};
 const victory=victoryAudio($('audio-win'),getAudioContext);
 const magicTrack=victoryAudio($('audio-magic'),getAudioContext);
 const MAGIC_FLIGHT_MS=2350, FINAL_FANFARE_AT=1.12; // seconds into vuelo-y-victoria-112.mp3
-let finalFlightActive=false,flightHasFinalMix=false,cancelFlightCue,confettiFrame=0;
+let finalFlightActive=false,flightHasFinalMix=false,cancelFlightCue,confettiFrame=0,finalLanding=null;
 function clearFlightCue(keepMix=false){
  if(!keepMix){magicTrack.stop();flightHasFinalMix=false;cancelAnimationFrame(confettiFrame);}
  cancelFlightCue?.();cancelFlightCue=null;
@@ -111,7 +111,7 @@ function configChanged(rebuild=false){
   const el=document.createElement('input');el.type='text';el.placeholder=t('Jugador')+' '+(i+1);el.setAttribute('aria-label',el.placeholder);el.maxLength=18;el.value=names[i];el.addEventListener('input',()=>{names[i]=el.value;});$('names').appendChild(el);
  }}
 }
-function stop(){endMagicFocus();clearWinnerCue();$('winner-confetti').replaceChildren();document.querySelectorAll('.fly-card,.turn-pass').forEach(e=>e.remove());ticket++;clearTimeout(timeout);clearTimeout(botTimer);cancelAnimationFrame(frame);model=null;}
+function stop(){finalLanding=null;endMagicFocus();clearWinnerCue();$('winner-confetti').replaceChildren();document.querySelectorAll('.fly-card,.turn-pass').forEach(e=>e.remove());ticket++;clearTimeout(timeout);clearTimeout(botTimer);cancelAnimationFrame(frame);model=null;}
 function later(f,ms){const id=ticket;clearTimeout(timeout);timeout=setTimeout(()=>{if(id===ticket&&model)f()},ms);}
 function menu(){closeOnline();stop();configChanged();swap('menu');$('start').focus({preventScroll:true});}
 function labels(){
@@ -238,7 +238,8 @@ function flyDeal(player,finale=false){
   {transform:'translate('+(dx*.50)+'px,'+(dy*.48-15)+'px) rotate(10deg) scale(1)',opacity:1,offset:.56},
   {transform:'translate('+dx+'px,'+dy+'px) rotate(90deg) scale(.62)',opacity:.48}
  ],{duration,easing:finale?'linear':'cubic-bezier(.30,.64,.34,1)',fill:'both'});
- anim.addEventListener('finish',()=>el.remove(),{once:true});
+ if(finale)finalLanding={anim,el};
+ else anim.addEventListener('finish',()=>el.remove(),{once:true});
  anim.addEventListener('cancel',()=>el.remove(),{once:true});
  return duration;
 }
@@ -368,7 +369,7 @@ function showFinish(player,practice){
  const orbit=document.createElement('span');
  orbit.className='party-orbit';orbit.setAttribute('aria-hidden','true');
  orbit.innerHTML='<span class="party-card"><b class="party-face party-front">ϟ</b><b class="party-face party-back">✦</b></span>';
- c.replaceChildren(orbit,headline,subline);promoteCard();
+ c.replaceChildren(orbit,headline,subline);
  $('board').classList.add('party-live');
 }
 function finishAfterLanding(player,flight,practice,done,pileTotal){
@@ -378,7 +379,20 @@ function finishAfterLanding(player,flight,practice,done,pileTotal){
  $('feedback').textContent='';
  set('stageLabel',practice?'FIN DE LA PARTIDA':'¡Última carta!');
  const reveal=()=>{if(pileTotal!==undefined)renderPile(pileTotal);showFinish(player,practice);cueWinner();later(done,2000);};
- if(flight>0)later(reveal,flight+25);else reveal();
+ const landing=finalLanding;
+ finalLanding=null;
+ if(landing){
+  const round=model;
+  let settled=false;
+  const land=()=>{
+   if(settled)return;
+   settled=true;
+   if(model===round&&model.phase==='finishing')reveal();
+   landing.el.remove();
+  };
+  landing.anim.addEventListener('finish',land,{once:true});
+  later(land,flight+120); // Backup for a throttled browser tab.
+ }else if(flight>0)later(reveal,flight);else reveal();
 }
 function syncConfetti(track,offset,fallbackMs){
  if($('board').classList.contains('confetti-live'))return;
@@ -407,21 +421,24 @@ function fillCelebration(origin){
  const board=$('board').getBoundingClientRect();
  const card=origin.getBoundingClientRect();
  const cx=(card.left+card.width/2-board.left)/Math.max(1,board.width)*100;
- const cy=(card.top+card.height/2-board.top)/Math.max(1,board.height)*100;
+ const cy=card.top+card.height/2-board.top;
+ // Keep trajectories in a stable coordinate space when scores replace the controls.
+ layer.style.setProperty('--rain-distance',Math.ceil(Math.max(board.height,window.innerHeight))+28+'px');
  const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
  for(let i=0;i<burstCount+rainCount;i++){
   const burst=i<burstCount,piece=document.createElement('i');
   const w=between(4,11);
   piece.className=burst?'party-burst':'party-rain';
-  if(i%5===0)piece.classList.add('party-foil');
   if(i%4===0)piece.classList.add('party-dot');
+  const span=burst?between(.86,1.8):between(3.1,7.2);
+  const phase=(i-burstCount+between(.1,.9))/rainCount;
   for(const [k,v] of Object.entries({
    '--x':css(burst?clamp(cx+between(-16,16),5,95):between(1,99),'%'),
-   '--y':css(burst?clamp(cy+between(-9,9),10,84):-4,'%'),
+   '--y':css(burst?clamp(cy+between(-.09,.09)*board.height,24,Math.max(24,board.height-28)):-20,'px'),
    '--c':palette[Math.floor(Math.random()*palette.length)],
    '--w':css(w*(burst?1.26:1),'px'),'--h':css(i%4===0?w:between(8,17),'px'),
-   '--d':css(burst?(i<16?0:between(0,.26)):between(-6,2.4),'s'),
-   '--span':css(burst?between(.86,1.8):between(3.1,7.2),'s'),
+   '--d':css(burst?(i<16?0:between(0,.26)):-phase*span,'s'),
+   '--span':css(span,'s'),
    '--wind':css(burst?Math.min(board.width*.54,380)*between(-1,1):between(-62,62),'px'),
    '--lift':css(burst?between(-155,-34):between(-18,10),'px'),
    '--spin':css(between(-730,760),'deg')
@@ -433,8 +450,9 @@ function fillCelebration(origin){
 function end(i){
  const m=model;if(!m)return;m.phase='end';clearTimeout(timeout);cancelAnimationFrame(frame);const solo=m.players.length===1;if(!solo)wins[i]++;
  if(!winnerAnnounced)showFinish(m.players[i],solo);
- const order=[...m.players].sort((a,b)=>a.hand-b.hand||b.ok-a.ok);$('scores').replaceChildren();
- for(const p of order){const li=document.createElement('li'),b=document.createElement('b'),num=document.createElement('strong'),detail=document.createElement('small');b.textContent=p.name;num.textContent=solo?p.ok+'/'+m.round:p.hand+' '+t(p.hand===1?'carta':'cartas');detail.textContent=p.ok+' '+t('aciertos')+' · '+p.wrong+' '+t('errores')+(!solo?' · 🏆 '+wins[m.players.indexOf(p)]+' '+t('victorias'):'');li.append(b,num,detail);$('scores').append(li);}
+ const order=[...m.players].sort((a,b)=>a.hand-b.hand||b.ok-a.ok),rows=document.createDocumentFragment();
+ for(const p of order){const li=document.createElement('li'),b=document.createElement('b'),num=document.createElement('strong'),detail=document.createElement('small');b.textContent=p.name;num.textContent=solo?p.ok+'/'+m.round:p.hand+' '+t(p.hand===1?'carta':'cartas');detail.textContent=p.ok+' '+t('aciertos')+' · '+p.wrong+' '+t('errores')+(!solo?' · 🏆 '+wins[m.players.indexOf(p)]+' '+t('victorias'):'');li.append(b,num,detail);rows.append(li);}
+ $('scores').replaceChildren(rows);
  const centerHeight=$('center').getBoundingClientRect().height;
  if(centerHeight>0)$('board').style.setProperty('--finished-center',centerHeight+'px');
  swap('result');cueWinner();$('board').classList.add('celebrate'); $('again').focus({preventScroll:true});

@@ -6,7 +6,7 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
 @media(max-width:670px){.hero{background-position:center,74% 0;background-size:cover,auto 69%}.hero .hero-text h1{white-space:nowrap;font-size:clamp(2.35rem,11vw,5.2rem)}}
 .board .pad[data-verdict=correct]{background:linear-gradient(150deg,#27df85,#057440 85%);border:2px solid #bcffcf;color:#041e13;box-shadow:inset 0 0 0 2px #c4ffbf65,0 0 17px #1cff674f;opacity:1}.board .pad[data-verdict=wrong]{background:linear-gradient(150deg,#ff647b,#b0183e 85%);border:2px solid #ffc0ca;color:#24050e;box-shadow:inset 0 0 0 2px #ffd5db68,0 0 17px #ff486653;opacity:1}.pill-verdict{min-width:0;font-size:clamp(.65rem,1.35vw,.92rem);line-height:1.04;background:#fff9f0e8;padding:2px .4em;border-radius:20px;max-width:100%}.board .pad[data-verdict]:not([data-verdict=""]) small{font-weight:900;color:#140b12}.board .pad[data-verdict]:not([data-verdict=""]) .hand{font-size:clamp(1rem,3vw,1.65rem)}
 .result{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#71376c 0%,#301941 48%,#231235 85%);border-color:#b28871}.result .victory-banner,.result ol,.result .actions{position:relative;z-index:2}.victory-banner{text-align:center}.win-emblem{position:relative;display:grid;place-items:center;width:clamp(86px,16vw,142px);height:clamp(83px,15vw,137px);margin:2px auto 16px}.win-emblem i,.win-emblem b{position:absolute;width:58%;height:85%;border:2px solid #fff0aa;border-radius:15px;box-shadow:0 6px 0 #794e41,0 0 32px #ffa7315c;background:#733b85}.win-emblem i:first-child{transform:translateX(-22%) rotate(-22deg)}.win-emblem i:nth-child(2){transform:translateX(22%) rotate(22deg);background:#443883}.win-emblem b{display:grid;place-items:center;font-size:clamp(2.7rem,8vw,5.5rem);color:#542147;background:linear-gradient(160deg,#fff1bc,#ffc978 72%,#ee795f);transform:rotate(-5deg);line-height:1}
-.victory-banner h2{color:#fff3c9;text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 4px 0 #8e3c70,0 0 22px #ffc06a5c}.result #winner-confetti{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}.celebrate .win-emblem{animation:win-card-in .86s cubic-bezier(.15,.83,.26,1) both}.celebrate .victory-banner h2{animation:win-name-in .65s .17s ease-out both}.celebrate #winner-confetti i{position:absolute;top:-18px;left:var(--x);width:9px;height:15px;border-radius:3px;background:var(--c);transform:rotate(var(--r));animation:win-confetti 2.85s var(--d) ease-in both}
+.victory-banner h2{color:#fff3c9;text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 4px 0 #8e3c70,0 0 22px #ffc06a5c}.result #winner-confetti{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}.celebrate .win-emblem{animation:win-card-in .86s cubic-bezier(.15,.83,.26,1) both}.celebrate .victory-banner h2{animation:win-name-in .65s .17s ease-out both}
 @keyframes win-card-in{from{transform:translateY(-42px) rotate(-23deg) scale(.52);opacity:0}60%{transform:translateY(3px) rotate(7deg) scale(1.13);opacity:1}to{transform:none;opacity:1}}@keyframes win-name-in{from{transform:translateY(12px) scale(.92);opacity:0}to{transform:none;opacity:1}}@keyframes win-confetti{0%{translate:0 0;opacity:0}10%{opacity:1}83%{opacity:.92}100%{translate:35px 750px;rotate:370deg;opacity:0}}
 .board .pad[data-verdict=wrong] .name,.board .pad[data-verdict=wrong] .hand,.board .pad[data-verdict=wrong] small{color:#fff7f9;text-shadow:0 1px 3px #4d031e}.board .pad[data-verdict=correct] .name,.board .pad[data-verdict=correct] .hand,.board .pad[data-verdict=correct] small{color:#fff;text-shadow:0 1px 3px #004a2e}
 .board .pad[data-first=true]{border:2px solid #fff3a7;box-shadow:inset 0 0 0 2px #e3ffa89e,0 0 23px #74ff78a1}.board .pad[data-first=true] .pill-verdict{background:#fff3a7;color:#234820}
@@ -191,7 +191,8 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
  background:radial-gradient(circle at 38% 30%,#fffdfa 1%,#ffe4a0 33%,#ffb972 60%,#d89cff 90%)
 }
 .party-back{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#52246f,#52246f 7px,#733aa0 7px,#733aa0 14px);color:#ffdc91}
-.board.party-live .party-card{animation:party-twirl 3.1s -.16s linear infinite}
+.board.party-live .party-card{animation:party-twirl 3.1s -.16s linear infinite;will-change:transform}
+.board.party-live .card[data-state=finisher]>:not(.party-orbit){animation:appear .24s ease-out both}
 .board.party-live .party-orbit::before{animation:party-spark 2.4s ease-in-out infinite alternate}
 .board.party-live .party-orbit::after{animation:party-spark 1.8s .27s ease-in-out infinite alternate-reverse}
 @keyframes party-twirl{
@@ -207,30 +208,30 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
  transition:opacity .28s ease;z-index:0
 }
 .board.party-live #party-lights{opacity:1}
-#party-lights::before,#party-lights::after{content:'';position:absolute;inset:-12% -20%;opacity:.64;transform-origin:50% 45%}
+#party-lights::before,#party-lights::after{content:'';position:absolute;inset:-5% -10%;opacity:.64;transform-origin:50% 45%}
 #party-lights::before{background:radial-gradient(ellipse at 34% 39%,#ffc871c9 0%,transparent 40%),radial-gradient(ellipse at 72% 66%,#b07dffc9 0%,transparent 37%)}
 #party-lights::after{background:radial-gradient(ellipse at 71% 28%,#89ffde96 0%,transparent 37%),radial-gradient(ellipse at 19% 73%,#ec7fc4af 0%,transparent 33%)}
 .board.party-live #party-lights::before{animation:party-sweep 8s ease-in-out infinite alternate}
 .board.party-live #party-lights::after{animation:party-sweep 5.7s -2s ease-in-out infinite alternate-reverse}
-@keyframes party-sweep{from{transform:translate3d(-9%,1%,0) rotate(-13deg) scale(1.06);opacity:.45}to{transform:translate3d(8%,3%,0) rotate(15deg) scale(1.13);opacity:.77}}
+@keyframes party-sweep{from{transform:translate3d(-7%,1%,0) rotate(-7deg);opacity:.45}to{transform:translate3d(6%,2%,0) rotate(8deg);opacity:.77}}
 .board.party-live #center{position:relative;z-index:2}
-.board #winner-confetti{container-type:size;z-index:4}
+.board #winner-confetti{contain:layout paint;z-index:4}
 .board #winner-confetti i{position:absolute;top:var(--y);left:var(--x);height:var(--h);width:var(--w);background:var(--c);border-radius:1.5px;opacity:0}
 .board.confetti-live #winner-confetti i.party-rain{animation:party-fall var(--span) var(--d) linear infinite}
 .board.confetti-live #winner-confetti i.party-burst{animation:party-bloom var(--span) var(--d) cubic-bezier(.15,.55,.3,1) both}
 .board.confetti-live #winner-confetti .party-dot{border-radius:50%}
-.board.confetti-live #winner-confetti .party-foil{box-shadow:0 0 8px var(--c)}
+
 @keyframes party-fall{
- 0%{transform:translate3d(0,-18px,0) rotateZ(0) rotateY(0);opacity:0}
+ 0%{transform:translate3d(0,-18px,0) rotate(0);opacity:0}
  12%{opacity:.9}
  77%{opacity:.84}
- 100%{transform:translate3d(var(--wind),calc(100cqh + 28px),0) rotateZ(var(--spin)) rotateY(540deg);opacity:0}
+ 100%{transform:translate3d(var(--wind),var(--rain-distance),0) rotate(var(--spin));opacity:0}
 }
 @keyframes party-bloom{
  0%{transform:translate3d(0,0,0) scale(.88);opacity:1}
  17%{opacity:1}
  45%{transform:translate3d(calc(var(--wind)*.65),var(--lift),0) rotateZ(calc(var(--spin)*.52));opacity:.95}
- 100%{transform:translate3d(var(--wind),105px,0) rotateZ(var(--spin)) rotateY(480deg);opacity:0}
+ 100%{transform:translate3d(var(--wind),105px,0) rotate(var(--spin));opacity:0}
 }
 @media(max-height:500px) and (orientation:landscape){
  .board #card .party-orbit{height:50px}
