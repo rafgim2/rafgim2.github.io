@@ -116,7 +116,129 @@
 footer .credit-link {display:none}
 main:has(> #menu:not([hidden])) + footer .credit-link {display:inline}
 main:has(> #menu:not([hidden])) + footer .credit-text {display:none}
-</style><script type="module" src="game.js?v=hand3"></script></head><body>
+/* Fit the menu and game to the actual fullscreen viewport. Settings and rooms keep normal scrolling. */
+:root:is(:fullscreen,.fit-fullscreen) body:has(:is(#menu,#play):not([hidden])) {min-height:0}
+:root:is(:fullscreen,.fit-fullscreen) .shell:has(:is(#menu,#play):not([hidden])) {
+  width:100%;height:100vh;height:100dvh;min-height:0;max-width:1800px;
+  padding-inline:max(clamp(8px,2.4vw,36px),env(safe-area-inset-left),env(safe-area-inset-right));
+  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+}
+:root:is(:fullscreen,.fit-fullscreen) .shell:has(:is(#menu,#play):not([hidden])) > :is(header,footer) {flex:none}
+:root:is(:fullscreen,.fit-fullscreen) .shell:has(:is(#menu,#play):not([hidden])) header {padding-block:clamp(3px,1.3dvh,14px)}
+:root:is(:fullscreen,.fit-fullscreen) .shell:has(:is(#menu,#play):not([hidden])) footer {padding:clamp(3px,1.2dvh,12px) 0}
+:root:is(:fullscreen,.fit-fullscreen) main:has(> :is(#menu,#play):not([hidden])),
+:root:is(:fullscreen,.fit-fullscreen) :is(#menu,#play):not([hidden]) {display:flex;flex:1 1 0;min-height:0;flex-direction:column}
+:root:is(:fullscreen,.fit-fullscreen) #menu .hero {flex:1 1 0;min-height:0;border-radius:clamp(12px,4dvh,32px)}
+:root:is(:fullscreen,.fit-fullscreen) #menu .hero-text {padding:clamp(12px,4dvh,64px) clamp(12px,5vw,76px)}
+:root:is(:fullscreen,.fit-fullscreen) #menu .hero h1 {font-size:clamp(2rem,min(13dvh,13vw),8rem)}
+:root:is(:fullscreen,.fit-fullscreen) #menu .lead {margin:clamp(7px,2dvh,18px) 0;font-size:clamp(.89rem,min(3.9dvh,4.7vw),1.55rem)}
+:root:is(:fullscreen,.fit-fullscreen) #menu .tag {margin-bottom:clamp(3px,1.4dvh,12px)}
+:root:is(:fullscreen,.fit-fullscreen) #menu .menu-info {margin:clamp(2px,1.25dvh,12px) 0;padding:3px 4px;line-height:1.15}
+:root:is(:fullscreen,.fit-fullscreen) #play :is(.hud,.track,.play-note) {flex:none}
+:root:is(:fullscreen,.fit-fullscreen) #play .board {flex:1 1 0;min-height:0}
+:root:is(:fullscreen,.fit-fullscreen) #play .board:not(.finished) #center {flex:1 1 0;min-height:0;justify-content:center;padding-block:6px 0}
+:root:is(:fullscreen,.fit-fullscreen) #play .board #lanes {flex:none}
+:root:is(:fullscreen,.fit-fullscreen) #play .board.finished #center {flex:1 1 0;min-height:0;padding:4px 8px;justify-content:center}
+:root:is(:fullscreen,.fit-fullscreen) #play .board.finished #result {flex:none;margin-bottom:clamp(3px,1.3dvh,12px)}
+:root:is(:fullscreen,.fit-fullscreen) #play .board.finished #result ol {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));
+  gap:4px;margin-bottom:6px;
+}
+:root:is(:fullscreen,.fit-fullscreen) #play .board.finished #result li {padding:4px 6px}
+:root:is(:fullscreen,.fit-fullscreen) #play .board.finished .actions button {min-height:37px;padding:4px 9px}
+:root:is(:fullscreen,.fit-fullscreen) #play .board.finished #card {min-height:0;padding-block:5px}
+:root:is(:fullscreen,.fit-fullscreen) #play .board.finished #winner {font-size:clamp(1.05rem,min(5dvh,6vw),3.7rem);margin:0}
+:root:is(:fullscreen,.fit-fullscreen) #play .board.finished #feedback:empty {display:none}
+@media (orientation: landscape) and (max-width:670px) {
+  :root:is(:fullscreen,.fit-fullscreen) #menu .hero {
+    align-items:center;background-image:linear-gradient(90deg,#1d102ded 6%,#211333ed 34%,#20103200 79%),url('mazo-flash-cover.webp');
+    background-size:cover;background-position:center,65% 47%;
+  }
+  :root:is(:fullscreen,.fit-fullscreen) #menu .hero-text {width:min(80%,510px)}
+}
+@media (max-height:520px) {
+  :root:is(:fullscreen,.fit-fullscreen) .shell:has(:is(#menu,#play):not([hidden])) header :is(button,select) {min-height:34px;padding-block:3px}
+  :root:is(:fullscreen,.fit-fullscreen) .shell:has(:is(#menu,#play):not([hidden])) footer {font-size:.72rem}
+  :root:is(:fullscreen,.fit-fullscreen) #menu .hero .actions {gap:7px}
+  :root:is(:fullscreen,.fit-fullscreen) #menu .hero .actions button {min-height:36px;padding:5px 10px;font-size:.86rem}
+  :root:is(:fullscreen,.fit-fullscreen) #menu .menu-info {font-size:.72rem}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #card {gap:2px}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished .party-orbit {height:clamp(26px,9dvh,45px);margin:0}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished .party-card {width:clamp(20px,6dvh,37px)}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #pile {margin-top:5px;min-height:0;padding:2px 6px;gap:4px}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished .pile-art {width:37px;height:29px}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished .pile-art :is(i), :root:is(:fullscreen,.fit-fullscreen) #play .board.finished .pile-art::before {left:4px;width:28px;height:17px}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished .pile-art i {bottom:calc(2px + var(--level) * .85px)}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished .pile-art i:last-child::after {font-size:14px}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished .pile-caption b {font-size:1.05rem}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #result li :is(b,strong) {font-size:.84rem}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #result li small {font-size:.65rem;line-height:1.06}
+}
+@media (orientation: portrait) and (max-width:520px) {
+  :root:is(:fullscreen,.fit-fullscreen) #play .board #lanes[data-many=true] {grid-template-columns:repeat(4,minmax(0,1fr));row-gap:24px;padding-top:24px}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board .pad {min-height:clamp(49px,11dvh,87px);padding:3px 2px}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board .pad .hand-stack {width:17px;height:25px}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board .pad .hand-stack i,
+  :root:is(:fullscreen,.fit-fullscreen) #play .board .pad .hand-stack::before {height:14px}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board .pad .turn-chip {bottom:calc(100% + 4px)}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board:not(.finished) #card svg {max-height:clamp(38px,12dvh,100px)}
+}
+@media (orientation:landscape) and (max-height:520px) {
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #center {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);gap:2px 6px;justify-items:center;
+  }
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #stageLabel {grid-column:2;grid-row:2;margin:0;font-size:.72rem}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #card {grid-column:2;grid-row:3;width:100%;margin:0}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #pile {grid-column:3;grid-row:3;align-self:center;margin:0}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #result ol {grid-template-columns:repeat(4,minmax(0,1fr))}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #result li small {margin-inline:0}
+}
+@media (orientation:portrait) and (max-width:380px) and (max-height:600px) {
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #result ol {grid-template-columns:repeat(2,minmax(0,1fr))}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #result li small {margin-inline:0;font-size:.62rem}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #pile {margin-top:5px}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #card .party-orbit {height:29px;margin:0}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #card .party-card {width:23px}
+}
+:root.fit-fullscreen #full {background:#624875;border-color:var(--mint)}
+@media (orientation:landscape) and (max-height:320px) {
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #result {
+    display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:7px;align-items:center;
+  }
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #result ol {margin:0}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #result .actions {display:grid;gap:4px}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #result .actions button {min-height:31px;font-size:.73rem}
+  :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #card .party-orbit {height:24px}
+}
+</style><script type="module">
+import './game.js?v=hand3';
+const root = document.documentElement;
+const full = document.getElementById('full');
+function setFit(state) {
+  root.classList.toggle('fit-fullscreen', state);
+  full.setAttribute('aria-pressed', String(state));
+}
+full.hidden = false;
+setFit(!!document.fullscreenElement);
+full.onclick = async () => {
+  if (root.classList.contains('fit-fullscreen') || document.fullscreenElement) {
+    setFit(false);
+    if (document.fullscreenElement) {
+      try { await document.exitFullscreen(); } catch { setFit(true); }
+    }
+    return;
+  }
+  setFit(true);
+  if (root.requestFullscreen) {
+    try { await root.requestFullscreen(); } catch { /* Keep the same fitted layout in an embedded or unsupported browser. */ }
+  }
+};
+document.addEventListener('fullscreenchange', () => setFit(!!document.fullscreenElement));
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !document.fullscreenElement) setFit(false);
+});
+</script></head><body>
 <div class="shell">
 <header><button id="home" class="brand" type="button" aria-label="Volver al menú"><span aria-hidden="true">ϟ</span> MAZO FLASH</button><div class="tools"><button id="sound" type="button" aria-label="Activar sonido" aria-pressed="false">♫ <span>Sonido</span></button><select id="language" aria-label="Idioma"><option value="es" lang="es">Español</option><option value="en" lang="en">English</option><option value="zh" lang="zh-TW">繁體中文</option></select><button id="full" type="button" aria-label="Pantalla completa">⛶</button></div></header>
 <main>
