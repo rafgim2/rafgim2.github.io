@@ -34,3 +34,14 @@ export function playerVerdict(phase,truth,responders,id,penalized=[]){
  if(phase==='react'&&!answered||phase!=='react'&&phase!=='feedback')return '';
  return answered===truth&&!penalized.includes(id)?'correct':'wrong';
 }
+
+const CPU={
+ easy:{correct:.70,mistake:.22,lo:.58,hi:.91},
+ normal:{correct:.88,mistake:.10,lo:.42,hi:.75},
+ boss:{correct:.98,mistake:.025,lo:.23,hi:.45},
+};
+export function botReaction(level,truth,windowMs,rng=Math.random){
+ const p=CPU[level]||CPU.easy;
+ if(rng()>=(truth?p.correct:p.mistake))return null;
+ return Math.min(windowMs-60,Math.max(260,Math.round(windowMs*(p.lo+(p.hi-p.lo)*rng()))));
+}
