@@ -121,3 +121,20 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
  #play .board{flex:1}
  #play .board #center{justify-content:flex-start;padding-block-start:clamp(20px,6dvh,70px)}
 }
+
+/* Bigger card backs without growing the question or obscuring the counters. */
+.pile-art{width:78px;height:65px}
+.pile-art::before,.pile-art i{left:10px;width:57px;height:42px}
+.pile-art i:last-child::after{font-size:27px}
+.hand-stack{width:clamp(23px,5vw,36px);height:43px}
+.hand-stack::before,.hand-stack i{height:27px}
+.hand-stack i:last-child::after{font-size:16px}
+.fly-card.fly-deal{width:44px;height:62px;font-size:1.75rem}
+@media(max-height:500px) and (orientation:landscape){
+ .pile-art{width:67px;height:52px}
+ .pile-art::before,.pile-art i{left:9px;width:49px;height:33px}
+ .pile-art i:last-child::after{font-size:22px}
+ .hand-stack{height:34px}
+ .hand-stack::before,.hand-stack i{height:22px}
+ .hand-stack i:last-child::after{font-size:13px}
+}
