@@ -138,3 +138,18 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
  .hand-stack::before,.hand-stack i{height:22px}
  .hand-stack i:last-child::after{font-size:13px}
 }
+
+.fly-card.fly-finale{
+ width:70px;height:94px;z-index:24;isolation:isolate;border-radius:13px;
+ border:3px solid #fff4bc;color:#5a2471;font-size:3.2rem;
+ background:radial-gradient(circle at 38% 30%,#fff8cb 4%,#ffe48a 40%,#ef9bff 81%);
+ box-shadow:inset 0 0 0 3px #fff3d4a0,0 0 22px #ffdb79,0 0 47px #ffc565b8
+}
+.fly-card.fly-finale::before,.fly-card.fly-finale::after{
+ content:'✦';position:absolute;pointer-events:none;color:#fff4ab;
+ text-shadow:0 0 8px #fff6d5,0 0 18px #ffa956;font-size:1.55rem;
+ animation:gold-trail .5s ease-in-out infinite alternate
+}
+.fly-card.fly-finale::before{left:-22px;top:15px}
+.fly-card.fly-finale::after{right:-20px;bottom:15px;animation-delay:-.22s;font-size:1.15rem}
+@keyframes gold-trail{from{transform:translateY(4px) scale(.53);opacity:.48}to{transform:translateY(-8px) scale(1.12);opacity:1}}

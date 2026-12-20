@@ -1,5 +1,5 @@
 import {NOTE_LIST,BASS_NOTE_LIST,trebleClef} from './notes.js';
-import {initAudio,getAudioContext,playPianoNote,percussion,successCue,failureCue} from './piano.js?v=stack1';
+import {initAudio,getAudioContext,playPianoNote,percussion,successCue,failureCue,magicFlightCue} from './piano.js?v=magic1';
 import {victoryAudio} from './victory.js?v=stack1';
 import {question,notesFor,penalty,playerVerdict,botReaction} from './rules.js?v=bot1';
 import {zh} from './zh.js?v=landing1';
@@ -9,6 +9,9 @@ const names=Array(8).fill('');
 let wins=Array(8).fill(0);
 const tracks={menu:$('audio-menu'),game:$('audio-game')};
 const victory=victoryAudio($('audio-win'),getAudioContext);
+let cancelFlightCue;
+function clearFlightCue(){cancelFlightCue?.();cancelFlightCue=null;}
+function playFlightCue(ms){if(sound&&unlocked){clearFlightCue();cancelFlightCue=magicFlightCue(ms/1000);}}
 for(const [k,a] of Object.entries(tracks)){a.loop=true;a.preload='auto';a.volume=k==='menu'?.47:.38}
 let lang='es';try{const saved=localStorage.getItem('mazo-flash-language');if(['es','en','zh'].includes(saved))lang=saved;}catch{}
 let view='menu', sound=true, unlocked=false, winnerAnnounced=false, model=null, timeout=0, botTimer=0, frame=0, ticket=0;
@@ -89,7 +92,7 @@ function configChanged(rebuild=false){
   const el=document.createElement('input');el.type='text';el.placeholder=t('Jugador')+' '+(i+1);el.setAttribute('aria-label',el.placeholder);el.maxLength=18;el.value=names[i];el.addEventListener('input',()=>{names[i]=el.value;});$('names').appendChild(el);
  }}
 }
-function stop(){clearWinnerCue();$('winner-confetti').replaceChildren();document.querySelectorAll('.fly-card,.turn-pass').forEach(e=>e.remove());ticket++;clearTimeout(timeout);clearTimeout(botTimer);cancelAnimationFrame(frame);model=null;}
+function stop(){clearFlightCue();clearWinnerCue();$('winner-confetti').replaceChildren();document.querySelectorAll('.fly-card,.turn-pass').forEach(e=>e.remove());ticket++;clearTimeout(timeout);clearTimeout(botTimer);cancelAnimationFrame(frame);model=null;}
 function later(f,ms){const id=ticket;clearTimeout(timeout);timeout=setTimeout(()=>{if(id===ticket&&model)f()},ms);}
 function menu(){closeOnline();stop();configChanged();swap('menu');$('start').focus({preventScroll:true});}
 function labels(){
@@ -187,18 +190,27 @@ function passTurn(from,to){
  anim.addEventListener('finish',()=>el.remove(),{once:true});
  anim.addEventListener('cancel',()=>el.remove(),{once:true});
 }
-function flyDeal(player){
- if(!player?.button||window.matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate)return 0;
+function flyDeal(player,finale=false){
+ const canAnimate=player?.button&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&Element.prototype.animate;
+ if(!canAnimate){if(finale&&sound&&unlocked){playFlightCue(440);return 440;}return 0;}
  const from=player.button.querySelector('.hand-stack').getBoundingClientRect();
  const to=$('pile-art').getBoundingClientRect();
  const x=from.left+from.width/2,y=from.top+from.height/2;
  const dx=to.left+to.width/2-x,dy=to.top+to.height*.57-y;
  const el=document.createElement('span');
- el.className='fly-card fly-deal';el.setAttribute('aria-hidden','true');el.textContent='ϟ';
- el.style.left=(x-22)+'px';el.style.top=(y-31)+'px';
+ el.className='fly-card fly-deal'+(finale?' fly-finale':'');el.setAttribute('aria-hidden','true');el.textContent='ϟ';
+ el.style.left=(x-(finale?35:22))+'px';el.style.top=(y-(finale?47:31))+'px';
  document.body.append(el);
- const duration=Math.min(680,Math.max(540,Math.round(480+Math.hypot(dx,dy)*.27)));
- const anim=el.animate([
+ const distance=Math.hypot(dx,dy);
+ const duration=finale?Math.min(1260,Math.max(1030,Math.round(960+distance*.38))):Math.min(680,Math.max(540,Math.round(480+distance*.27)));
+ if(finale)playFlightCue(duration);
+ const anim=el.animate(finale?[
+  {transform:'translate(0,0) perspective(480px) rotateZ(-16deg) rotateY(0deg) scale(.63)',opacity:1},
+  {transform:'translate('+(dx*.25)+'px,'+(dy*.19-30)+'px) perspective(480px) rotateZ(50deg) rotateY(110deg) scale(.96)',opacity:1,offset:.24},
+  {transform:'translate('+(dx*.53)+'px,'+(dy*.47-47)+'px) perspective(480px) rotateZ(165deg) rotateY(222deg) scale(1.13)',opacity:1,offset:.53},
+  {transform:'translate('+(dx*.82)+'px,'+(dy*.80-25)+'px) perspective(480px) rotateZ(304deg) rotateY(328deg) scale(.89)',opacity:1,offset:.80},
+  {transform:'translate('+dx+'px,'+dy+'px) perspective(480px) rotateZ(448deg) rotateY(360deg) scale(.55)',opacity:.80}
+ ]:[
   {transform:'translate(0,0) rotate(-13deg) scale(.71)',opacity:1},
   {transform:'translate('+(dx*.50)+'px,'+(dy*.48-15)+'px) rotate(10deg) scale(1)',opacity:1,offset:.56},
   {transform:'translate('+dx+'px,'+dy+'px) rotate(90deg) scale(.62)',opacity:.48}
@@ -242,7 +254,7 @@ function deal(){
  const dealer=m.players[m.dealer];dealer.hand--;m.pile++;m.round++;
  if(m.players.length>1&&dealer.hand===0){
   m.phase='finishing';refresh();renderPile(m.pile-1);
-  const flight=flyDeal(dealer);
+  const flight=flyDeal(dealer,true);
   finishAfterLanding(dealer,flight,false,()=>end(m.dealer),m.pile);return;
  }
  if(!m.deck.length){
@@ -317,7 +329,7 @@ function clearWinnerCue(){
 }
 function cueWinner(){
  if(winnerAnnounced)return;
- winnerAnnounced=true;aud();
+ winnerAnnounced=true;clearFlightCue();aud();
  if(unlocked&&sound)victory.play();
 }
 function showFinish(player,practice){
@@ -358,7 +370,7 @@ $('settings').onclick=()=>{configChanged(true);swap('config');$('config').scroll
 $('back').onclick=$('home').onclick=$('quit').onclick=$('endmenu').onclick=menu;
 $('start').onclick=()=>begin();$('again').onclick=()=>{if(model?.net){sendOnline({type:'start'});return;}begin(true);};
 $('repeat').onclick=()=>{if(model?.phase==='react'&&ear(model.o)&&sound&&model.q?.answer)playPianoNote(model.q.answer.id,0,.8)};
-$('sound').onclick=()=>{sound=!sound;aud();if(winnerAnnounced){
+$('sound').onclick=()=>{sound=!sound;if(!sound)clearFlightCue();aud();if(winnerAnnounced){
  if(sound){initAudio();victory.play(true);}else victory.stop();
 }};
 $('full').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();p?.catch(()=>{});}catch{}};
@@ -465,7 +477,7 @@ function applyOnline(r){
    const p=model.players.find(x=>x.id===r.dealer);
    showDealer(model.players,null,p,'end');
    const card=$('card');card.dataset.state='back';card.textContent='ϟ';
-   finishAfterLanding(model.players[idx],flyDeal(p),false,showEnd,r.pile);return;
+   finishAfterLanding(model.players[idx],flyDeal(p,true),false,showEnd,r.pile);return;
   }
   renderPile(r.pile);showDealer(model.players,null,model.players[idx],'end');
   set('stageLabel','¡Última carta!');$('feedback').textContent='';$('repeat').hidden=true;

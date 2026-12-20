@@ -94,3 +94,31 @@ export function failureCue(delay=0){
  shape.gain.exponentialRampToValueAtTime(.0001,t+.335);
  b.connect(filter);filter.connect(shape);shape.connect(ac.destination);b.start(t);b.stop(t+.34);
 }
+
+// A glassy upward sparkle moving with the winning card, then a soft landing bell.
+export function magicFlightCue(seconds){
+ if(!initAudio())return;
+ const ac=audioCtx,start=ac.currentTime+.012,gain=ac.createGain();
+ const voices=[];let remaining=0,cancelled=false;
+ gain.gain.value=.78;gain.connect(ac.destination);
+ const bell=(midi,where,level,tail)=>{
+  const at=start+where*seconds,end=at+tail,root=440*2**((midi-69)/12);
+  for(const [ratio,mix] of [[1,1],[2.013,.29]]){
+   const o=ac.createOscillator(),e=ac.createGain();
+   o.type='sine';o.frequency.value=root*ratio;
+   e.gain.setValueAtTime(.0001,at);
+   e.gain.linearRampToValueAtTime(level*mix,at+.013);
+   e.gain.exponentialRampToValueAtTime(.0001,end);
+   o.connect(e);e.connect(gain);remaining++;
+   o.onended=()=>{o.disconnect();e.disconnect();if(--remaining===0)gain.disconnect();};
+   o.start(at);o.stop(end+.004);voices.push(o);
+  }
+ };
+ for(const [note,where] of [[72,0],[79,.15],[84,.28],[88,.42],[91,.57],[96,.68]])bell(note,where,.16,.15);
+ bell(79,.91,.20,.16);bell(84,.91,.13,.16);bell(91,.95,.08,.14);
+ return ()=>{
+  if(cancelled)return;cancelled=true;const now=ac.currentTime;
+  gain.gain.setTargetAtTime(.0001,now,.012);
+  for(const o of voices){try{o.stop(now+.045);}catch{}}
+ };
+}
