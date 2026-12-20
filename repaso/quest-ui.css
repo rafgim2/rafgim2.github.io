@@ -23,8 +23,16 @@ body[data-screen=game] main{display:flex;flex-direction:column;min-height:100vh;
 @media(max-width:400px){.rq-brand{font-size:.68rem;letter-spacing:.035em}.rq-brand b{width:24px;height:24px}.rq-audio button{padding:6px;font-size:.72rem}.rq-exit{padding:6px!important}.rq-top{gap:5px}.rq-meter{padding:7px 3px}.rq-hero{border-radius:21px}.rq-hero-copy{max-width:72%;padding:14px}.rq-hero p{font-size:.92rem}.rq-hero img{object-position:63% 50%}.rq-hero:after{background:linear-gradient(90deg,#0b0d27f5,#131333b0 48%,#15113108 84%)}}
 @media(max-height:540px) and (orientation:landscape){body[data-screen=game] .rq-game{gap:8px;padding:10px}.rq-question{padding:8px}.rq-question h2{font-size:clamp(1.25rem,3.4vw,2.1rem)}.options button{min-height:56px}.rq-game #feed{min-height:43px}body[data-screen=game] footer{padding:5px 0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.rq-fx,.rq-victory-confetti{display:none!important}}
-#rqHeroPlay{margin-top:13px;font-size:.87rem;padding:8px 13px}body:not([data-screen=home]) .rq-hero{display:none}
+body:not([data-screen=menu]) .rq-hero{display:none}
 .rq-question{position:relative;isolation:isolate;overflow:hidden}.rq-question:before,.rq-question:after{content:"";position:absolute;z-index:-1;pointer-events:none;width:110px;aspect-ratio:1;border:1px solid #8784cf43;border-radius:26%;transform:rotate(36deg);box-shadow:0 0 0 16px #8784cf0c,0 0 0 34px #8784cf0c}.rq-question:before{left:-51px;top:17%}.rq-question:after{right:-55px;bottom:15%;border-color:#95e8ff37}.rq-question h2{position:relative}.options button{font-size:clamp(1rem,2.1vw,1.52rem)}.rq-result-medal img{width:172px;height:172px}.rq-result-medal:has(img){height:144px}
 @media(min-width:721px) and (max-height:850px){.rq-hero{min-height:clamp(255px,46vh,360px)}.rq-hero-copy{padding-block:27px}.rq-hero h1{font-size:clamp(3.2rem,7.2vw,6.1rem)}}
 @media(max-width:600px){.rq-hero{min-height:clamp(235px,39vh,310px)}.rq-hero-copy{padding-block:17px}}
 .rq-compete-panel:focus{outline:2px solid var(--accent);outline-offset:3px}
+
+/* A short front door: choose the subject before opening the match setup. */
+body[data-screen=menu] :is(#nav,#rqJourneyTrail,#rqAliasNotice){display:none}
+body:not([data-screen=menu]) .rq-exit{display:block;font-size:.79rem;padding:8px 11px}
+.rq-menu-actions{display:flex;justify-content:center;margin:15px 0 5px}
+.rq-menu-actions .primary{min-width:min(100%,240px);min-height:51px;font-size:1.04rem}
+.rq-setup>h2:first-of-type{margin:.18em 0 .72em}
+@media(max-width:720px){.rq-menu-actions .primary{width:100%}}
