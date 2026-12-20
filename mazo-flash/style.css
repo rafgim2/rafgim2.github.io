@@ -153,3 +153,16 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
 .fly-card.fly-finale::before{left:-22px;top:15px}
 .fly-card.fly-finale::after{right:-20px;bottom:15px;animation-delay:-.22s;font-size:1.15rem}
 @keyframes gold-trail{from{transform:translateY(4px) scale(.53);opacity:.48}to{transform:translateY(-8px) scale(1.12);opacity:1}}
+
+.board[data-magic-flight=true]{border-color:#ffc878;box-shadow:inset 0 0 44px #e685ff26,0 0 30px #ffbd6540}
+.board[data-magic-flight=true] #lanes{opacity:.42;transition:opacity .28s ease}
+.board[data-magic-flight=true] .pile{box-shadow:0 0 29px #ffd276a0;border-color:#ffe097;transition:box-shadow .3s ease}
+.board[data-magic-flight=true] #stageLabel{color:#fff3bd;text-shadow:0 0 12px #ffd284}
+.fly-card.fly-finale{
+ width:clamp(74px,22vw,99px);height:clamp(101px,30vw,135px);
+ border-width:4px;font-size:clamp(3.2rem,10vw,4.7rem);
+ box-shadow:inset 0 0 0 4px #fff3d4a0,0 0 28px #ffedc4,0 0 75px #ffb659c9;
+ background:radial-gradient(circle at 38% 30%,#fffdfa 1%,#ffe4a0 33%,#ffb972 60%,#d89cff 90%);
+}
+.fly-card.fly-finale::before{left:-28px;top:21px;font-size:1.75rem;text-shadow:0 0 9px #fff6d5,11px 26px 8px #ffc86a,-14px 26px 5px #fff4ab,5px 56px 9px #feada2}
+.fly-card.fly-finale::after{right:-22px;bottom:15px;text-shadow:0 0 9px #fff6d5,-7px -29px 7px #ffe4a5,11px -53px 8px #efaaff}

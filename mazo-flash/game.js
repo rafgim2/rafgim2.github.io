@@ -9,9 +9,22 @@ const names=Array(8).fill('');
 let wins=Array(8).fill(0);
 const tracks={menu:$('audio-menu'),game:$('audio-game')};
 const victory=victoryAudio($('audio-win'),getAudioContext);
-let cancelFlightCue;
-function clearFlightCue(){cancelFlightCue?.();cancelFlightCue=null;}
-function playFlightCue(ms){if(sound&&unlocked){clearFlightCue();cancelFlightCue=magicFlightCue(ms/1000);}}
+const magicTrack=victoryAudio($('audio-magic'),getAudioContext);
+const MAGIC_FLIGHT_MS=2350;
+let finalFlightActive=false,cancelFlightCue;
+function clearFlightCue(){magicTrack.stop();cancelFlightCue?.();cancelFlightCue=null;}
+function endMagicFocus(){
+ finalFlightActive=false;delete $('board').dataset.magicFlight;clearFlightCue();
+}
+function startMagicFocus(animate){
+ finalFlightActive=true;
+ if(animate)$('board').dataset.magicFlight='true';
+ aud();
+ if(sound&&unlocked){
+  if(animate)magicTrack.play();
+  else cancelFlightCue=magicFlightCue(.55);
+ }
+}
 for(const [k,a] of Object.entries(tracks)){a.loop=true;a.preload='auto';a.volume=k==='menu'?.47:.38}
 let lang='es';try{const saved=localStorage.getItem('mazo-flash-language');if(['es','en','zh'].includes(saved))lang=saved;}catch{}
 let view='menu', sound=true, unlocked=false, winnerAnnounced=false, model=null, timeout=0, botTimer=0, frame=0, ticket=0;
@@ -26,18 +39,18 @@ const allowed=()=>{const o=settings();return o.mode!=='music'||o.level!=='chroma
 const ear=o=>o.mode==='music'&&o.musicMode==='ear';
 function aud(){
  for(const [k,a] of Object.entries(tracks)){
-  const use=unlocked&&sound&&((k==='menu'&&(view==='menu'||view==='config'||view==='online'))||(k==='game'&&view==='play'&&!winnerAnnounced&&!ear(model.o)));
+  const use=unlocked&&sound&&((k==='menu'&&(view==='menu'||view==='config'||view==='online'))||(k==='game'&&view==='play'&&!winnerAnnounced&&!finalFlightActive&&!ear(model.o)));
   if(use){if(a.paused&&!a.ended)a.play().catch(()=>{});}else if(!a.paused||a.currentTime>0){a.pause();a.currentTime=0;}
  }
  $('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',t(sound?'Silenciar':'Activar sonido'));
  $('sound').innerHTML='♫ <span>'+t(sound?'Sonido':'En silencio')+'</span>';
 }
-function unlock(){if(!unlocked){unlocked=true;initAudio();victory.prepare();aud();}}
+function unlock(){if(!unlocked){unlocked=true;initAudio();victory.prepare();magicTrack.prepare();aud();}}
 document.addEventListener('pointerdown',unlock,{once:true,capture:true});
 document.addEventListener('keydown',unlock,{once:true,capture:true});
 const set=(id,s)=>$(id).textContent=t(s);
 function swap(v){
- if(v!=='result')clearWinnerCue();
+ if(v!=='result'){clearWinnerCue();if(finalFlightActive)endMagicFocus();}
  view=v;
  for(const k of ['menu','config','online','play','result'])$(k).hidden=k!==v&&!(k==='play'&&v==='result');
  $('lanes').hidden=v==='result';$('ruleLine').hidden=v==='result';
@@ -92,7 +105,7 @@ function configChanged(rebuild=false){
   const el=document.createElement('input');el.type='text';el.placeholder=t('Jugador')+' '+(i+1);el.setAttribute('aria-label',el.placeholder);el.maxLength=18;el.value=names[i];el.addEventListener('input',()=>{names[i]=el.value;});$('names').appendChild(el);
  }}
 }
-function stop(){clearFlightCue();clearWinnerCue();$('winner-confetti').replaceChildren();document.querySelectorAll('.fly-card,.turn-pass').forEach(e=>e.remove());ticket++;clearTimeout(timeout);clearTimeout(botTimer);cancelAnimationFrame(frame);model=null;}
+function stop(){endMagicFocus();clearWinnerCue();$('winner-confetti').replaceChildren();document.querySelectorAll('.fly-card,.turn-pass').forEach(e=>e.remove());ticket++;clearTimeout(timeout);clearTimeout(botTimer);cancelAnimationFrame(frame);model=null;}
 function later(f,ms){const id=ticket;clearTimeout(timeout);timeout=setTimeout(()=>{if(id===ticket&&model)f()},ms);}
 function menu(){closeOnline();stop();configChanged();swap('menu');$('start').focus({preventScroll:true});}
 function labels(){
@@ -192,29 +205,33 @@ function passTurn(from,to){
 }
 function flyDeal(player,finale=false){
  const canAnimate=player?.button&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&Element.prototype.animate;
- if(!canAnimate){if(finale&&sound&&unlocked){playFlightCue(440);return 440;}return 0;}
+ if(finale)startMagicFocus(!!canAnimate);
+ if(!canAnimate)return finale?550:0;
  const from=player.button.querySelector('.hand-stack').getBoundingClientRect();
  const to=$('pile-art').getBoundingClientRect();
  const x=from.left+from.width/2,y=from.top+from.height/2;
  const dx=to.left+to.width/2-x,dy=to.top+to.height*.57-y;
  const el=document.createElement('span');
  el.className='fly-card fly-deal'+(finale?' fly-finale':'');el.setAttribute('aria-hidden','true');el.textContent='ϟ';
- el.style.left=(x-(finale?35:22))+'px';el.style.top=(y-(finale?47:31))+'px';
+ if(!finale){el.style.left=(x-22)+'px';el.style.top=(y-31)+'px';}
  document.body.append(el);
+ if(finale){
+  el.style.left=(x-el.offsetWidth/2)+'px';el.style.top=(y-el.offsetHeight/2)+'px';
+ }
  const distance=Math.hypot(dx,dy);
- const duration=finale?Math.min(1260,Math.max(1030,Math.round(960+distance*.38))):Math.min(680,Math.max(540,Math.round(480+distance*.27)));
- if(finale)playFlightCue(duration);
+ const duration=finale?MAGIC_FLIGHT_MS:Math.min(680,Math.max(540,Math.round(480+distance*.27)));
  const anim=el.animate(finale?[
-  {transform:'translate(0,0) perspective(480px) rotateZ(-16deg) rotateY(0deg) scale(.63)',opacity:1},
-  {transform:'translate('+(dx*.25)+'px,'+(dy*.19-30)+'px) perspective(480px) rotateZ(50deg) rotateY(110deg) scale(.96)',opacity:1,offset:.24},
-  {transform:'translate('+(dx*.53)+'px,'+(dy*.47-47)+'px) perspective(480px) rotateZ(165deg) rotateY(222deg) scale(1.13)',opacity:1,offset:.53},
-  {transform:'translate('+(dx*.82)+'px,'+(dy*.80-25)+'px) perspective(480px) rotateZ(304deg) rotateY(328deg) scale(.89)',opacity:1,offset:.80},
-  {transform:'translate('+dx+'px,'+dy+'px) perspective(480px) rotateZ(448deg) rotateY(360deg) scale(.55)',opacity:.80}
+  {transform:'translate(0,0) perspective(580px) rotateZ(-18deg) rotateY(-12deg) scale(.57)',opacity:1},
+  {transform:'translate('+(dx*.22)+'px,'+(dy*.19-24)+'px) perspective(580px) rotateZ(35deg) rotateY(70deg) scale(1.15)',opacity:1,offset:.22},
+  {transform:'translate('+(dx*.44)+'px,'+(dy*.44-45)+'px) perspective(580px) rotateZ(135deg) rotateY(188deg) scale(1.63)',opacity:1,offset:.46},
+  {transform:'translate('+(dx*.64)+'px,'+(dy*.62-49)+'px) perspective(580px) rotateZ(241deg) rotateY(278deg) scale(1.69)',opacity:1,offset:.68},
+  {transform:'translate('+(dx*.84)+'px,'+(dy*.84-28)+'px) perspective(580px) rotateZ(345deg) rotateY(357deg) scale(1.22)',opacity:1,offset:.86},
+  {transform:'translate('+dx+'px,'+dy+'px) perspective(580px) rotateZ(450deg) rotateY(360deg) scale(.54)',opacity:.92}
  ]:[
   {transform:'translate(0,0) rotate(-13deg) scale(.71)',opacity:1},
   {transform:'translate('+(dx*.50)+'px,'+(dy*.48-15)+'px) rotate(10deg) scale(1)',opacity:1,offset:.56},
   {transform:'translate('+dx+'px,'+dy+'px) rotate(90deg) scale(.62)',opacity:.48}
- ],{duration,easing:'cubic-bezier(.30,.64,.34,1)',fill:'both'});
+ ],{duration,easing:finale?'linear':'cubic-bezier(.30,.64,.34,1)',fill:'both'});
  anim.addEventListener('finish',()=>el.remove(),{once:true});
  anim.addEventListener('cancel',()=>el.remove(),{once:true});
  return duration;
@@ -329,7 +346,7 @@ function clearWinnerCue(){
 }
 function cueWinner(){
  if(winnerAnnounced)return;
- winnerAnnounced=true;clearFlightCue();aud();
+ winnerAnnounced=true;endMagicFocus();aud();
  if(unlocked&&sound)victory.play();
 }
 function showFinish(player,practice){
