@@ -40,7 +40,7 @@ function attachMazo(wss, config = {}) {
     const p = room.players.find(p => p.id===id);
     return {
       code:room.code,host:room.host,you:id,phase:room.phase,options:room.options,
-      players:room.players.map(({id,name,hand,ok,wrong,wins})=>({id,name,hand,ok,wrong,wins})),
+      players:room.players.map(({id,name,hand,ok,wrong,late,wins})=>({id,name,hand,ok,wrong,late,wins})),
       turn:room.turn,dealer:room.dealer,pile:room.pile,card,
       responders:[...room.responders],verdicts:room.verdicts,first:room.first,
       penalties:room.penalties,collected:room.collected,winner:room.winner,
@@ -82,7 +82,7 @@ function attachMazo(wss, config = {}) {
     clear(room);
     room.pile=0;room.dealer=null;room.winner=null;room.deck=[];room.previous='';
     room.turn=room.players[0].id;
-    for(const p of room.players) {p.hand=Number(room.options.hand);p.ok=0;p.wrong=0;}
+    for(const p of room.players) {p.hand=Number(room.options.hand);p.ok=0;p.wrong=0;p.late=0;}
     ready(room,times.initial ?? 850);
   }
   function deal(room) {
@@ -116,9 +116,9 @@ function attachMazo(wss, config = {}) {
     room.penalties=selected.map(index=>room.players[index].id);
     room.collected=selected.length?room.pile:0;
     for(const p of room.players) {
-      const correct=room.responders.includes(p.id)===truth&&!room.penalties.includes(p.id);
-      room.verdicts[p.id]=correct?'correct':'wrong';
-      if(correct) p.ok++; else p.wrong++;
+      const verdict=room.rules.playerVerdict('feedback',truth,room.responders,p.id,room.penalties);
+      room.verdicts[p.id]=verdict;
+      if(verdict==='correct') p.ok++; else if(verdict==='late') p.late++; else p.wrong++;
       if(room.penalties.includes(p.id)) p.hand+=room.collected;
     }
     if(room.penalties.length) room.pile=0;
@@ -137,7 +137,7 @@ function attachMazo(wss, config = {}) {
     room.responders.push(id);
     room.verdicts[id]=truth?'correct':'wrong';
     if(truth&&room.first===null) room.first=id;
-    if(!truth||room.players.length<=2||room.responders.length===room.players.length) resolve(room);
+    if(room.rules.reactionComplete(truth,room.players.length,room.responders.length)) resolve(room);
     else publish(room);
   }
   function cleanOptions(input,notes) {
@@ -198,7 +198,7 @@ function attachMazo(wss, config = {}) {
     const name=typeof raw==='string'
       ? Array.from(raw.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'').trim().replace(/\s+/gu,' ')).slice(0,18).join('')
       : '';
-    room.players.push({id,ws,name:name || 'Jugador '+id,hand:0,ok:0,wrong:0,wins:0});
+    room.players.push({id,ws,name:name || 'Jugador '+id,hand:0,ok:0,wrong:0,late:0,wins:0});
     ws.mazo={room,id};
     if(room.host===null) room.host=id;
     room.lastAt=Date.now(); publish(room);

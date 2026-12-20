@@ -54,7 +54,7 @@ const codeIs=code=>m=>m.type==='error'&&m.code===code;
 
 test('room routing, host authority, multiplayer verdicts, true vs false and timeout',async t=>{
   const {connect,paths}=await kit(t);
-  const a=await connect(), b=await connect(), c=await connect();
+  const a=await connect(), b=await connect(), c=await connect(), d=await connect();
   a.send({type:'create',name:'Ana',options:{draw:'manual',mode:'tables'}});
   const first=(await a.get(state('lobby'))).room;
   assert.match(first.code,/^\d{6}$/); assert.equal(first.host,first.you);
@@ -65,11 +65,13 @@ test('room routing, host authority, multiplayer verdicts, true vs false and time
   c.send({type:'join',code:first.code,name:'Carmen'});
   const third=(await c.get(state('lobby'))).room;
   assert.equal(third.players.length,3);
-  assert.deepEqual(paths,['/mazo-flash','/mazo-flash','/mazo-flash']);
+  d.send({type:'join',code:first.code,name:'Dani'});
+  const fourth=(await d.get(state('lobby'))).room;
+  assert.deepEqual(paths,Array(4).fill('/mazo-flash'));
   b.send({type:'start'});
   await b.get(codeIs('host_only'));
   a.send({type:'start'});
-  const ids=[first.you,guest.you,third.you], seated=new Map([[ids[0],a],[ids[1],b],[ids[2],c]]);
+  const ids=[first.you,guest.you,third.you,fourth.you], seated=new Map([[ids[0],a],[ids[1],b],[ids[2],c],[ids[3],d]]);
   let both=new Set(), round=0;
   for(let i=0;i<4;i++){
     const ready=(await a.get(state('ready',r=>r.round>round))).room;
@@ -91,20 +93,28 @@ test('room routing, host authority, multiplayer verdicts, true vs false and time
       assert.equal(updated.verdicts[ids[2]],undefined);
       a.send({type:'press',round}); // duplicate
       b.send({type:'press',round});
+      await d.get(state('react',r=>r.round===round&&r.responders.length===2));
+      c.send({type:'press',round});
+      const closed=(await d.get(state('feedback',r=>r.round===round))).room;
+      assert.equal(closed.inputs,false);
+      assert.equal(closed.responders.length,3);
+      d.send({type:'press',round});
     }
     const result=(await a.get(state('feedback',r=>r.round===round))).room;
     assert.equal(result.card.truth,truth);
     assert.equal(result.first,truth?ids[0]:null);
     assert.equal(result.verdicts[ids[0]],truth?'correct':'wrong');
-    assert.equal(result.verdicts[ids[2]],truth?'wrong':'correct');
+    assert.equal(result.verdicts[ids[2]],'correct');
+    assert.equal(result.verdicts[ids[3]],truth?'late':'correct');
+    assert.equal(result.players[3].wrong,0);
     assert.equal(result.verdicts[ids[1]],'correct');
-    assert.deepEqual(result.penalties,[truth?ids[2]:ids[0]]);
+    assert.deepEqual(result.penalties,[truth?ids[3]:ids[0]]);
     assert.ok(result.collected>=1);
   }
   assert.equal(both.size,2);
   a.send({type:'leave'});
   await a.get(m=>m.type==='left');
-  const next=(await b.get(state('lobby',r=>r.players.length===2&&r.host===ids[1]))).room;
+  const next=(await b.get(state('lobby',r=>r.players.length===3&&r.host===ids[1]))).room;
   assert.equal(next.pile,0);
 });
 
@@ -135,31 +145,3 @@ test('automatic musical room, podium, only host can restart and keeps wins',asyn
   assert.equal(next.players[0].wins,1);assert.equal(next.players[0].hand,6);
 });
 
-test('all four tap on a true card: first three green, last red',async t=>{
- const {connect}=await kit(t);const clients=[];
- for(let i=0;i<4;i++)clients.push(await connect());
- clients[0].send({type:'create',name:'A',options:{draw:'manual',mode:'tables'}});
- const lobby=(await clients[0].get(state('lobby'))).room;
- for(let i=1;i<4;i++)clients[i].send({type:'join',code:lobby.code,name:'P'+i});
- const seated=(await clients[0].get(state('lobby',r=>r.players.length===4))).room;
- const ids=seated.players.map(p=>p.id);
- clients[0].send({type:'start'});
- let round=0;
- for(let i=0;i<4;i++){
-  const ready=(await clients[0].get(state('ready',r=>r.round>round))).room;
-  round=ready.round;
-  clients[ids.indexOf(ready.turn)].send({type:'press',round});
-  const react=(await clients[0].get(state('react',r=>r.round===round))).room;
-  if(react.card.a*react.card.b!==react.card.rhs)continue;
-  for(let n=0;n<3;n++){
-   clients[n].send({type:'press',round});
-   await clients[0].get(state('react',r=>r.round===round&&r.responders.length===n+1));
-  }
-  clients[3].send({type:'press',round});
-  const result=(await clients[0].get(state('feedback',r=>r.round===round))).room;
-  assert.deepEqual(ids.map(id=>result.verdicts[id]),['correct','correct','correct','wrong']);
-  assert.deepEqual(result.penalties,[ids[3]]);
-  return;
- }
- assert.fail('balanced deck did not contain a true card');
-});

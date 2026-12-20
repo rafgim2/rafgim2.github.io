@@ -29,8 +29,24 @@ export function penalty(truth,n,responders){
  return n>1?responders.slice(-1):[];
 }
 
-export function playerVerdict(phase,truth,responders,id){
+export function reactionComplete(truth,n,count){
+ return !truth||count>=Math.max(1,n-1);
+}
+
+export function playerVerdict(phase,truth,responders,id,penalized=[]){
  const answered=responders.includes(id);
  if(phase==='react'&&!answered||phase!=='react'&&phase!=='feedback')return '';
- return answered===truth?'correct':'wrong';
+ if(truth)return !answered||penalized.includes(id)?'late':'correct';
+ return answered?'wrong':'correct';
+}
+
+const CPU={
+ easy:{correct:.70,mistake:.22,lo:.58,hi:.91},
+ normal:{correct:.88,mistake:.10,lo:.42,hi:.75},
+ boss:{correct:.98,mistake:.025,lo:.23,hi:.45},
+};
+export function botReaction(level,truth,windowMs,rng=Math.random){
+ const p=CPU[level]||CPU.easy;
+ if(rng()>=(truth?p.correct:p.mistake))return null;
+ return Math.min(windowMs-60,Math.max(260,Math.round(windowMs*(p.lo+(p.hi-p.lo)*rng()))));
 }
