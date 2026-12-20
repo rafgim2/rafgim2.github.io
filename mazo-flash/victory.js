@@ -1,7 +1,7 @@
 // Play decoded audio on the same user-unlocked context as the game cues.
 // Separate HTML audio elements can be blocked at the end of a round on iOS.
 export function victoryAudio(media, getContext) {
- let buffer, loading, source, revision=0;
+ let buffer, loading, source, startedAt=0, revision=0;
  function prepare(){
   const ctx=getContext();
   if(!ctx)return Promise.resolve(null);
@@ -30,12 +30,19 @@ export function victoryAudio(media, getContext) {
     const node=ctx.createBufferSource(), gain=ctx.createGain();
     node.buffer=decoded;gain.gain.value=.82;node.connect(gain);gain.connect(ctx.destination);
     node.onended=()=>{node.disconnect();gain.disconnect();if(source===node)source=null;};
-    node.start();source=node;
+    startedAt=ctx.currentTime;node.start(startedAt);source=node;
    }catch{fromMedia();}
   };
   if(buffer)fromBuffer(buffer);
   else if(manual){prepare();fromMedia();}
   else prepare().then(fromBuffer);
  }
- return {prepare,play,stop};
+ function elapsed(){
+  if(!source)return media.paused?0:media.currentTime;
+  const ctx=getContext();
+  const output=ctx.getOutputTimestamp?.().contextTime;
+  const now=output>0?output:ctx.currentTime;
+  return Math.max(0,now-startedAt);
+ }
+ return {prepare,play,stop,elapsed};
 }
