@@ -92,3 +92,24 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
 }
 
 .board .pad:has(.last-card:not([hidden])) .last-card{box-shadow:0 0 10px #ffc3579c}
+
+/* The winning card and the pile stay in place; only the controls become scores. */
+.board{position:relative}
+.board #winner-confetti{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.board .card[data-state=finisher]{
+ gap:6px;min-height:84px;white-space:normal;
+ color:#40203a;background:radial-gradient(ellipse at 42% 0%,#fff5cd,#ffc479 84%);
+ border-color:#ffe8a3;box-shadow:0 6px 0 #9c573a,0 0 27px #ffbd5791
+}
+.card[data-state=finisher] #winner{font-size:clamp(1.75rem,6.6cqw,3.8rem);line-height:1.04;overflow-wrap:anywhere}
+.card[data-state=finisher]>span{font-size:clamp(.85rem,2.4cqw,1.3rem);line-height:1.15}
+.board #result{margin:0 auto 12px;width:min(96%,900px);padding:0 8px;position:relative;z-index:3}
+.board #result ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px;margin:0 0 10px;list-style:none}
+.board #result li{margin:0;padding:7px 10px;background:#302047e8;min-width:0}
+.board #result li b{font-size:1rem;overflow-wrap:anywhere}
+.board #result li small{margin:2px 0 0;font-size:.75rem}
+.board #result .actions{justify-content:center}
+.board.celebrate .card[data-state=finisher]{border-color:#fff6c1;box-shadow:0 6px 0 #9c573a,0 0 43px #ffca7ad3}
+.board.celebrate #result{animation:appear .38s ease-out both}
+@media(max-height:500px) and (orientation:landscape){.board .card[data-state=finisher]{min-height:64px}.board.finished #center{min-height:0}}
+.board.finished #center{flex:0 0 auto;min-height:min(var(--finished-center,180px),72dvh)}
