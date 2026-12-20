@@ -8,7 +8,7 @@ const COUNTDOWN=2_500, NEXT=1100, MAX_ROOMS=24, ROOM_IDLE=30*60_000;
 const ORIGINS=new Set(['https://rafgim2.github.io']);
 const rooms=new Map();
 const wsServer=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
-const MAZO_ORIGINS=new Set(['https://a-contratiempo-rafa.skillfulsparrow64.chatgpt.site']);
+const MAZO_ORIGINS=new Set(['https://a-contratiempo-rafa.skillfulsparrow64.chatgpt.site','https://rafgim2.github.io']);
 const mazoWs=new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
 require('./online-server.cjs')(mazoWs);
 const NOTES=['Do grave','Re','Mi','Fa','Sol','La','Si','Do agudo'];
