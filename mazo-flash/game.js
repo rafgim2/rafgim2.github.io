@@ -1,0 +1,377 @@
+import {NOTE_LIST,BASS_NOTE_LIST,trebleClef} from './notes.js';
+import {initAudio,playPianoNote,percussion,successCue,failureCue} from './piano.js?v=champion';
+import {question,notesFor,penalty,playerVerdict} from './rules.js?v=online1';
+import {zh} from './zh.js?v=online1';
+import {en} from './en.js?v=online1';
+const $=id=>document.getElementById(id);
+const names=Array(8).fill('');
+let wins=Array(8).fill(0);
+const tracks={menu:$('audio-menu'),game:$('audio-game'),win:$('audio-win')};
+for(const [k,a] of Object.entries(tracks)){a.loop=k!=='win';a.preload='auto';a.volume=k==='menu'?.47:k==='win'?.72:.38}
+let lang='es';try{const saved=localStorage.getItem('mazo-flash-language');if(['es','en','zh'].includes(saved))lang=saved;}catch{}
+let view='menu', sound=true, unlocked=false, model=null, timeout=0, frame=0, ticket=0;
+const original=new Map(), optionLabels={tables:'Multiplicaciones',arithmetic:'Sumas y restas',music:'Notas musicales'};
+const t=s=>(lang==='zh'?zh[s]:lang==='en'?en[s]:null)||s;
+const nameFor=i=>names[i].trim()||(t('Jugador')+' '+(i+1));
+const pitches={treble:['do','re','mi','fa','sol'],bass:['bdo3','bre3','bmi3','bfa3','bsol3']};
+const settings=()=>Object.fromEntries(new FormData($('form')));
+const allowed=()=>{const o=settings();return o.mode!=='music'||o.level!=='chromatic'||pitches[o.clef].length===5};
+const ear=o=>o.mode==='music'&&o.musicMode==='ear';
+function aud(){
+ for(const [k,a] of Object.entries(tracks)){
+  const use=unlocked&&sound&&((k==='win'&&view==='result')||(k==='menu'&&(view==='menu'||view==='config'||view==='online'))||(k==='game'&&view==='play'&&!ear(model.o)));
+  if(use){if(a.paused&&!a.ended)a.play().catch(()=>{});}else if(!a.paused||a.currentTime>0){a.pause();a.currentTime=0;}
+ }
+ $('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',t(sound?'Silenciar':'Activar sonido'));
+ $('sound').innerHTML='♫ <span>'+t(sound?'Sonido':'En silencio')+'</span>';
+}
+function unlock(){if(!unlocked){unlocked=true;initAudio();aud();}}
+document.addEventListener('pointerdown',unlock,{once:true,capture:true});
+document.addEventListener('keydown',unlock,{once:true,capture:true});
+const set=(id,s)=>$(id).textContent=t(s);
+function swap(v){view=v;for(const k of ['menu','config','online','play','result'])$(k).hidden=k!==v;$('language').hidden=v==='play';aud();}
+function noteName(n,o){
+ const hi=n.id==='do5'||n.id==='bdo4';
+ const ny=n.word.replace(/[⁴⁵]/g,'');
+ const a={DO:'C',RE:'D',MI:'E',FA:'F',SOL:'G',LA:'A',SI:'B'};
+ const s=o.notation==='american'?ny.replace(/SOL|DO|RE|MI|FA|LA|SI/,x=>a[x]):ny[0]+ny.slice(1).toLowerCase();
+ return hi?s+(o.notation==='american'?(o.clef==='bass'?'4':'5'):(lang==='zh'?'（高）':lang==='en'?' high':' agudo')):s;
+}
+function staff(n,o){
+ const bass=o.clef==='bass',x=166,y=n.y;
+ const lines=(bass?[59,83,107,131,155]:[22,46,70,94,118]).map(a=>'<path d="M17 '+a+' H230"/>').join('');
+ const ledger=bass&&y===35?35:!bass&&y>=142?142:null;
+ const b='<path d="M30 122 Q70 97 70 72 C70 51 35 50 32 71 Q30 84 41 82 Q49 80 46 72 Q44 67 38 71 M78 72 h2 M78 94 h2" fill="none" stroke="currentColor" stroke-width="5"/>';
+ return '<svg viewBox="0 0 245 170" role="img" aria-label="'+t(bass?'Pentagrama en clave de fa':'Pentagrama en clave de sol')+'"><g stroke="currentColor" stroke-width="2.6">'+lines+
+ (ledger===null?'':'<path d="M142 '+ledger+' H191"/>')+'</g>'+(bass?b:trebleClef.replace('#182e50','currentColor'))+
+ '<ellipse cx="'+x+'" cy="'+y+'" rx="12" ry="8" fill="currentColor" transform="rotate(-16 '+x+' '+y+')"/><path d="M'+(y<(bass?107:70)?x-10:x+10)+' '+y+' v'+(y<(bass?107:70)?37:-37)+'" stroke="currentColor" stroke-width="2.7"/>'+
+ (n.acc?'<text x="128" y="'+(y+8)+'" font-size="29" fill="currentColor">'+(n.acc==='sharp'?'♯':'♭')+'</text>':'')+'</svg>';
+}
+function addButton(to,label,fn,pressed){const b=document.createElement('button');b.type='button';b.textContent=label;if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));b.onclick=fn;to.append(b);}
+function configChanged(rebuild=false){
+ const o=settings();
+ $('tableOptions').hidden=o.mode!=='tables';$('limitOptions').hidden=o.mode!=='arithmetic';$('musicOptions').hidden=o.mode!=='music';
+ $('cardOptions').hidden=!ear(o);$('chromatic').hidden=o.level!=='chromatic';
+ $('summary').textContent=t(optionLabels[o.mode])+' · '+o.players+' '+t(o.players==='1'?'jugador':'jugadores');
+ const available=o.clef==='bass'?BASS_NOTE_LIST:NOTE_LIST;
+ const np=pitches[o.clef];
+ $('pitchChoices').replaceChildren();$('practice').replaceChildren();
+ if(o.mode==='music'){
+  if(o.level==='chromatic'){
+   for(const n of available)addButton($('pitchChoices'),noteName(n,o),()=>{
+    const i=np.indexOf(n.id);
+    if(i>=0)np.splice(i,1);
+    else{const enh=np.findIndex(id=>available.find(m=>m.id===id).midi===n.midi);if(enh>=0)np.splice(enh,1,n.id);else if(np.length<5)np.push(n.id);}
+    configChanged();
+   },np.includes(n.id));
+   $('pitchCount').textContent=np.length+' / 5 '+t('sonidos elegidos');
+  }
+  for(const n of notesFor({...o,pitches:np}))addButton($('practice'),noteName(n,o),()=>{
+   const a=tracks.menu, v=a.volume;a.volume=.08;initAudio();playPianoNote(n.id);
+   setTimeout(()=>{a.volume=v===.08?.50:v},1350);
+  });
+ }
+ $('config-players').hidden=o.playType==='online';set('config-start',o.playType==='online'?'Jugar online':'Jugar en esta pantalla');$('config-start').disabled=!allowed();
+ if(rebuild){$('names').replaceChildren();for(let i=0;i<Number(o.players);i++){
+  const el=document.createElement('input');el.type='text';el.placeholder=t('Jugador')+' '+(i+1);el.setAttribute('aria-label',el.placeholder);el.maxLength=18;el.value=names[i];el.addEventListener('input',()=>{names[i]=el.value;});$('names').appendChild(el);
+ }}
+}
+function stop(){$('winner-confetti').replaceChildren();document.querySelectorAll('.fly-card').forEach(e=>e.remove());ticket++;clearTimeout(timeout);cancelAnimationFrame(frame);model=null;}
+function later(f,ms){const id=ticket;clearTimeout(timeout);timeout=setTimeout(()=>{if(id===ticket&&model)f()},ms);}
+function menu(){closeOnline();stop();configChanged();swap('menu');$('start').focus({preventScroll:true});}
+function labels(){
+ document.documentElement.lang=lang==='zh'?'zh-TW':lang;document.title='Mazo Flash · '+(lang==='en'?'Tap if it’s true':lang==='zh'?'正確就按':'Pulsa si es verdad');
+ const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ let n;while(n=walk.nextNode()){const v=n.textContent.trim();if(!v)continue;if(n.parentElement?.dataset.dynamicLabel==='true')continue;if(!original.has(n)&&(zh[v]||en[v]))original.set(n,{v,raw:n.textContent});if(original.has(n)){const x=original.get(n);n.textContent=x.raw.replace(x.v,t(x.v));}}
+ $('language').value=lang;
+ for(const [id,key] of [['language','Idioma'],['home','Volver al menú'],['full','Pantalla completa'],['clock','Cartas en el montón']])$(id).setAttribute('aria-label',t(key));
+ if(view==='online')showLobby(onlineRoom);
+ configChanged(true);aud();
+}
+function begin(keep=false){
+ closeOnline();$('again').disabled=false;set('again','Volver a jugar');
+ if(keep!==true)wins.fill(0);
+ if(!allowed()){swap('config');return;}
+ stop();const o=settings();o.pitches=[...pitches[o.clef]];
+ initAudio();
+ if(ear(o)&&!sound){sound=true;}
+ const players=Array.from({length:Number(o.players)},(_,i)=>({name:nameFor(i),hand:Number(o.hand),ok:0,wrong:0,button:null}));
+ model={o,players,pile:0,turn:0,phase:'wait',prev:'',q:null,responses:[],round:0,deck:[],limit:o.pace==='easy'?2550:o.pace==='fast'?1250:1750};
+ $('play-mode').textContent=t(optionLabels[o.mode]);
+ $('lanes').style.setProperty('--players',players.length);$('lanes').dataset.many=String(players.length>4);$('lanes').replaceChildren();
+ players.forEach((p,i)=>{
+  const b=document.createElement('button');b.type='button';b.className='pad';b.innerHTML='<span class="name"></span><span class="hand"></span><small></small><strong class="pill-verdict" hidden></strong>';
+  b.querySelector('.name').textContent=p.name;
+  b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();press(i)});
+  b.addEventListener('click',e=>{if(e.detail===0)press(i)});
+  $('lanes').appendChild(b);p.button=b;
+ });
+ set('ruleLine',players.length===1?'Pulsa si es verdad · Deja pasar si es falso · Espacio o 1':'Pulsa tu zona si es verdad · Si es falso, no pulses · Teclas 1 a 8');
+ swap('play'); $('play').focus({preventScroll:true}); window.scrollTo(0,0); ready(420);
+}
+function refresh(pen=[]){
+ const m=model;
+ $('clock').textContent=m.players.length===1?((m.players[0].ok)+' '+t('aciertos')):m.pile+' '+t(m.pile===1?'carta en juego':'cartas en juego');
+ m.players.forEach((p,i)=>{
+  const active=m.phase==='ready'&&m.turn===i&&m.o.draw==='manual';
+  const can=active||m.phase==='react';
+  p.button.setAttribute('aria-disabled',String(!can));
+  p.button.dataset.active=String(active);p.button.dataset.pressed=String((m.phase==='react'||m.phase==='feedback')&&m.responses.includes(i));p.button.dataset.state=pen.includes(i)?'penalty':'';
+  p.button.querySelector('.hand').textContent=p.hand+' '+t(p.hand===1?'carta':'cartas');
+  const verdict=playerVerdict(m.phase,m.q?.truth,m.responses,i,pen);
+  const first=verdict==='correct'&&m.q?.truth&&m.responses[0]===i;
+  p.button.dataset.first=String(first);
+  p.button.dataset.verdict=verdict;const label=p.button.querySelector('.pill-verdict');label.hidden=!verdict;
+  label.textContent=verdict==='correct'?(first&&m.players.length>1?t('1.º · Acierto'):t('✓ Acierto')):verdict==='wrong'?t('× Fallo'):'';
+  p.button.querySelector('small').textContent=active?t('Saca una carta'):pen.includes(i)?t('Recoge el montón'):!verdict&&m.responses.includes(i)?t('✓ Pulsado'):t('Tecla')+' '+(i+1);
+ });
+}
+function ready(delay=70){
+ const m=model;m.phase='ready';m.responses=[];m.q=null;
+ const c=$('card');c.classList.remove('enter','miss-card');c.dataset.state='back';c.textContent='♫';$('feedback').textContent='';$('repeat').hidden=true;$('timebar').style.transform='scaleX(1)';
+ $('stageLabel').textContent=t('Turno de')+' '+m.players[m.turn].name;refresh();
+ if(m.o.draw==='auto')later(deal,delay);else set('feedback','Toca tu zona para sacar la carta');
+}
+function promoteCard(){const c=$('card');c.classList.remove('enter');void c.offsetWidth;c.classList.add('enter');}
+function deal(){
+ const m=model;if(!m||m.phase!=='ready')return;
+ m.dealer=m.turn;m.turn=(m.turn+1)%m.players.length;m.players[m.dealer].hand--;m.pile++;m.round++;
+ if(!m.deck.length){
+  const block=ear(m.o)?[true,false,false,false,false]:[true,true,false,false];
+  for(let i=block.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[block[i],block[j]]=[block[j],block[i]];}
+  m.deck=block;
+ }
+ m.q=question(m.o,m.deck.pop(),m.prev);m.prev=m.q.key;m.phase='dealing';refresh();const c=$('card');c.dataset.state='';$('feedback').textContent='';
+ set('stageLabel',ear(m.o)?'Escucha y observa':'¿Es verdad?');
+ if(m.q.note){
+  c.innerHTML=staff(m.q.note,m.o);
+  if(!ear(m.o)||m.o.staff==='name'){
+   const label=document.createElement('span');label.className='notename';label.textContent=noteName(ear(m.o)?m.q.note:m.q.answer,m.o);c.append(label);
+  }
+ }else c.textContent=m.q.a+' '+m.q.op+' '+m.q.b+' = '+m.q.rhs;
+ promoteCard();
+ if(ear(m.o)&&sound)playPianoNote(m.q.answer.id);
+ if(m.players.length>1&&m.players[m.dealer].hand===0){later(()=>end(m.dealer),420);return;}
+ m.phase='react';m.deadline=performance.now()+m.limit;$('repeat').hidden=!ear(m.o);refresh();
+ const timer=now=>{if(model!==m||m.phase!=='react')return;$('timebar').style.transform='scaleX('+Math.max(0,(m.deadline-now)/m.limit)+')';frame=requestAnimationFrame(timer);};
+ frame=requestAnimationFrame(timer);later(resolve,m.limit);
+}
+function press(i){
+ const m=model;if(!m||!m.players[i])return;
+ if(m.phase==='ready'&&m.o.draw==='manual'&&m.turn===i){const b=m.players[i].button;b.classList.remove('tap-pop');void b.offsetWidth;b.classList.add('tap-pop');if(sound)percussion(false);deal();return;}
+ if(m.phase!=='react'||m.responses.includes(i))return;
+ if(performance.now()>=m.deadline){resolve();return;}
+ const first=m.responses.length===0;
+ m.responses.push(i);const b=m.players[i].button;b.classList.remove('tap-pop');void b.offsetWidth;b.classList.add('tap-pop');
+ if(sound){if(!m.q.truth)failureCue();else if(first)successCue();else percussion(false);}
+ refresh();
+ if(!m.q.truth||m.players.length<=2||m.responses.length===m.players.length)resolve();
+}
+function throwCards(to,total){
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const rect=$('card').getBoundingClientRect();
+ const max=Math.min(total,6);
+ for(const i of to){
+  const dst=model.players[i].button.querySelector('.hand').getBoundingClientRect();
+  for(let n=0;n<max;n++){
+   const card=document.createElement('span');card.className='fly-card';card.setAttribute('aria-hidden','true');card.textContent='♪';
+   Object.assign(card.style,{left:rect.x+rect.width/2-17+'px',top:rect.y+rect.height/2-24+'px'});
+   document.body.appendChild(card);
+   const dx=dst.x+dst.width/2-(rect.x+rect.width/2), dy=dst.y+dst.height/2-(rect.y+rect.height/2), spread=(n-(max-1)/2)*12;
+   const anim=card.animate([
+    {transform:'translate(0,0) rotate('+spread+'deg) scale(1.13)',opacity:0},
+    {transform:'translate('+(dx*.50+spread)+'px,'+(dy*.31-22)+'px) rotate('+(27+spread)+'deg) scale(1)',opacity:1,offset:.46},
+    {transform:'translate('+dx+'px,'+dy+'px) rotate('+(-12+spread/2)+'deg) scale(.38)',opacity:.15}
+   ],{duration:480,delay:n*43,easing:'ease-in-out',fill:'both'});
+   anim.addEventListener('finish',()=>card.remove(),{once:true});
+  }
+ }
+}
+function resolve(){
+ const m=model;if(!m||m.phase!=='react')return;
+ cancelAnimationFrame(frame);clearTimeout(timeout);m.phase='feedback';$('repeat').hidden=true;
+ const q=m.q,p=m.players,got=penalty(q.truth,p.length,m.responses);
+ if(sound&&!q.truth&&m.responses.length===0)successCue();
+ for(let i=0;i<p.length;i++){if(m.responses.includes(i)===q.truth&&!got.includes(i))p[i].ok++;else p[i].wrong++;}
+ $('card').dataset.state=q.truth?'good':'bad';
+ if(got.length&&p.length>1){
+  for(const i of got)p[i].hand+=m.pile;throwCards(got,m.pile);if(sound&&q.truth)failureCue(m.responses.length ? .29 : 0);
+  $('feedback').textContent=(q.truth?t('Era verdad: '):t('Era falso: '))+got.map(i=>p[i].name).join(', ')+' · +'+m.pile+' '+t(m.pile===1?'carta':'cartas');
+  m.pile=0;
+ }else if(p.length===1){const ok=m.responses.includes(0)===q.truth;set('feedback',ok?'✓ ¡Bien!':'× Esta no');if(!ok){$('card').classList.remove('miss-card');void $('card').offsetWidth;$('card').classList.add('miss-card');if(sound&&q.truth)failureCue();}}
+ else set('feedback',q.truth?'✓ Era verdad':'✓ Era falso: nadie recoge');
+ refresh(p.length>1?got:[]);
+ if(p.length===1&&p[0].hand===0)later(()=>end(0),950);else later(()=>ready(),got.length?1250:1050);
+}
+function end(i){
+ const m=model;if(!m)return;m.phase='end';clearTimeout(timeout);cancelAnimationFrame(frame);const solo=m.players.length===1;if(!solo)wins[i]++;
+ $('winner').textContent=solo?t('¡Mazo completado!'):(lang==='zh'?m.players[i].name+' 獲勝！':lang==='en'?m.players[i].name+' wins!':'¡Gana '+m.players[i].name+'!');
+ const order=[...m.players].sort((a,b)=>a.hand-b.hand||b.ok-a.ok);$('scores').replaceChildren();
+ for(const p of order){const li=document.createElement('li'),b=document.createElement('b'),num=document.createElement('strong'),detail=document.createElement('small');b.textContent=p.name;num.textContent=solo?p.ok+'/'+m.round:p.hand+' '+t(p.hand===1?'carta':'cartas');detail.textContent=p.ok+' '+t('aciertos')+' · '+p.wrong+' '+t('errores')+(!solo?' · 🏆 '+wins[m.players.indexOf(p)]+' '+t('victorias'):'');li.append(b,num,detail);$('scores').append(li);}
+ $('result').classList.remove('celebrate'); $('winner-confetti').replaceChildren();
+ const colors=['#ffc86a','#b6ffdc','#fa7ab8','#ba9df9','#fff1bb','#76dcff'];
+ if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)for(let k=0;k<36;k++){
+  const piece=document.createElement('i');piece.style.setProperty('--x',((k*73)%100)+'%');piece.style.setProperty('--c',colors[k%colors.length]);piece.style.setProperty('--d',(k%12)*.1+'s');piece.style.setProperty('--r',((k*43)%250)+'deg');$('winner-confetti').append(piece);
+ }
+ tracks.win.currentTime=0;swap('result');void $('result').offsetWidth;$('result').classList.add('celebrate'); $('again').focus({preventScroll:true});
+}
+$('form').addEventListener('change',e=>configChanged(e.target.name==='players'));
+$('form').addEventListener('submit',e=>{e.preventDefault();if(settings().playType==='online')enterOnline();else begin();});
+$('settings').onclick=()=>{configChanged(true);swap('config');$('config').scrollIntoView({block:'start'});};
+$('back').onclick=$('home').onclick=$('quit').onclick=$('endmenu').onclick=menu;
+$('start').onclick=()=>begin();$('again').onclick=()=>{if(model?.net){sendOnline({type:'start'});return;}begin(true);};
+$('repeat').onclick=()=>{if(model?.phase==='react'&&ear(model.o)&&sound&&model.q?.answer)playPianoNote(model.q.answer.id,0,.8)};
+$('sound').onclick=()=>{sound=!sound;aud();};
+$('full').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();p?.catch(()=>{});}catch{}};
+$('full').hidden=!document.documentElement.requestFullscreen;
+$('language').onchange=()=>{lang=$('language').value;try{localStorage.setItem('mazo-flash-language',lang);}catch{}labels();};
+window.addEventListener('keydown',e=>{if(view!=='play'||e.repeat)return;if(model?.net){if(e.code==='Space'&&!['BUTTON','INPUT','SELECT'].includes(document.activeElement?.tagName)){e.preventDefault();onlinePress();}return;}let i=/^[1-8]$/.test(e.key)?Number(e.key)-1:e.code==='Space'&&model.players.length===1&&!['BUTTON','INPUT'].includes(document.activeElement?.tagName)?0:-1;if(i>=0){e.preventDefault();press(i);}});
+const ONLINE_URL='wss://multi-frost-salas.onrender.com/mazo-flash';
+let socket=null, onlineRoom=null, connectToken=0, retry=0, connecting=false, statusKey='', onlinePushed=false;
+function status(s){statusKey=s;set('online-status',s);}
+function closeOnline(){
+ ++connectToken;clearTimeout(retry);connecting=false;onlineRoom=null;onlinePushed=false;const s=socket;socket=null;
+ if(s){if(s.readyState===WebSocket.OPEN)s.send(JSON.stringify({type:'leave'}));s.close();}
+}
+function enterOnline(){
+ closeOnline();stop(); $('online-name').value=names[0].trim();
+ $('room-code').value='';$('online-name').disabled=false;$('room-code').disabled=false;
+ swap('online');status('');showLobby(null);$('online-name').focus({preventScroll:true});window.scrollTo(0,0);
+}
+function sendOnline(payload){
+ if(socket?.readyState!==WebSocket.OPEN)return false;
+ socket.send(JSON.stringify(payload));return true;
+}
+function requestOnline(payload){
+ if(connecting||onlineRoom)return;
+ if(socket?.readyState===WebSocket.OPEN){sendOnline(payload);return;}
+ closeOnline();connecting=true;status('Conectando con el servidor…');showLobby(null);
+ const token=connectToken,until=Date.now()+95000;
+ let opened=false,started=Date.now();
+ function connect(){
+  if(token!==connectToken)return;
+  if(Date.now()>until){connecting=false;status('No se pudo conectar. Inténtalo otra vez.');showLobby(null);return;}
+  if(Date.now()-started>6500)status('El servidor tarda en despertar. Seguimos intentando conectar.');
+  let s;try{s=new WebSocket(ONLINE_URL);}catch{connecting=false;status('No se pudo conectar. Inténtalo otra vez.');showLobby(null);return;}
+  socket=s;
+  s.onopen=()=>{if(token!==connectToken)return;opened=true;clearTimeout(retry);sendOnline(payload);};
+  s.onmessage=e=>{
+   if(token!==connectToken)return;let msg;try{msg=JSON.parse(e.data);}catch{return;}
+   if(msg.type==='state'&&msg.room){connecting=false;status('');applyOnline(msg.room);}
+   else if(msg.type==='left'){enterOnline();}
+   else if(msg.type==='error'){connecting=false;const detail=({room_missing:'El código no corresponde a una sala abierta.',room_full:'La sala está llena.',in_progress:'La partida ya ha empezado.'})[msg.code]||'No se pudo completar esa acción.';status(detail);if(!onlineRoom)showLobby(null);}
+  };
+  s.onclose=()=>{
+   if(token!==connectToken)return;
+   if(!opened){clearTimeout(retry);retry=setTimeout(connect,2200);return;}
+   closeOnline();stop();swap('online');status('Se perdió la conexión con la sala.');showLobby(null);
+  };
+  retry=setTimeout(()=>{if(!opened&&s===socket&&s.readyState===WebSocket.CONNECTING)s.close();},24000);
+ }
+ connect();
+}
+function showLobby(room){
+ const inRoom=!!room;$('online-entry').hidden=inRoom;$('online-lobby').hidden=!inRoom;$('room-start').hidden=!inRoom||room.host!==room.you;
+ $('online-back').textContent=t(inRoom?'Salir de la sala':'Volver');$('online-status').textContent=t(statusKey);
+ $('room-create').disabled=connecting;$('room-join').querySelector('button').disabled=connecting;
+ if(!room)return;
+ $('room-pin').textContent=room.code;$('room-names').replaceChildren();
+ for(const p of room.players){
+  const li=document.createElement('li');li.textContent=p.name+(p.id===room.you?' · '+t('Tú'):'')+(p.id===room.host?' · '+t('Anfitrión'):'');$('room-names').append(li);
+ }
+ $('room-start').disabled=room.players.length<2;
+ const msg=room.host!==room.you?'Esperando a que el anfitrión empiece.':room.players.length<2?'Esperando a que se una alguien más.':'Ya podéis empezar.';
+ set('online-status',statusKey||msg);
+}
+function buildOnlineModel(r){
+ const players=r.players.map(p=>({...p,button:null}));
+ model={net:true,o:r.options,players,pile:0,turn:0,phase:'wait',q:null,responses:[],round:-1,limit:1750};
+ $('lanes').style.setProperty('--players',players.length);$('lanes').dataset.many=String(players.length>4);$('lanes').replaceChildren();
+ for(const p of players){
+  const b=document.createElement(p.id===r.you?'button':'div');if(p.id===r.you)b.type='button';b.className='pad';b.dataset.self=String(p.id===r.you);b.dataset.other=String(p.id!==r.you);
+  b.innerHTML='<span class="name"></span><span class="hand"></span><small></small><strong class="pill-verdict" hidden></strong>';
+  b.querySelector('.name').textContent=p.name;
+  if(p.id===r.you){
+   b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();onlinePress();});
+   b.addEventListener('click',e=>{if(e.detail===0)onlinePress();});
+  }
+  $('lanes').append(b);p.button=b;
+ }
+}
+function onlinePress(){
+ const r=onlineRoom;if(view!=='play'||!r?.inputs||onlinePushed)return;
+ if(sendOnline({type:'press',round:r.round})){
+  onlinePushed=true;const b=model.players.find(p=>p.id===r.you)?.button;if(b){b.classList.remove('tap-pop');void b.offsetWidth;b.classList.add('tap-pop');}
+  if(r.phase==='ready'&&sound)percussion(false);
+ }
+}
+function applyOnline(r){
+ const previous=onlineRoom;onlineRoom=r;
+ if(r.round!==previous?.round||r.phase!==previous?.phase)onlinePushed=false;
+ if(r.phase==='lobby'){
+  if(model?.net)stop();
+  swap('online');showLobby(r);return;
+ }
+ if(r.phase==='end'){
+  if(previous?.phase==='end')return;if(!model?.net)buildOnlineModel(r);
+  Object.assign(model,{o:r.options,round:r.round});
+  model.players.forEach(p=>Object.assign(p,r.players.find(x=>x.id===p.id)||{}));
+  const idx=model.players.findIndex(p=>p.id===r.winner);if(idx<0){swap('online');showLobby(r);return;}
+  model.players.forEach((p,i)=>{wins[i]=(p.wins||0)-(i===idx?1:0);});end(idx);
+  $('again').disabled=r.host!==r.you;$('again').textContent=t(r.host===r.you?'Volver a jugar':'Esperando revancha del anfitrión');
+  return;
+ }
+ if(!model?.net||model.players.length!==r.players.length)buildOnlineModel(r);
+ const m=model;Object.assign(m,{o:r.options,q:r.card,phase:r.phase,round:r.round});
+ for(const p of m.players)Object.assign(p,r.players.find(x=>x.id===p.id)||{});
+ if(ear(m.o)&&!sound){sound=true;}if(view!=='play'){swap('play');$('again').textContent=t('Volver a jugar');$('play').focus({preventScroll:true});window.scrollTo(0,0);}
+ $('play-mode').textContent=t(optionLabels[m.o.mode])+' · '+r.code;
+ set('ruleLine','Pulsa tu zona o la barra espaciadora si es verdad.');
+ $('clock').textContent=r.pile+' '+t(r.pile===1?'carta en juego':'cartas en juego');
+ const card=$('card');
+ const isNew=r.round!==previous?.round||(previous?.phase!=='react'&&r.phase==='react');
+ if(r.phase==='ready'){
+  card.classList.remove('enter','miss-card');card.dataset.state='back';card.textContent='ϟ';$('feedback').textContent='';$('repeat').hidden=true;$('timebar').style.transform='scaleX(1)';
+  $('stageLabel').textContent=t('Turno de')+' '+(r.players.find(p=>p.id===r.turn)?.name||'');
+  if(r.inputs)set('feedback','Toca tu zona para sacar la carta');
+ }else if(r.card&&(isNew||previous?.phase==='ready')){
+  card.dataset.state='';$('feedback').textContent='';set('stageLabel',ear(m.o)?'Escucha y observa':'¿Es verdad?');
+  if(r.card.note){
+   card.innerHTML=staff(r.card.note,m.o);
+   if(!ear(m.o)||m.o.staff==='name'){const label=document.createElement('span');label.className='notename';label.textContent=noteName(ear(m.o)?r.card.note:r.card.answer,m.o);card.append(label);}
+   if(ear(m.o)&&sound&&r.card.answer)playPianoNote(r.card.answer.id);
+  }else card.textContent=r.card.a+' '+r.card.op+' '+r.card.b+' = '+r.card.rhs;
+  promoteCard();
+ }
+ $('repeat').hidden=r.phase!=='react'||!ear(m.o);
+ cancelAnimationFrame(frame);
+ if(r.phase==='react'){
+  const cutoff=performance.now()+Math.max(0,r.deadline-(r.serverNow||Date.now()));
+  const timer=now=>{if(onlineRoom!==r)return;$('timebar').style.transform='scaleX('+Math.min(1,Math.max(0,(cutoff-now)/(r.windowMs||1750)))+')';if(now<cutoff)frame=requestAnimationFrame(timer);};frame=requestAnimationFrame(timer);
+ }
+ const firstNew=r.first!=null&&(!previous||r.round!==previous.round||previous.first!==r.first);
+ if(sound&&firstNew&&r.verdicts?.[r.first]==='correct')successCue();
+ if(r.phase==='feedback'){
+  const initial=previous?.phase!=='feedback'||previous?.round!==r.round;
+  const pen=r.penalties||[];
+  card.dataset.state=r.card?.truth===false?'bad':'good';
+  if(pen.length){
+   const people=m.players.filter(p=>pen.includes(p.id));$('feedback').textContent=people.map(p=>p.name).join(', ')+' · +'+r.collected+' '+t(r.collected===1?'carta':'cartas');
+   if(initial){throwCards(people.map(p=>m.players.indexOf(p)),r.collected);if(sound)failureCue(r.first!=null&&r.verdicts?.[r.first]==='correct' ? .28 : 0);}
+  }else set('feedback',r.card?.truth===false?'✓ Era falso: nadie recoge':'✓ Era verdad');
+ }
+ for(const p of m.players){
+  const b=p.button,v=r.verdicts?.[p.id]||'',isFirst=v==='correct'&&r.first===p.id;
+  b.dataset.verdict=v;b.dataset.first=String(isFirst);b.dataset.pressed=String((r.responders||[]).includes(p.id));b.dataset.active=String(r.phase==='ready'&&r.inputs&&p.id===r.you);b.dataset.state=(r.penalties||[]).includes(p.id)?'penalty':'';
+  b.setAttribute('aria-disabled',String(p.id!==r.you||!r.inputs));
+  b.querySelector('.hand').textContent=p.hand+' '+t(p.hand===1?'carta':'cartas');const mark=b.querySelector('.pill-verdict');mark.hidden=!v;mark.textContent=v==='correct'?t(isFirst?'1.º · Acierto':'✓ Acierto'):t('× Fallo');
+  b.querySelector('small').textContent=(r.penalties||[]).includes(p.id)?t('Recoge el montón'):r.phase==='ready'&&r.turn===p.id&&m.o.draw==='manual'?t('Saca una carta'):p.id===r.you?t('Tú'):'';
+ }
+}
+$('online-menu').onclick=enterOnline;
+$('online-back').onclick=menu;
+$('room-create').onclick=()=>{if(!allowed()){status('Selecciona cinco notas para crear la sala.');return;}const o=settings();o.pitches=[...pitches[o.clef]];requestOnline({type:'create',name:$('online-name').value.trim(),options:o});};
+$('room-join').onsubmit=e=>{e.preventDefault();const code=$('room-code').value.trim();if(!/^\d{6}$/.test(code)){status('Escribe un código de seis cifras.');return;}requestOnline({type:'join',name:$('online-name').value.trim(),code});};
+$('room-start').onclick=()=>sendOnline({type:'start'});
+$('room-copy').onclick=async()=>{if(!onlineRoom)return;try{await navigator.clipboard.writeText(onlineRoom.code);status('Código copiado');}catch{const sel=getSelection(),range=document.createRange();range.selectNodeContents($('room-pin'));sel.removeAllRanges();sel.addRange(range);}};
+labels();
