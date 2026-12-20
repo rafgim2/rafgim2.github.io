@@ -49,3 +49,17 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
 .board .pad[aria-disabled=true]:has(.last-card:not([hidden])){opacity:.94}
 .fly-card.fly-deal{color:#fff3dc;border-color:#ffc379;background:repeating-linear-gradient(45deg,#462564 0 5px,#624083 5px 10px);box-shadow:0 3px 0 #38234e,0 6px 19px #1a0420b3}
 @media(max-height:500px) and (orientation:landscape){#deal-status{margin-bottom:4px;padding-block:2px}.board .pad .last-card{padding:1px 5px}}
+
+/* Keep the verdict fill readable; the gold frame is a separate signal. */
+.board .pad:has(.last-card:not([hidden])){
+ outline:3px solid #ffe385;outline-offset:-3px;
+ box-shadow:inset 0 0 22px #ffc0528c,0 0 0 1px #ffcb61,0 0 20px #ffc34ed1;
+ opacity:1
+}
+.board .pad:has(.last-card:not([hidden]))::before{
+ content:"";position:absolute;inset:4px;pointer-events:none;
+ border-radius:inherit;border:1px solid #fff4bd;
+ box-shadow:inset 0 0 11px #ffd36da8;animation:last-card-glow 1.65s ease-in-out infinite alternate
+}
+.board .pad .last-card{background:#ffdf87;color:#2c160e;font-weight:950;box-shadow:0 0 10px #ffc3579c}
+@keyframes last-card-glow{from{opacity:.42}to{opacity:1}}
