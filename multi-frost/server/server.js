@@ -8,6 +8,9 @@ const COUNTDOWN=2_500, NEXT=1100, MAX_ROOMS=24, ROOM_IDLE=30*60_000;
 const ORIGINS=new Set(['https://rafgim2.github.io']);
 const rooms=new Map();
 const wsServer=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
+const MAZO_ORIGINS=new Set(['https://a-contratiempo-rafa.skillfulsparrow64.chatgpt.site']);
+const mazoWs=new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
+require('./online-server.cjs')(mazoWs);
 const NOTES=['Do grave','Re','Mi','Fa','Sol','La','Si','Do agudo'];
 const DELTAS=[-10,-9,-5,-3,-2,-1,1,2,3,5,9,10];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -147,11 +150,20 @@ const server=http.createServer((req,res)=>{
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':PROD?'https://rafgim2.github.io':'*'});
   return res.end(JSON.stringify({ok:true,game:'multi-frost'}));
  }
+ if(req.method==='GET'&&req.url==='/mazo-flash/healthz'){
+  res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':PROD?'https://a-contratiempo-rafa.skillfulsparrow64.chatgpt.site':'*'});
+  return res.end(JSON.stringify({ok:true,game:'mazo-flash'}));
+ }
  res.writeHead(404);res.end('Not found');
 });
 server.on('upgrade',(req,socket,head)=>{
  const origin=req.headers.origin||'';
  const dev=!PROD&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+ if(req.url==='/mazo-flash'){
+  if((!MAZO_ORIGINS.has(origin)&&!dev)||mazoWs.clients.size>=56){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return}
+  mazoWs.handleUpgrade(req,socket,head,ws=>mazoWs.emit('connection',ws,req));
+  return;
+ }
  if(req.url!=='/rooms'||(!ORIGINS.has(origin)&&!dev)||wsServer.clients.size>=120){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return}
  wsServer.handleUpgrade(req,socket,head,ws=>wsServer.emit('connection',ws,req));
 });
@@ -165,3 +177,4 @@ const housekeeping=setInterval(()=>{
 },15000);
 housekeeping.unref();
 server.listen(PORT,'0.0.0.0',()=>console.log('Multi-Frost rooms on '+server.address().port));
+
