@@ -5,13 +5,13 @@ const {randomInt} = require('node:crypto');
 const DEFAULTS = {
   mode: 'tables', musicMode: 'reading', clef: 'treble', level: 'octave',
   notation: 'latin', staff: 'name', tables: 'all', limit: '20',
-  draw: 'auto', hand: '6', pace: 'normal'
+  draw: 'auto', hand: '3', pace: 'normal'
 };
 const CHOICES = {
   mode: ['tables','arithmetic','music'], musicMode: ['reading','ear'],
   clef: ['treble','bass'], level: ['natural','octave','chromatic'],
   notation: ['latin','american'], staff: ['name','only'], tables: ['all','low','high'],
-  limit: ['20','40','60','100'], draw: ['manual','auto'], hand: ['6','12'],
+  limit: ['20','40','60','100'], draw: ['manual','auto'], hand: ['3','6','12'],
   pace: ['easy','normal','fast']
 };
 const DEFAULT_PITCHES = {treble: ['do','re','mi','fa','sol'], bass: ['bdo3','bre3','bmi3','bfa3','bsol3']};

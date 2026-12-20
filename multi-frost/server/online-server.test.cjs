@@ -145,3 +145,20 @@ test('automatic musical room, podium, only host can restart and keeps wins',asyn
   assert.equal(next.players[0].wins,1);assert.equal(next.players[0].hand,6);
 });
 
+
+test('starts with three cards by default and supports 3, 6 and 12',async t=>{
+  const {connect}=await kit(t);
+  for(const hand of [undefined,3,6,12]){
+    const a=await connect(), b=await connect();
+    a.send({type:'create',options:{draw:'manual',hand}});
+    const lobby=(await a.get(state('lobby'))).room;
+    const expected=hand??3;
+    assert.equal(lobby.options.hand,String(expected));
+    b.send({type:'join',code:lobby.code,name:'B'});
+    await a.get(state('lobby',r=>r.players.length===2));
+    a.send({type:'start'});
+    const r=(await b.get(state('ready'))).room;
+    assert.deepEqual(r.players.map(p=>p.hand),[expected,expected]);
+    a.ws.terminate();b.ws.terminate();
+  }
+});
