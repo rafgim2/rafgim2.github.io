@@ -4,6 +4,7 @@ export function initAudio(){
  try{if(!audioCtx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;audioCtx=new AC();}
  if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});return true;}catch(e){return false;}
 }
+export function getAudioContext(){return audioCtx;}
 // Sonidos sintetizados en el navegador. Solo las cinco notas del juego.
 // Piano sintético cálido: varias cuerdas armónicas ligeramente desafinadas,
 // ataque percutivo breve y cola natural. Sin archivos ni conexión.

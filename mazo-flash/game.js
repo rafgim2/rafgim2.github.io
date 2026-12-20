@@ -1,13 +1,15 @@
 import {NOTE_LIST,BASS_NOTE_LIST,trebleClef} from './notes.js';
-import {initAudio,playPianoNote,percussion,successCue,failureCue} from './piano.js?v=champion';
+import {initAudio,getAudioContext,playPianoNote,percussion,successCue,failureCue} from './piano.js?v=stack1';
+import {victoryAudio} from './victory.js?v=stack1';
 import {question,notesFor,penalty,playerVerdict,botReaction} from './rules.js?v=bot1';
-import {zh} from './zh.js?v=bot1';
-import {en} from './en.js?v=bot1';
+import {zh} from './zh.js?v=stack1';
+import {en} from './en.js?v=stack1';
 const $=id=>document.getElementById(id);
 const names=Array(8).fill('');
 let wins=Array(8).fill(0);
-const tracks={menu:$('audio-menu'),game:$('audio-game'),win:$('audio-win')};
-for(const [k,a] of Object.entries(tracks)){a.loop=k!=='win';a.preload='auto';a.volume=k==='menu'?.47:k==='win'?.72:.38}
+const tracks={menu:$('audio-menu'),game:$('audio-game')};
+const victory=victoryAudio($('audio-win'),getAudioContext);
+for(const [k,a] of Object.entries(tracks)){a.loop=true;a.preload='auto';a.volume=k==='menu'?.47:.38}
 let lang='es';try{const saved=localStorage.getItem('mazo-flash-language');if(['es','en','zh'].includes(saved))lang=saved;}catch{}
 let view='menu', sound=true, unlocked=false, model=null, timeout=0, botTimer=0, frame=0, ticket=0;
 const original=new Map(), optionLabels={tables:'Multiplicaciones',arithmetic:'Sumas y restas',music:'Notas musicales'};
@@ -21,17 +23,17 @@ const allowed=()=>{const o=settings();return o.mode!=='music'||o.level!=='chroma
 const ear=o=>o.mode==='music'&&o.musicMode==='ear';
 function aud(){
  for(const [k,a] of Object.entries(tracks)){
-  const use=unlocked&&sound&&((k==='win'&&view==='result')||(k==='menu'&&(view==='menu'||view==='config'||view==='online'))||(k==='game'&&view==='play'&&!ear(model.o)));
+  const use=unlocked&&sound&&((k==='menu'&&(view==='menu'||view==='config'||view==='online'))||(k==='game'&&view==='play'&&!ear(model.o)));
   if(use){if(a.paused&&!a.ended)a.play().catch(()=>{});}else if(!a.paused||a.currentTime>0){a.pause();a.currentTime=0;}
  }
  $('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',t(sound?'Silenciar':'Activar sonido'));
  $('sound').innerHTML='♫ <span>'+t(sound?'Sonido':'En silencio')+'</span>';
 }
-function unlock(){if(!unlocked){unlocked=true;initAudio();aud();}}
+function unlock(){if(!unlocked){unlocked=true;initAudio();victory.prepare();aud();}}
 document.addEventListener('pointerdown',unlock,{once:true,capture:true});
 document.addEventListener('keydown',unlock,{once:true,capture:true});
 const set=(id,s)=>$(id).textContent=t(s);
-function swap(v){view=v;for(const k of ['menu','config','online','play','result'])$(k).hidden=k!==v;$('language').hidden=v==='play';aud();}
+function swap(v){if(view==='result'&&v!=='result')victory.stop();view=v;for(const k of ['menu','config','online','play','result'])$(k).hidden=k!==v;$('language').hidden=v==='play';aud();}
 function noteName(n,o){
  const hi=n.id==='do5'||n.id==='bdo4';
  const ny=n.word.replace(/[⁴⁵]/g,'');
@@ -87,7 +89,7 @@ function labels(){
  const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  let n;while(n=walk.nextNode()){const v=n.textContent.trim();if(!v)continue;if(n.parentElement?.dataset.dynamicLabel==='true')continue;if(!original.has(n)&&(zh[v]||en[v]))original.set(n,{v,raw:n.textContent});if(original.has(n)){const x=original.get(n);n.textContent=x.raw.replace(x.v,t(x.v));}}
  $('language').value=lang;
- for(const [id,key] of [['language','Idioma'],['home','Volver al menú'],['full','Pantalla completa'],['clock','Cartas en el montón']])$(id).setAttribute('aria-label',t(key));
+ for(const [id,key] of [['language','Idioma'],['home','Volver al menú'],['full','Pantalla completa'],['clock','Aciertos']])$(id).setAttribute('aria-label',t(key));
  if(view==='online')showLobby(onlineRoom);
  configChanged(true);aud();
 }
@@ -114,9 +116,26 @@ function begin(keep=false){
  set('ruleLine',soloBot(o)?'Pulsa si es verdad · Tu rival es el ordenador · Espacio o 1':players.length===1?'Pulsa si es verdad · Deja pasar si es falso · Espacio o 1':'Pulsa tu zona si es verdad · Si es falso, no pulses · Teclas 1 a 8');
  swap('play'); $('play').focus({preventScroll:true}); window.scrollTo(0,0); ready(420);
 }
+function renderPile(count){
+ const pile=$('pile'), art=$('pile-art'), depth=Math.min(count,10);
+ $('pile-total').textContent=String(count);
+ $('pile-units').textContent=t(count===1?'carta':'cartas');
+ pile.dataset.empty=String(count===0);
+ if(art.childElementCount===depth)return;
+ while(art.childElementCount>depth)art.lastElementChild.remove();
+ while(art.childElementCount<depth){
+  const i=art.childElementCount, layer=document.createElement('i');
+  layer.style.setProperty('--level',String(i));
+  layer.style.setProperty('--tilt',((i%3-1)*3)+'deg');
+  layer.style.setProperty('--offset',((i%3-1)*2)+'px');
+  art.append(layer);
+ }
+}
 function refresh(pen=[]){
- const m=model;
- $('clock').textContent=m.players.length===1?((m.players[0].ok)+' '+t('aciertos')):m.pile+' '+t(m.pile===1?'carta en juego':'cartas en juego');
+ const m=model, practice=m.players.length===1;
+ $('clock').hidden=!practice;
+ if(practice)$('clock').textContent=m.players[0].ok+' '+t('aciertos');
+ renderPile(m.pile);
  m.players.forEach((p,i)=>{
   const active=m.phase==='ready'&&m.turn===i&&m.o.draw==='manual';
   const can=!p.bot&&(active||m.phase==='react');
@@ -175,7 +194,7 @@ function press(i,byBot=false){
 }
 function throwCards(to,total){
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const rect=$('card').getBoundingClientRect();
+ const rect=$('pile-art').getBoundingClientRect();
  const max=Math.min(total,6);
  for(const i of to){
   const dst=model.players[i].button.querySelector('.hand').getBoundingClientRect();
@@ -219,7 +238,7 @@ function end(i){
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)for(let k=0;k<36;k++){
   const piece=document.createElement('i');piece.style.setProperty('--x',((k*73)%100)+'%');piece.style.setProperty('--c',colors[k%colors.length]);piece.style.setProperty('--d',(k%12)*.1+'s');piece.style.setProperty('--r',((k*43)%250)+'deg');$('winner-confetti').append(piece);
  }
- tracks.win.currentTime=0;swap('result');void $('result').offsetWidth;$('result').classList.add('celebrate'); $('again').focus({preventScroll:true});
+ swap('result');$('replay-victory').hidden=!sound;if(unlocked&&sound)victory.play();void $('result').offsetWidth;$('result').classList.add('celebrate'); $('again').focus({preventScroll:true});
 }
 $('form').addEventListener('change',e=>configChanged(e.target.name==='players'));
 $('form').addEventListener('submit',e=>{e.preventDefault();if(settings().playType==='online')enterOnline();else begin();});
@@ -227,7 +246,11 @@ $('settings').onclick=()=>{configChanged(true);swap('config');$('config').scroll
 $('back').onclick=$('home').onclick=$('quit').onclick=$('endmenu').onclick=menu;
 $('start').onclick=()=>begin();$('again').onclick=()=>{if(model?.net){sendOnline({type:'start'});return;}begin(true);};
 $('repeat').onclick=()=>{if(model?.phase==='react'&&ear(model.o)&&sound&&model.q?.answer)playPianoNote(model.q.answer.id,0,.8)};
-$('sound').onclick=()=>{sound=!sound;aud();};
+$('sound').onclick=()=>{sound=!sound;aud();if(view==='result'){
+ $('replay-victory').hidden=!sound;
+ if(sound){initAudio();victory.play(true);}else victory.stop();
+}};
+$('replay-victory').onclick=()=>{if(sound&&view==='result'){initAudio();victory.play(true);}};
 $('full').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();p?.catch(()=>{});}catch{}};
 $('full').hidden=!document.documentElement.requestFullscreen;
 $('language').onchange=()=>{lang=$('language').value;try{localStorage.setItem('mazo-flash-language',lang);}catch{}labels();};
@@ -333,7 +356,7 @@ function applyOnline(r){
  if(ear(m.o)&&!sound){sound=true;}if(view!=='play'){swap('play');$('again').textContent=t('Volver a jugar');$('play').focus({preventScroll:true});window.scrollTo(0,0);}
  $('play-mode').textContent=t(optionLabels[m.o.mode])+' · '+r.code;
  set('ruleLine','Pulsa tu zona o la barra espaciadora si es verdad.');
- $('clock').textContent=r.pile+' '+t(r.pile===1?'carta en juego':'cartas en juego');
+ $('clock').hidden=true;renderPile(r.pile);
  const card=$('card');
  const isNew=r.round!==previous?.round||(previous?.phase!=='react'&&r.phase==='react');
  if(r.phase==='ready'){

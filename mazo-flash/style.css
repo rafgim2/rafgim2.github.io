@@ -12,3 +12,18 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
 .board .pad[data-first=true]{border:2px solid #fff3a7;box-shadow:inset 0 0 0 2px #e3ffa89e,0 0 23px #74ff78a1}.board .pad[data-first=true] .pill-verdict{background:#fff3a7;color:#234820}
 .tools select{font:inherit;font-weight:750;color:var(--paper);min-height:46px;max-width:145px;border:1px solid var(--line);border-radius:16px;background:#332046;text-align:center;padding:7px 10px;cursor:pointer}.tools select:focus-visible{outline:3px solid var(--orange);outline-offset:3px}input[inputmode=numeric]{background:#332046;color:var(--paper);border:1px solid var(--line);border-radius:14px;min-height:46px;padding:8px 11px;font:inherit;width:105px;letter-spacing:.12em}.online-row,.room-pin,#room-join{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:15px 0}.room-pin strong{font-size:clamp(2rem,7vw,3rem);letter-spacing:.13em;color:var(--mint);font-variant-numeric:tabular-nums}#room-names{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px}#room-names li{border:1px solid var(--line);border-radius:12px;padding:9px 10px;overflow-wrap:anywhere}#online-status{min-height:2em;color:var(--orange)}.board .pad[data-self=true]{outline:2px solid #fff4cf;outline-offset:1px}.board .pad[data-other=true]{cursor:default}.board .pad[data-other=true][data-verdict=""]{opacity:.64}.tools{justify-content:flex-end}.tools select{width:auto}.hero .actions button{min-height:49px}@media(max-width:420px){header{gap:4px}.tools{gap:5px}.tools select{padding-inline:3px;max-width:95px;font-size:.81rem}.tools button{padding-inline:8px}.hero .actions{gap:7px}.hero .actions button{padding-inline:9px}.room-pin{align-items:flex-start}}
 .board .pad[data-bot=true]{cursor:default}.board .pad[data-bot=true][data-verdict=""]{opacity:.79}.board .pad[data-bot=true] .name::before{content:"◆ ";color:inherit}#solo-style,#cpu-level{border-left:2px solid #aa7ab7;padding-left:12px}
+
+/* The drawings cap at ten layers; the counter always shows the actual pile. */
+.pile{display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0 0;padding:4px 14px 4px 9px;min-height:60px;border:1px solid #ad79af88;border-radius:17px;background:#1a102de8;text-align:left;isolation:isolate}
+.pile-art{position:relative;width:59px;height:53px;flex:none}
+.pile-art::before,.pile-art i{position:absolute;display:grid;place-items:center;box-sizing:border-box;left:8px;bottom:2px;width:43px;height:31px;border-radius:7px}
+.pile-art::before{content:'';border:1px dashed #c3a9d2a6;background:#371f54}
+.pile-art i{bottom:calc(2px + var(--level) * 2px);transform:translateX(var(--offset)) rotate(var(--tilt));border:1px solid #ffc984;background:linear-gradient(140deg,#7c47a6,#462564 72%);box-shadow:0 2px 0 #120922}
+.pile-art i:last-child::after{content:'ϟ';font-size:20px;font-style:normal;font-weight:950;line-height:1;color:#ffe4a8;text-shadow:0 1px 5px #ffae67}
+.pile-art i:last-child{animation:pile-land .22s ease-out both}
+@keyframes pile-land{from{transform:translate(var(--offset), -9px) rotate(calc(var(--tilt) - 9deg));opacity:.45}}
+.pile-caption{display:grid;gap:2px}.pile-caption>span{font-size:.77rem;font-weight:800;color:#e3cce9;letter-spacing:.025em}
+.pile-caption strong{font-size:.94rem;color:#ffe9ca;white-space:nowrap;line-height:1}
+.pile-caption b{font-size:1.75rem;color:#ffc86a;font-variant-numeric:tabular-nums}
+.pile[data-empty=true] .pile-caption b{color:#e3cce9}
+@media(max-height:500px) and (orientation:landscape){.pile{margin-top:9px;min-height:49px}.pile-art{height:46px}.pile-art i,.pile-art::before{height:25px}.pile-art i{bottom:calc(2px + var(--level) * 1.8px)}.pile-caption b{font-size:1.45rem}}
