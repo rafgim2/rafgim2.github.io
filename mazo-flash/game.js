@@ -359,7 +359,10 @@ function showFinish(player,practice){
  headline.id='winner';
  headline.textContent=practice?t('¡Mazo completado!'):(lang==='zh'?player.name+' 獲勝！':lang==='en'?player.name+' wins!':'¡Gana '+player.name+'!');
  subline.textContent=practice?player.name:t('Se queda sin cartas');
- c.replaceChildren(headline,subline);promoteCard();
+ const orbit=document.createElement('span');
+ orbit.className='party-orbit';orbit.setAttribute('aria-hidden','true');
+ orbit.innerHTML='<span class="party-card"><b class="party-face party-front">ϟ</b><b class="party-face party-back">✦</b></span>';
+ c.replaceChildren(orbit,headline,subline);promoteCard();
 }
 function finishAfterLanding(player,flight,practice,done,pileTotal){
  model.phase='finishing';cancelAnimationFrame(frame);clearTimeout(botTimer);
@@ -370,16 +373,43 @@ function finishAfterLanding(player,flight,practice,done,pileTotal){
  const reveal=()=>{if(pileTotal!==undefined)renderPile(pileTotal);showFinish(player,practice);cueWinner();later(done,2000);};
  if(flight>0)later(reveal,flight+25);else reveal();
 }
+function fillCelebration(){
+ const layer=$('winner-confetti');
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const palette=['#ffc86a','#b6ffdc','#fa7ab8','#ba9df9','#fff1bb','#76dcff','#ff895f'];
+ const burstCount=22,rainCount=44,fragment=document.createDocumentFragment();
+ const between=(low,high)=>low+Math.random()*(high-low);
+ const css=(value,unit)=>value.toFixed(2)+unit;
+ const board=$('board').getBoundingClientRect();
+ const card=$('card').getBoundingClientRect();
+ for(let i=0;i<burstCount+rainCount;i++){
+  const burst=i<burstCount,piece=document.createElement('i');
+  const w=between(4,11);
+  piece.className=burst?'party-burst':'party-rain';
+  if(i%5===0)piece.classList.add('party-foil');
+  if(i%4===0)piece.classList.add('party-dot');
+  for(const [k,v] of Object.entries({
+   '--x':css(burst?between(43,57):between(1,99),'%'),
+   '--y':css(burst?Math.max(14,(card.top+card.height/2-board.top)/Math.max(1,board.height)*100):-4,'%'),
+   '--c':palette[Math.floor(Math.random()*palette.length)],
+   '--w':css(w,'px'),'--h':css(i%4===0?w:between(7,15),'px'),
+   '--d':css(burst?between(0,.68):between(-6,2.4),'s'),
+   '--span':css(burst?between(.86,1.8):between(3.1,7.2),'s'),
+   '--wind':css(burst?Math.min(board.width*.54,380)*between(-1,1):between(-62,62),'px'),
+   '--lift':css(burst?between(-155,-34):between(-18,10),'px'),
+   '--spin':css(between(-730,760),'deg')
+  }))piece.style.setProperty(k,v);
+  fragment.append(piece);
+ }
+ layer.append(fragment);
+}
 function end(i){
  const m=model;if(!m)return;m.phase='end';clearTimeout(timeout);cancelAnimationFrame(frame);const solo=m.players.length===1;if(!solo)wins[i]++;
  if(!winnerAnnounced)showFinish(m.players[i],solo);
  const order=[...m.players].sort((a,b)=>a.hand-b.hand||b.ok-a.ok);$('scores').replaceChildren();
  for(const p of order){const li=document.createElement('li'),b=document.createElement('b'),num=document.createElement('strong'),detail=document.createElement('small');b.textContent=p.name;num.textContent=solo?p.ok+'/'+m.round:p.hand+' '+t(p.hand===1?'carta':'cartas');detail.textContent=p.ok+' '+t('aciertos')+' · '+p.wrong+' '+t('errores')+(!solo?' · 🏆 '+wins[m.players.indexOf(p)]+' '+t('victorias'):'');li.append(b,num,detail);$('scores').append(li);}
  $('board').classList.remove('celebrate'); $('winner-confetti').replaceChildren();
- const colors=['#ffc86a','#b6ffdc','#fa7ab8','#ba9df9','#fff1bb','#76dcff'];
- if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)for(let k=0;k<36;k++){
-  const piece=document.createElement('i');piece.style.setProperty('--x',((k*73)%100)+'%');piece.style.setProperty('--c',colors[k%colors.length]);piece.style.setProperty('--d',(k%12)*.1+'s');piece.style.setProperty('--r',((k*43)%250)+'deg');$('winner-confetti').append(piece);
- }
+ fillCelebration();
  const centerHeight=$('center').getBoundingClientRect().height;
  if(centerHeight>0)$('board').style.setProperty('--finished-center',centerHeight+'px');
  swap('result');cueWinner();void $('board').offsetWidth;$('board').classList.add('celebrate'); $('again').focus({preventScroll:true});

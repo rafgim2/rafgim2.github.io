@@ -166,3 +166,73 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
 }
 .fly-card.fly-finale::before{left:-28px;top:21px;font-size:1.75rem;text-shadow:0 0 9px #fff6d5,11px 26px 8px #ffc86a,-14px 26px 5px #fff4ab,5px 56px 9px #feada2}
 .fly-card.fly-finale::after{right:-22px;bottom:15px;text-shadow:0 0 9px #fff6d5,-7px -29px 7px #ffe4a5,11px -53px 8px #efaaff}
+
+/* The final board stays put while the card twirls above the winner. */
+.board #card[data-state=finisher]{grid-template-rows:auto auto auto}
+.board #card .party-orbit{
+ display:grid;place-items:center;position:relative;
+ width:clamp(99px,23vw,182px);height:clamp(55px,12dvh,106px);perspective:460px;margin:2px 0 3px;isolation:isolate
+}
+.party-orbit::before,.party-orbit::after{
+ position:absolute;pointer-events:none;color:#fff4af;
+ text-shadow:0 0 12px #fff3ce,0 0 20px #f7a94c;opacity:.76
+}
+.party-orbit::before{content:'✦';left:1%;top:20%;font-size:clamp(1rem,3vw,1.75rem)}
+.party-orbit::after{content:'✧';right:3%;bottom:21%;font-size:clamp(1rem,3.8vw,2rem)}
+.party-card{
+ display:block;position:relative;width:clamp(35px,8vw,62px);aspect-ratio:5/7;
+ transform-style:preserve-3d;transform:rotateX(-10deg) rotateY(-12deg) rotateZ(-11deg)
+}
+.party-face{
+ display:grid;place-items:center;position:absolute;inset:0;
+ color:#5a2471;border:2px solid #fff4bc;border-radius:8px;
+ font-size:clamp(1.3rem,4vw,2.65rem);backface-visibility:hidden;
+ box-shadow:inset 0 0 0 2px #fff3d4a0,0 0 24px #ffedc4,0 0 39px #ffb659c9;
+ background:radial-gradient(circle at 38% 30%,#fffdfa 1%,#ffe4a0 33%,#ffb972 60%,#d89cff 90%)
+}
+.party-back{transform:rotateY(180deg);background:repeating-linear-gradient(45deg,#52246f,#52246f 7px,#733aa0 7px,#733aa0 14px);color:#ffdc91}
+.board.celebrate .party-card{animation:party-twirl 3.4s linear infinite}
+.board.celebrate .party-orbit::before{animation:party-spark 2.4s ease-in-out infinite alternate}
+.board.celebrate .party-orbit::after{animation:party-spark 1.8s .27s ease-in-out infinite alternate-reverse}
+@keyframes party-twirl{
+ 0%{transform:translateY(2px) rotateX(-12deg) rotateY(-12deg) rotateZ(-13deg)}
+ 25%{transform:translateY(-7px) rotateX(10deg) rotateY(78deg) rotateZ(9deg)}
+ 50%{transform:translateY(-9px) rotateX(16deg) rotateY(168deg) rotateZ(14deg)}
+ 75%{transform:translateY(-3px) rotateX(5deg) rotateY(258deg) rotateZ(-4deg)}
+ 100%{transform:translateY(2px) rotateX(-12deg) rotateY(348deg) rotateZ(-13deg)}
+}
+@keyframes party-spark{from{transform:translateY(4px) scale(.71);opacity:.43}to{transform:translateY(-7px) scale(1.12);opacity:1}}
+.board #party-lights{
+ position:absolute;inset:0;pointer-events:none;opacity:0;overflow:hidden;
+ transition:opacity .6s ease;z-index:0
+}
+.board.celebrate #party-lights{opacity:1}
+#party-lights::before,#party-lights::after{content:'';position:absolute;inset:-12% -20%;opacity:.64;transform-origin:50% 45%}
+#party-lights::before{background:radial-gradient(ellipse at 34% 39%,#ffc871c9 0%,transparent 40%),radial-gradient(ellipse at 72% 66%,#b07dffc9 0%,transparent 37%)}
+#party-lights::after{background:radial-gradient(ellipse at 71% 28%,#89ffde96 0%,transparent 37%),radial-gradient(ellipse at 19% 73%,#ec7fc4af 0%,transparent 33%)}
+.board.celebrate #party-lights::before{animation:party-sweep 8s ease-in-out infinite alternate}
+.board.celebrate #party-lights::after{animation:party-sweep 5.7s -2s ease-in-out infinite alternate-reverse}
+@keyframes party-sweep{from{transform:translate3d(-9%,1%,0) rotate(-13deg) scale(1.06);opacity:.45}to{transform:translate3d(8%,3%,0) rotate(15deg) scale(1.13);opacity:.77}}
+.board.celebrate #center{position:relative;z-index:2}
+.board #winner-confetti{container-type:size;z-index:1}
+.board.celebrate #winner-confetti i{top:var(--y);height:var(--h);width:var(--w);border-radius:1.5px;opacity:0}
+.board.celebrate #winner-confetti .party-rain{animation:party-fall var(--span) var(--d) linear infinite}
+.board.celebrate #winner-confetti .party-burst{animation:party-bloom var(--span) var(--d) cubic-bezier(.15,.55,.3,1) both}
+.board.celebrate #winner-confetti .party-dot{border-radius:50%}
+.board.celebrate #winner-confetti .party-foil{box-shadow:0 0 8px var(--c)}
+@keyframes party-fall{
+ 0%{transform:translate3d(0,-18px,0) rotateZ(0) rotateY(0);opacity:0}
+ 12%{opacity:.9}
+ 77%{opacity:.84}
+ 100%{transform:translate3d(var(--wind),calc(100cqh + 28px),0) rotateZ(var(--spin)) rotateY(540deg);opacity:0}
+}
+@keyframes party-bloom{
+ 0%{transform:translate3d(0,0,0) scale(.34);opacity:0}
+ 17%{opacity:1}
+ 45%{transform:translate3d(calc(var(--wind)*.65),var(--lift),0) rotateZ(calc(var(--spin)*.52));opacity:.95}
+ 100%{transform:translate3d(var(--wind),105px,0) rotateZ(var(--spin)) rotateY(480deg);opacity:0}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .board #card .party-orbit{height:50px}
+ .party-card{width:33px}
+}
