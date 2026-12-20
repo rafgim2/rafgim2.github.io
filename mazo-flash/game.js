@@ -2,8 +2,8 @@ import {NOTE_LIST,BASS_NOTE_LIST,trebleClef} from './notes.js';
 import {initAudio,getAudioContext,playPianoNote,percussion,successCue,failureCue} from './piano.js?v=stack1';
 import {victoryAudio} from './victory.js?v=stack1';
 import {question,notesFor,penalty,playerVerdict,botReaction} from './rules.js?v=bot1';
-import {zh} from './zh.js?v=pass1';
-import {en} from './en.js?v=pass1';
+import {zh} from './zh.js?v=always1';
+import {en} from './en.js?v=always1';
 const $=id=>document.getElementById(id);
 const names=Array(8).fill('');
 let wins=Array(8).fill(0);
@@ -143,8 +143,9 @@ function renderHand(player){
  last.textContent=t('¡Última carta!');
  last.hidden=hand!==1;
 }
-function showDealer(players,actor,phase){
+function showDealer(players,next,played,phase){
  const taking=phase==='ready'||phase==='feedback';
+ const actor=taking?next:played;
  const badge=$('deal-status');
  badge.dataset.mode=taking?'turn':'dealt';
  const playedLast=!taking&&actor?.hand===0;
@@ -152,14 +153,14 @@ function showDealer(players,actor,phase){
  const line=label+(actor?.hand===1?' · '+t('¡Última carta!'):'');
  if(badge.textContent!==line)badge.textContent=line;
  badge.dataset.last=String(playedLast||actor?.hand===1);
- const previous=players.find(p=>p.button.dataset.dealer);
+ const previous=players.find(p=>p.button.dataset.dealer==='turn');
  for(const p of players){
-  p.button.dataset.dealer=p===actor?(taking?'turn':'dealt'):'';
+  p.button.dataset.dealer=p===next?'turn':p===played&&!taking?'dealt':'';
   const chip=p.button.querySelector('.turn-chip');
-  chip.hidden=!(taking&&p===actor);
-  if(!chip.hidden)chip.textContent=t('Turno');
+  chip.hidden=p!==next;
+  if(!chip.hidden)chip.textContent=t(phase==='ready'?'Turno':'Siguiente');
  }
- if(taking&&actor&&previous&&previous!==actor)passTurn(previous,actor);
+ if(next&&previous&&previous!==next)passTurn(previous,next);
 }
 function passTurn(from,to){
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate)return;
@@ -202,8 +203,9 @@ function refresh(pen=[]){
  $('clock').hidden=!practice;
  if(practice)$('clock').textContent=m.players[0].ok+' '+t('aciertos');
  renderPile(m.pile);
- const taking=m.phase==='ready'||m.phase==='feedback';
- showDealer(m.players,m.players[taking?m.turn:m.dealer],m.phase);
+ const played=m.phase==='ready'?null:m.players[m.dealer];
+ const next=played?.hand===0?null:m.players[m.turn];
+ showDealer(m.players,next,played,m.phase);
  m.players.forEach((p,i)=>{
   const active=m.phase==='ready'&&m.turn===i&&m.o.draw==='manual';
   const can=!p.bot&&(active||m.phase==='react');
@@ -419,7 +421,7 @@ function applyOnline(r){
   if(view==='play'&&previous?.phase==='ready'){
    renderPile(r.pile);model.players.forEach(renderHand);
    const p=model.players.find(x=>x.id===r.dealer);
-   showDealer(model.players,p,'end');
+   showDealer(model.players,null,p,'end');
    const card=$('card');card.dataset.state='back';card.textContent='ϟ';
    const flight=flyDeal(p);
    if(flight){later(showEnd,flight+30);return;}
@@ -434,9 +436,9 @@ function applyOnline(r){
  $('play-mode').textContent=t(optionLabels[m.o.mode])+' · '+r.code;
  set('ruleLine','Pulsa tu zona o la barra espaciadora si es verdad.');
  $('clock').hidden=true;renderPile(r.pile);
- const dealingNext=r.phase==='ready'||r.phase==='feedback';
- const dealer=m.players.find(p=>p.id===(dealingNext?r.turn:r.dealer));
- showDealer(m.players,dealer,r.phase);
+ const dealer=r.phase==='ready'?null:m.players.find(p=>p.id===r.dealer);
+ const next=m.players.find(p=>p.id===r.turn);
+ showDealer(m.players,next,dealer,r.phase);
  const card=$('card');
  const isNew=r.round!==previous?.round||(previous?.phase!=='react'&&r.phase==='react');
  if(r.phase==='ready'){
