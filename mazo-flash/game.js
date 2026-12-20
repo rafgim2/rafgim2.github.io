@@ -11,17 +11,20 @@ const tracks={menu:$('audio-menu'),game:$('audio-game')};
 const victory=victoryAudio($('audio-win'),getAudioContext);
 const magicTrack=victoryAudio($('audio-magic'),getAudioContext);
 const MAGIC_FLIGHT_MS=2350;
-let finalFlightActive=false,cancelFlightCue;
-function clearFlightCue(){magicTrack.stop();cancelFlightCue?.();cancelFlightCue=null;}
-function endMagicFocus(){
- finalFlightActive=false;delete $('board').dataset.magicFlight;clearFlightCue();
+let finalFlightActive=false,flightHasFinalMix=false,cancelFlightCue;
+function clearFlightCue(keepMix=false){
+ if(!keepMix){magicTrack.stop();flightHasFinalMix=false;}
+ cancelFlightCue?.();cancelFlightCue=null;
+}
+function endMagicFocus(keepMix=false){
+ finalFlightActive=false;delete $('board').dataset.magicFlight;clearFlightCue(keepMix);
 }
 function startMagicFocus(animate){
  finalFlightActive=true;
  if(animate)$('board').dataset.magicFlight='true';
  aud();
  if(sound&&unlocked){
-  if(animate)magicTrack.play();
+  if(animate){flightHasFinalMix=true;magicTrack.play();}
   else cancelFlightCue=magicFlightCue(.55);
  }
 }
@@ -342,12 +345,12 @@ function resolve(){
  if(p.length===1&&p[0].hand===0)later(()=>finishAfterLanding(p[0],0,true,()=>end(0)),650);else later(()=>ready(),got.length?1250:1050);
 }
 function clearWinnerCue(){
- if(winnerAnnounced){winnerAnnounced=false;victory.stop();}
+ if(winnerAnnounced){winnerAnnounced=false;victory.stop();clearFlightCue();}
 }
 function cueWinner(){
  if(winnerAnnounced)return;
- winnerAnnounced=true;endMagicFocus();aud();
- if(unlocked&&sound)victory.play();
+ winnerAnnounced=true;endMagicFocus(true);aud();
+ if(unlocked&&sound&&!flightHasFinalMix)victory.play();
 }
 function showFinish(player,practice){
  const c=$('card');
