@@ -10,7 +10,7 @@ let wins=Array(8).fill(0);
 const tracks={menu:$('audio-menu'),game:$('audio-game')};
 const victory=victoryAudio($('audio-win'),getAudioContext);
 const magicTrack=victoryAudio($('audio-magic'),getAudioContext);
-const MAGIC_FLIGHT_MS=2350, FINAL_FANFARE_AT=1.78; // seconds into vuelo-y-victoria.mp3
+const MAGIC_FLIGHT_MS=2350, FINAL_FANFARE_AT=1.12; // seconds into vuelo-y-victoria-112.mp3
 let finalFlightActive=false,flightHasFinalMix=false,cancelFlightCue,confettiFrame=0;
 function clearFlightCue(keepMix=false){
  if(!keepMix){magicTrack.stop();flightHasFinalMix=false;cancelAnimationFrame(confettiFrame);}
@@ -24,7 +24,10 @@ function startMagicFocus(animate){
  if(animate)$('board').dataset.magicFlight='true';
  aud();
  if(sound&&unlocked){
-  if(animate){flightHasFinalMix=true;magicTrack.play();syncConfetti(magicTrack,FINAL_FANFARE_AT,MAGIC_FLIGHT_MS+280);}
+  if(animate){
+   fillCelebration($('pile-art')); // Prepare off-cue, so the first frame only has to reveal it.
+   flightHasFinalMix=true;magicTrack.play();syncConfetti(magicTrack,FINAL_FANFARE_AT-.023,MAGIC_FLIGHT_MS+280);
+  }
   else cancelFlightCue=magicFlightCue(.55);
  }
 }
@@ -391,7 +394,7 @@ function startConfetti(){
  cancelAnimationFrame(confettiFrame);
  const board=$('board');
  if(board.classList.contains('confetti-live'))return;
- fillCelebration($('card').querySelector('.party-orbit')||$('card'));
+ if(!$('winner-confetti').firstChild)fillCelebration($('card').querySelector('.party-orbit')||$('card'));
  board.classList.add('confetti-live');
 }
 function fillCelebration(origin){
@@ -403,6 +406,9 @@ function fillCelebration(origin){
  const css=(value,unit)=>value.toFixed(2)+unit;
  const board=$('board').getBoundingClientRect();
  const card=origin.getBoundingClientRect();
+ const cx=(card.left+card.width/2-board.left)/Math.max(1,board.width)*100;
+ const cy=(card.top+card.height/2-board.top)/Math.max(1,board.height)*100;
+ const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
  for(let i=0;i<burstCount+rainCount;i++){
   const burst=i<burstCount,piece=document.createElement('i');
   const w=between(4,11);
@@ -410,11 +416,11 @@ function fillCelebration(origin){
   if(i%5===0)piece.classList.add('party-foil');
   if(i%4===0)piece.classList.add('party-dot');
   for(const [k,v] of Object.entries({
-   '--x':css(burst?between(43,57):between(1,99),'%'),
-   '--y':css(burst?Math.max(14,(card.top+card.height/2-board.top)/Math.max(1,board.height)*100):-4,'%'),
+   '--x':css(burst?clamp(cx+between(-16,16),5,95):between(1,99),'%'),
+   '--y':css(burst?clamp(cy+between(-9,9),10,84):-4,'%'),
    '--c':palette[Math.floor(Math.random()*palette.length)],
-   '--w':css(w,'px'),'--h':css(i%4===0?w:between(7,15),'px'),
-   '--d':css(burst?(i<6?-.10:between(0,.48)):between(-6,2.4),'s'),
+   '--w':css(w*(burst?1.26:1),'px'),'--h':css(i%4===0?w:between(8,17),'px'),
+   '--d':css(burst?(i<16?0:between(0,.26)):between(-6,2.4),'s'),
    '--span':css(burst?between(.86,1.8):between(3.1,7.2),'s'),
    '--wind':css(burst?Math.min(board.width*.54,380)*between(-1,1):between(-62,62),'px'),
    '--lift':css(burst?between(-155,-34):between(-18,10),'px'),

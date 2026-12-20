@@ -214,10 +214,10 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
 .board.party-live #party-lights::after{animation:party-sweep 5.7s -2s ease-in-out infinite alternate-reverse}
 @keyframes party-sweep{from{transform:translate3d(-9%,1%,0) rotate(-13deg) scale(1.06);opacity:.45}to{transform:translate3d(8%,3%,0) rotate(15deg) scale(1.13);opacity:.77}}
 .board.party-live #center{position:relative;z-index:2}
-.board #winner-confetti{container-type:size;z-index:1}
-.board.confetti-live #winner-confetti i{top:var(--y);height:var(--h);width:var(--w);border-radius:1.5px;opacity:0}
-.board.confetti-live #winner-confetti .party-rain{animation:party-fall var(--span) var(--d) linear infinite}
-.board.confetti-live #winner-confetti .party-burst{animation:party-bloom var(--span) var(--d) cubic-bezier(.15,.55,.3,1) both}
+.board #winner-confetti{container-type:size;z-index:4}
+.board #winner-confetti i{position:absolute;top:var(--y);left:var(--x);height:var(--h);width:var(--w);background:var(--c);border-radius:1.5px;opacity:0}
+.board.confetti-live #winner-confetti i.party-rain{animation:party-fall var(--span) var(--d) linear infinite}
+.board.confetti-live #winner-confetti i.party-burst{animation:party-bloom var(--span) var(--d) cubic-bezier(.15,.55,.3,1) both}
 .board.confetti-live #winner-confetti .party-dot{border-radius:50%}
 .board.confetti-live #winner-confetti .party-foil{box-shadow:0 0 8px var(--c)}
 @keyframes party-fall{
@@ -227,7 +227,7 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
  100%{transform:translate3d(var(--wind),calc(100cqh + 28px),0) rotateZ(var(--spin)) rotateY(540deg);opacity:0}
 }
 @keyframes party-bloom{
- 0%{transform:translate3d(0,0,0) scale(.34);opacity:0}
+ 0%{transform:translate3d(0,0,0) scale(.88);opacity:1}
  17%{opacity:1}
  45%{transform:translate3d(calc(var(--wind)*.65),var(--lift),0) rotateZ(calc(var(--spin)*.52));opacity:.95}
  100%{transform:translate3d(var(--wind),105px,0) rotateZ(var(--spin)) rotateY(480deg);opacity:0}
