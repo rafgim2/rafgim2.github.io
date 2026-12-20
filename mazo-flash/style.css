@@ -46,22 +46,22 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
 .board .pad[data-dealer=turn]{outline:2px solid #b6ffdc;outline-offset:-3px}
 .board .pad[data-dealer=dealt]{outline:2px solid #aa81e0;outline-offset:-3px}
 .board .pad .last-card{max-width:100%;padding:2px 6px;border:1px solid #fff0bc;border-radius:8px;background:#ffd483;color:#35152c;font-size:clamp(.64rem,1.4vw,.87rem);font-weight:950;line-height:1.12;text-align:center;align-self:center}
-.board .pad[aria-disabled=true]:has(.last-card:not([hidden])){opacity:.94}
+
 .fly-card.fly-deal{color:#fff3dc;border-color:#ffc379;background:repeating-linear-gradient(45deg,#462564 0 5px,#624083 5px 10px);box-shadow:0 3px 0 #38234e,0 6px 19px #1a0420b3}
 @media(max-height:500px) and (orientation:landscape){#deal-status{margin-bottom:4px;padding-block:2px}.board .pad .last-card{padding:1px 5px}}
 
 /* Keep the verdict fill readable; the gold frame is a separate signal. */
-.board .pad:has(.last-card:not([hidden])){
+.board .pad[data-dealer=turn]:has(.turn-chip:not([hidden])):has(.last-card:not([hidden])){
  outline:3px solid #ffe385;outline-offset:-3px;
  box-shadow:inset 0 0 22px #ffc0528c,0 0 0 1px #ffcb61,0 0 20px #ffc34ed1;
  opacity:1
 }
-.board .pad:has(.last-card:not([hidden]))::before{
+.board .pad[data-dealer=turn]:has(.turn-chip:not([hidden])):has(.last-card:not([hidden]))::before{
  content:"";position:absolute;inset:4px;pointer-events:none;
  border-radius:inherit;border:1px solid #fff4bd;
  box-shadow:inset 0 0 11px #ffd36da8;animation:last-card-glow 1.65s ease-in-out infinite alternate
 }
-.board .pad .last-card{background:#ffdf87;color:#2c160e;font-weight:950;box-shadow:0 0 10px #ffc3579c}
+.board .pad .last-card{background:#ffdf87;color:#2c160e;font-weight:950}
 @keyframes last-card-glow{from{opacity:.42}to{opacity:1}}
 
 .board .pad .turn-chip{
@@ -71,7 +71,7 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
 }
 .turn-chip::before{content:'▶ ';font-size:.77em}
 .board .pad[data-dealer=turn]:not(:has(.last-card:not([hidden]))){outline:3px solid #b6ffdc;outline-offset:-3px}
-.board .pad[data-dealer=turn][aria-disabled=true]{opacity:.94}
+.board .pad[data-dealer=turn][aria-disabled=true]:not(:has(.last-card:not([hidden]))){opacity:.94}
 .turn-pass{
  position:fixed;z-index:23;width:24px;height:24px;display:grid;place-items:center;
  border:1px solid #ecfff8;border-radius:50%;background:#b6ffdc;color:#0b352c;
@@ -90,3 +90,5 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
  content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);
  border:4px solid transparent;border-top-color:#b6ffdc
 }
+
+.board .pad[data-dealer=turn]:has(.turn-chip:not([hidden])):has(.last-card:not([hidden])) .last-card{box-shadow:0 0 10px #ffc3579c}
