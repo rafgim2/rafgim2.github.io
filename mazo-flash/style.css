@@ -113,3 +113,11 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
 .board.celebrate #result{animation:appear .38s ease-out both}
 @media(max-height:500px) and (orientation:landscape){.board .card[data-state=finisher]{min-height:64px}.board.finished #center{min-height:0}}
 .board.finished #center{flex:0 0 auto;min-height:min(var(--finished-center,180px),72dvh)}
+
+/* Keep the players' controls within reach at the bottom of taller screens. */
+@media (min-height:740px) and (orientation:portrait){
+ main:has(> #play:not([hidden])){display:flex;flex-direction:column}
+ #play:not([hidden]){display:flex;flex:1;flex-direction:column}
+ #play .board{flex:1}
+ #play .board #center{justify-content:flex-start;padding-block-start:clamp(20px,6dvh,70px)}
+}

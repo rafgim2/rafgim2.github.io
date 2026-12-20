@@ -197,14 +197,15 @@ function flyDeal(player){
  el.className='fly-card fly-deal';el.setAttribute('aria-hidden','true');el.textContent='ϟ';
  el.style.left=(x-17)+'px';el.style.top=(y-24)+'px';
  document.body.append(el);
+ const duration=Math.min(680,Math.max(540,Math.round(480+Math.hypot(dx,dy)*.27)));
  const anim=el.animate([
-  {transform:'translate(0,0) rotate(-13deg) scale(.57)',opacity:1},
-  {transform:'translate('+(dx*.50)+'px,'+(dy*.48-15)+'px) rotate(10deg) scale(.92)',opacity:1,offset:.55},
-  {transform:'translate('+dx+'px,'+dy+'px) rotate(90deg) scale(.56)',opacity:.28}
- ],{duration:380,easing:'cubic-bezier(.27,.65,.31,1)',fill:'both'});
+  {transform:'translate(0,0) rotate(-13deg) scale(.71)',opacity:1},
+  {transform:'translate('+(dx*.50)+'px,'+(dy*.48-15)+'px) rotate(10deg) scale(1)',opacity:1,offset:.56},
+  {transform:'translate('+dx+'px,'+dy+'px) rotate(90deg) scale(.62)',opacity:.48}
+ ],{duration,easing:'cubic-bezier(.30,.64,.34,1)',fill:'both'});
  anim.addEventListener('finish',()=>el.remove(),{once:true});
  anim.addEventListener('cancel',()=>el.remove(),{once:true});
- return 380;
+ return duration;
 }
 function refresh(pen=[]){
  const m=model, practice=m.players.length===1;
