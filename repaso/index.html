@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Repaso Quest: juegos de repaso de 6.º de Primaria</title><meta name="description" content="Repasa el primer trimestre de sexto con preguntas de Matemáticas, Castellano, Valencià y Coneixement del Medi. Practica o compite en partidas de diez preguntas."><link rel="canonical" href="https://rafgim2.github.io/repaso/"><link rel="stylesheet" href="./quest-ui.css?v=menu3"><style>@keyframes rqConfetti{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Repaso Quest: juegos de repaso de 6.º de Primaria</title><meta name="description" content="Repasa el primer trimestre de sexto con preguntas de Matemáticas, Castellano, Valencià y Coneixement del Medi. Practica o compite en partidas de diez preguntas."><link rel="canonical" href="https://rafgim2.github.io/repaso/"><link rel="stylesheet" href="./quest-ui.css?v=name4"><style>@keyframes rqConfetti{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0}}
 @keyframes rqFloat{0%{transform:translate(-50%,0) scale(.7);opacity:0}20%{opacity:1;transform:translate(-50%,-20px) scale(1.15)}100%{transform:translate(-50%,-120px) scale(1);opacity:0}}
 .rq-victory{position:fixed;inset:0;border:0;padding:0;margin:0;width:100vw;max-width:none;height:100dvh;max-height:none;overflow:auto;color:#fff4d5;background:radial-gradient(ellipse at 50% 32%,#323060,#101737 55%,#090f23 100%);text-align:center}
 .rq-victory::backdrop{background:#090f23}
@@ -52,7 +52,13 @@ function nav(){rqSetScreen();rqAudioUI();
  document.querySelector('#nav').setAttribute('aria-label',rqLabel('Navegación','Navegació'));
  document.querySelector('.rq-subjects').setAttribute('aria-label',rqLabel('Asignaturas','Assignatures'));
  document.querySelector('.rq-hero small').textContent=rqLabel('6.º Primaria · 4 misiones','6é Primària · 4 missions');document.documentElement.lang=lang==='es'?'es':'ca';document.querySelector('#subtitle').textContent=t().sub;rqTrail();document.querySelectorAll('[data-subject]').forEach(b=>{const el=document.createElement('span');el.setAttribute('aria-hidden','true');el.className='rq-subject-icon';el.textContent=rqIcons[b.dataset.subject];b.prepend(el)});document.querySelector('#nav').innerHTML='<button data-go="home">'+t().play+'</button><button data-go="learn">'+t().learn+'</button><button data-go="rank">🏆 '+rqLabel('Clasificación','Classificació')+'</button>';document.querySelectorAll('[data-go]').forEach(b=> {b.onclick=()=>{if(mode==='home')rqApplyPlayerAlias();show(b.dataset.go)};if(b.dataset.go===mode||(mode==='overall'&&b.dataset.go==='rank'))b.setAttribute('aria-current','page')})}
-function show(m){rqStopTeacherLive();if(mode==='result')rqAudioStop('victory',true);mode=m;rqMusicSync();nav();rqFocusTop();if(m==='menu'){app.innerHTML='<div class="rq-menu-actions"><button id="rqMenuStart" class="primary" type="button">'+t().start+' →</button></div>';document.querySelector('#rqMenuStart').onclick=()=>{show('home');document.querySelector('#rqSetupTitle')?.focus({preventScroll:true})};return}if(m==='rank'){rqRankView();return}if(m==='overall'){rqOverallView();return}if(m==='home'){let full=bank(), topics=[...new Set(full.map(x=>x.topic))], marked=rqAsked();app.innerHTML='<section class="card rq-setup"><small class="rq-eyebrow">'+esc(subjects[subject].name)+'</small><h2 tabindex="-1" id="rqSetupTitle">'+rqLabel('Preparar partida','Preparar partida')+'</h2><div class="rq-compete-panel"><label for="rqPlayer"><b>'+rqLabel('Tu alias','El teu àlies')+'</b></label><small> '+rqLabel('Usa un apodo, sin apellidos. El alias aparecerá en la clasificación online.','Usa un malnom, sense cognoms. L’àlies apareixerà en la classificació en línia.')+'</small><div class="row"><input class="rq-name" id="rqPlayer" maxlength="24" autocomplete="off" placeholder="'+rqLabel('Escribe un alias','Escriu un àlies')+'" value="'+esc(rqPlayer)+'"><button id="rqCompete" class="primary">🏆 '+rqLabel('Competir','Competir')+'</button><button type="button" class="primary" id="rqAdminEntry" hidden>🔒 '+rqLabel('Entrar como docente','Entrar com a docent')+'</button></div><p id="rqAdminLoginStatus" class="rq-status" role="status" hidden></p><p class="rq-status">'+rqLabel('10 preguntas · clasificación online · 6 aciertos para superar la asignatura.','10 preguntes · classificació en línia · 6 encerts per superar l’assignatura.')+'</p>'+rqPlayerControl()+'</div><hr><span class="badge">🏆 '+t().best+': '+(rqCurrentPlayer().best[subject]??0)+'</span><h2>'+t().title+'</h2><p>'+full.length+' '+t().count.toLowerCase()+' · '+full.filter(q=>marked.has(q.id)).length+' / '+full.length+' '+rqLabel('vistas en tu sesión','vistes en la teua sessió')+'</p><div class="row"><select id="topic"><option value="">'+t().all+'</option>'+topics.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select><select id="length" aria-label="'+t().count+'">'+rqCountOptions(RQ_COMPETE_COUNT)+'<option value="9999">'+(lang==='es'?'Todas':'Totes')+'</option></select><button id="start">▶ '+rqLabel('Practicar','Practicar')+'</button></div><p class="rq-status">'+rqLabel('Sin clasificación.','Sense classificació.')+'</p></section>';document.querySelector('#rqPlayer').oninput=e=>{rqPlayer=e.target.value;document.querySelector('#rqAliasNotice').textContent='';rqAdminEntry()};document.querySelector('#rqCompete').onclick=rqCompetition;rqAdminEntry();document.querySelector('#start').onclick=()=>{rqApplyPlayerAlias();rqPractice()};rqBindPlayerControl();document.querySelector('#rqSwitchPlayer')?.addEventListener('click',()=>{document.querySelector('#rqAliasNotice').textContent=''})}else if(m==='learn'){if(subject==='math'||subject==='medi'){
+function show(m){rqStopTeacherLive();if(mode==='result')rqAudioStop('victory',true);mode=m;rqMusicSync();nav();rqFocusTop();if(m==='menu'){app.innerHTML='<div class="rq-menu-actions"><button id="rqMenuStart" class="primary" type="button">'+t().start+' →</button></div>';document.querySelector('#rqMenuStart').onclick=()=>{show('home');document.querySelector('#rqPlayer')?.focus({preventScroll:true})};return}if(m==='rank'){rqRankView();return}if(m==='overall'){rqOverallView();return}if(m==='home'){
+ app.innerHTML='<section class="card rq-name-step"><small class="rq-eyebrow">'+esc(subjects[subject].name)+'</small><form id="rqNameForm"><label for="rqPlayer" id="rqSetupTitle">'+rqLabel('Tu nombre','El teu nom')+'</label><input class="rq-name" id="rqPlayer" required maxlength="24" autocomplete="off" placeholder="'+rqLabel('Nombre o apodo, sin apellidos','Nom o malnom, sense cognoms')+'" value="'+esc(rqPlayer)+'"><button id="rqCompete" type="submit" class="primary">'+rqLabel('Entrar al concurso','Entrar al concurs')+' →</button><button type="button" class="primary" id="rqAdminEntry" hidden>🔒 '+rqLabel('Entrar como docente','Entrar com a docent')+'</button><p id="rqAdminLoginStatus" class="rq-status" role="status" hidden></p></form></section>';
+ const field=document.querySelector('#rqPlayer');
+ field.oninput=e=>{rqPlayer=e.target.value;document.querySelector('#rqAliasNotice').textContent='';rqAdminEntry()};
+ document.querySelector('#rqNameForm').onsubmit=e=>{e.preventDefault();rqPlayer=field.value;rqCompetition()};
+ rqAdminEntry();
+}else if(m==='learn'){if(subject==='math'||subject==='medi'){
  let full=bank(), topics=[...new Set(full.map(x=>x.topic))];
  app.innerHTML='<section class="card"><h2>📚 '+t().learn+' · '+esc(subjects[subject].name)+'</h2><p>'+rqLabel('Consulta ideas clave y ejemplos resueltos antes de jugar.','Consulta idees clau i exemples resolts abans de jugar.')+'</p>'+topics.map(topic=>'<details><summary>'+esc(topic)+'</summary>'+full.filter(q=>q.topic===topic).slice(0,4).map(q=>'<p><b>'+esc(q.prompt)+'</b><br>'+esc(q.opts[0])+' · '+esc(q.why)+'</p>').join('')+'</details>').join('')+'</section>';
  return;
@@ -71,6 +77,11 @@ function render(){
    rqCompetitive=false;
    const victory=rqStageResult();
    rqFinish();
+   const overall=document.createElement('button');
+   overall.type='button';
+   overall.textContent=rqLabel('🏅 Clasificación general','🏅 Classificació general');
+   overall.onclick=()=>show('overall');
+   document.querySelector('#rqStageActions').append(overall);
    if(victory)rqCelebrateRoute();
   }
   rqPlaySound('victory');
@@ -114,9 +125,14 @@ function rqCompetition(){
  const name=rqApplyPlayerAlias();
  if(!name){document.querySelector('#rqPlayer').focus();alert(rqLabel('Escribe primero un alias.','Escriu primer un àlies.'));return}
  rqAdoptAlias(name);
- const taken=rqAsked(),pool=bank().filter(q=>!taken.has(q.id));
- if(pool.length<n){alert(rqLabel('Quedan menos de 10 preguntas nuevas en esta sesión. Puedes hacer las que quedan en Practicar.','Queden menys de 10 preguntes noves en esta sessió. Pots fer les que queden en Practicar.'));return}
- rqGameName=name;start(rqMix(pool,n),false,true);
+ const taken=rqAsked(),all=bank(),pool=all.filter(q=>!taken.has(q.id));
+ if(all.length<n){alert(rqLabel('No hay suficientes preguntas disponibles.','No hi ha prou preguntes disponibles.'));return}
+ const selected=rqMix(pool,n);
+ if(selected.length<n){
+  selected.push(...rqMix(all.filter(q=>taken.has(q.id)),n-selected.length));
+  rqCurrentPlayer().seen[subject]=[];rqSaveSession();
+ }
+ rqGameName=name;start(selected,false,true);
 }
 function rqCloud(){if(!rqCloudPromise)rqCloudPromise=Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-lite.js')]).then(([a,b])=>{const firebaseApp=a.initializeApp(rqFirebaseConfig,'repasoquest');return {firebaseApp,db:b.getFirestore(firebaseApp),b}}).catch(e=>{rqCloudPromise=null;throw e});return rqCloudPromise}
 

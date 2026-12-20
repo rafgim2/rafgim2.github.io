@@ -36,3 +36,11 @@ body:not([data-screen=menu]) .rq-exit{display:block;font-size:.79rem;padding:8px
 .rq-menu-actions .primary{min-width:min(100%,240px);min-height:51px;font-size:1.04rem}
 .rq-setup>h2:first-of-type{margin:.18em 0 .72em}
 @media(max-width:720px){.rq-menu-actions .primary{width:100%}}
+
+/* Contest entry: only a name and a submit button. */
+body[data-screen=home] :is(#nav,#rqJourneyTrail,.rq-subjects){display:none}
+.rq-name-step{width:min(100%,520px);margin:clamp(22px,6vh,65px) auto 0;padding:clamp(20px,5vw,40px);text-align:center}
+.rq-name-step form{display:grid;gap:14px;margin-top:8px}
+.rq-name-step label{display:block;font-size:clamp(1.65rem,6vw,2.4rem);font-weight:900;letter-spacing:-.03em}
+.rq-name-step .rq-name{width:100%;min-height:49px}
+.rq-name-step .primary{min-height:49px}
