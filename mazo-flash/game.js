@@ -165,7 +165,7 @@ function passTurn(from,to){
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate)return;
  const existing=document.querySelector('.turn-pass');if(existing)existing.remove();
  const a=from.button.getBoundingClientRect(),b=to.button.querySelector('.turn-chip').getBoundingClientRect();
- const x=a.left+a.width/2,y=a.top+13;
+ const x=a.left+a.width/2,y=a.top-(b.height/2+7);
  const dx=b.left+b.width/2-x,dy=b.top+b.height/2-y;
  const el=document.createElement('span');
  el.className='turn-pass';el.setAttribute('aria-hidden','true');el.textContent=dx<0?'‹':'›';

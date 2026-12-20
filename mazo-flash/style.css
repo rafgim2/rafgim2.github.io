@@ -77,3 +77,16 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
  border:1px solid #ecfff8;border-radius:50%;background:#b6ffdc;color:#0b352c;
  box-shadow:0 0 17px #76ffc9;font:950 23px/.8 system-ui;pointer-events:none
 }
+
+/* The turn marker floats above the pad, with a gutter for every row. */
+.board #lanes{padding-block-start:31px;row-gap:32px}
+.board .pad:has(.turn-chip:not([hidden])){overflow:visible}
+.board .pad .turn-chip{
+ position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);
+ z-index:2;pointer-events:none
+}
+.board .pad .turn-chip::before{content:none}
+.board .pad .turn-chip::after{
+ content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);
+ border:4px solid transparent;border-top-color:#b6ffdc
+}
