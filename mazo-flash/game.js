@@ -2,8 +2,8 @@ import {NOTE_LIST,BASS_NOTE_LIST,trebleClef} from './notes.js';
 import {initAudio,getAudioContext,playPianoNote,percussion,successCue,failureCue} from './piano.js?v=stack1';
 import {victoryAudio} from './victory.js?v=stack1';
 import {question,notesFor,penalty,playerVerdict,botReaction} from './rules.js?v=bot1';
-import {zh} from './zh.js?v=stack1';
-import {en} from './en.js?v=stack1';
+import {zh} from './zh.js?v=deal1';
+import {en} from './en.js?v=deal1';
 const $=id=>document.getElementById(id);
 const names=Array(8).fill('');
 let wins=Array(8).fill(0);
@@ -106,7 +106,7 @@ function begin(keep=false){
  $('play-mode').textContent=t(optionLabels[o.mode])+(soloBot(o)?' · '+t(botLabels[o.cpuLevel]):'');
  $('lanes').style.setProperty('--players',players.length);$('lanes').dataset.many=String(players.length>4);$('lanes').replaceChildren();
  players.forEach((p,i)=>{
-  const b=document.createElement('button');b.type='button';b.className='pad';b.innerHTML='<span class="name"></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="pill-verdict" hidden></strong>';
+  const b=document.createElement('button');b.type='button';b.className='pad';b.innerHTML='<span class="name"></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="last-card" hidden></strong><strong class="pill-verdict" hidden></strong>';
   b.querySelector('.name').textContent=p.name;
   b.dataset.bot=String(!!p.bot);
   if(!p.bot){b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();press(i)});
@@ -139,12 +139,47 @@ function renderHand(player){
  const {button,hand}=player;
  button.querySelector('.hand').textContent=hand+' '+t(hand===1?'carta':'cartas');
  renderLayers(button.querySelector('.hand-stack'),hand,8);
+ const last=button.querySelector('.last-card');
+ last.textContent=t('¡Última carta!');
+ last.hidden=hand!==1;
+}
+function showDealer(players,actor,phase){
+ const taking=phase==='ready'||phase==='feedback';
+ const badge=$('deal-status');
+ badge.dataset.mode=taking?'turn':'dealt';
+ const playedLast=!taking&&actor?.hand===0;
+ const label=actor?t(playedLast?'Última carta de':phase==='ready'?'Turno de':phase==='feedback'?'Siguiente turno:':'Carta de')+' '+actor.name:'';
+ const line=label+(actor?.hand===1?' · '+t('¡Última carta!'):'');
+ if(badge.textContent!==line)badge.textContent=line;
+ badge.dataset.last=String(playedLast||actor?.hand===1);
+ for(const p of players)p.button.dataset.dealer=p===actor?(taking?'turn':'dealt'):'';
+}
+function flyDeal(player){
+ if(!player?.button||window.matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate)return 0;
+ const from=player.button.querySelector('.hand-stack').getBoundingClientRect();
+ const to=$('pile-art').getBoundingClientRect();
+ const x=from.left+from.width/2,y=from.top+from.height/2;
+ const dx=to.left+to.width/2-x,dy=to.top+to.height*.57-y;
+ const el=document.createElement('span');
+ el.className='fly-card fly-deal';el.setAttribute('aria-hidden','true');el.textContent='ϟ';
+ el.style.left=(x-17)+'px';el.style.top=(y-24)+'px';
+ document.body.append(el);
+ const anim=el.animate([
+  {transform:'translate(0,0) rotate(-13deg) scale(.57)',opacity:1},
+  {transform:'translate('+(dx*.50)+'px,'+(dy*.48-15)+'px) rotate(10deg) scale(.92)',opacity:1,offset:.55},
+  {transform:'translate('+dx+'px,'+dy+'px) rotate(90deg) scale(.56)',opacity:.28}
+ ],{duration:380,easing:'cubic-bezier(.27,.65,.31,1)',fill:'both'});
+ anim.addEventListener('finish',()=>el.remove(),{once:true});
+ anim.addEventListener('cancel',()=>el.remove(),{once:true});
+ return 380;
 }
 function refresh(pen=[]){
  const m=model, practice=m.players.length===1;
  $('clock').hidden=!practice;
  if(practice)$('clock').textContent=m.players[0].ok+' '+t('aciertos');
  renderPile(m.pile);
+ const taking=m.phase==='ready'||m.phase==='feedback';
+ showDealer(m.players,m.players[taking?m.turn:m.dealer],m.phase);
  m.players.forEach((p,i)=>{
   const active=m.phase==='ready'&&m.turn===i&&m.o.draw==='manual';
   const can=!p.bot&&(active||m.phase==='react');
@@ -159,10 +194,10 @@ function refresh(pen=[]){
   p.button.querySelector('small').textContent=pen.includes(i)?t('Recoge el montón'):p.bot?t(botLabels[m.o.cpuLevel]):active?t('Saca una carta'):!verdict&&m.responses.includes(i)?t('✓ Pulsado'):t('Tecla')+' '+(i+1);
  });
 }
-function ready(delay=70){
+function ready(delay=350){
  const m=model;m.phase='ready';m.responses=[];m.q=null;
  const c=$('card');c.classList.remove('enter','miss-card');c.dataset.state='back';c.textContent='♫';$('feedback').textContent='';$('repeat').hidden=true;$('timebar').style.transform='scaleX(1)';
- $('stageLabel').textContent=t('Turno de')+' '+m.players[m.turn].name;refresh();
+ set('stageLabel','Siguiente carta');refresh();
  if(m.o.draw==='auto')later(deal,delay);else if(m.players[m.turn].bot){set('feedback','El ordenador saca una carta…');later(deal,m.o.cpuLevel==='boss'?330:530);}else set('feedback','Toca tu zona para sacar la carta');
 }
 function promoteCard(){const c=$('card');c.classList.remove('enter');void c.offsetWidth;c.classList.add('enter');}
@@ -182,7 +217,7 @@ function deal(){
    const label=document.createElement('span');label.className='notename';label.textContent=noteName(ear(m.o)?m.q.note:m.q.answer,m.o);c.append(label);
   }
  }else c.textContent=m.q.a+' '+m.q.op+' '+m.q.b+' = '+m.q.rhs;
- promoteCard();
+ promoteCard();flyDeal(m.players[m.dealer]);
  if(ear(m.o)&&sound)playPianoNote(m.q.answer.id);
  if(m.players.length>1&&m.players[m.dealer].hand===0){later(()=>end(m.dealer),420);return;}
  m.phase='react';m.deadline=performance.now()+m.limit;$('repeat').hidden=!ear(m.o);refresh();
@@ -325,7 +360,7 @@ function buildOnlineModel(r){
  $('lanes').style.setProperty('--players',players.length);$('lanes').dataset.many=String(players.length>4);$('lanes').replaceChildren();
  for(const p of players){
   const b=document.createElement(p.id===r.you?'button':'div');if(p.id===r.you)b.type='button';b.className='pad';b.dataset.self=String(p.id===r.you);b.dataset.other=String(p.id!==r.you);
-  b.innerHTML='<span class="name"></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="pill-verdict" hidden></strong>';
+  b.innerHTML='<span class="name"></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="last-card" hidden></strong><strong class="pill-verdict" hidden></strong>';
   b.querySelector('.name').textContent=p.name;
   if(p.id===r.you){
    b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();onlinePress();});
@@ -353,8 +388,19 @@ function applyOnline(r){
   Object.assign(model,{o:r.options,round:r.round});
   model.players.forEach(p=>Object.assign(p,r.players.find(x=>x.id===p.id)||{}));
   const idx=model.players.findIndex(p=>p.id===r.winner);if(idx<0){swap('online');showLobby(r);return;}
-  model.players.forEach((p,i)=>{wins[i]=(p.wins||0)-(i===idx?1:0);});end(idx);
-  $('again').disabled=r.host!==r.you;$('again').textContent=t(r.host===r.you?'Volver a jugar':'Esperando revancha del anfitrión');
+  const showEnd=()=>{
+   model.players.forEach((p,i)=>{wins[i]=(p.wins||0)-(i===idx?1:0);});end(idx);
+   $('again').disabled=r.host!==r.you;$('again').textContent=t(r.host===r.you?'Volver a jugar':'Esperando revancha del anfitrión');
+  };
+  if(view==='play'&&previous?.phase==='ready'){
+   renderPile(r.pile);model.players.forEach(renderHand);
+   const p=model.players.find(x=>x.id===r.dealer);
+   showDealer(model.players,p,'end');
+   const card=$('card');card.dataset.state='back';card.textContent='ϟ';
+   const flight=flyDeal(p);
+   if(flight){later(showEnd,flight+30);return;}
+  }
+  showEnd();
   return;
  }
  if(!model?.net||model.players.length!==r.players.length)buildOnlineModel(r);
@@ -364,11 +410,14 @@ function applyOnline(r){
  $('play-mode').textContent=t(optionLabels[m.o.mode])+' · '+r.code;
  set('ruleLine','Pulsa tu zona o la barra espaciadora si es verdad.');
  $('clock').hidden=true;renderPile(r.pile);
+ const dealingNext=r.phase==='ready'||r.phase==='feedback';
+ const dealer=m.players.find(p=>p.id===(dealingNext?r.turn:r.dealer));
+ showDealer(m.players,dealer,r.phase);
  const card=$('card');
  const isNew=r.round!==previous?.round||(previous?.phase!=='react'&&r.phase==='react');
  if(r.phase==='ready'){
   card.classList.remove('enter','miss-card');card.dataset.state='back';card.textContent='ϟ';$('feedback').textContent='';$('repeat').hidden=true;$('timebar').style.transform='scaleX(1)';
-  $('stageLabel').textContent=t('Turno de')+' '+(r.players.find(p=>p.id===r.turn)?.name||'');
+  set('stageLabel','Siguiente carta');
   if(r.inputs)set('feedback','Toca tu zona para sacar la carta');
  }else if(r.card&&(isNew||previous?.phase==='ready')){
   card.dataset.state='';$('feedback').textContent='';set('stageLabel',ear(m.o)?'Escucha y observa':'¿Es verdad?');
@@ -403,6 +452,7 @@ function applyOnline(r){
   renderHand(p);const mark=b.querySelector('.pill-verdict');mark.hidden=!v;mark.textContent=v==='correct'?t(isFirst?'1.º · Acierto':'✓ Acierto'):t('× Fallo');
   b.querySelector('small').textContent=(r.penalties||[]).includes(p.id)?t('Recoge el montón'):r.phase==='ready'&&r.turn===p.id&&m.o.draw==='manual'?t('Saca una carta'):p.id===r.you?t('Tú'):'';
  }
+ if(r.phase==='react'&&isNew)flyDeal(dealer);
 }
 $('online-menu').onclick=enterOnline;
 $('online-back').onclick=menu;
