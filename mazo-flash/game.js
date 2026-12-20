@@ -2,8 +2,8 @@ import {NOTE_LIST,BASS_NOTE_LIST,trebleClef} from './notes.js';
 import {initAudio,getAudioContext,playPianoNote,percussion,successCue,failureCue} from './piano.js?v=stack1';
 import {victoryAudio} from './victory.js?v=stack1';
 import {question,notesFor,penalty,playerVerdict,botReaction} from './rules.js?v=bot1';
-import {zh} from './zh.js?v=deal1';
-import {en} from './en.js?v=deal1';
+import {zh} from './zh.js?v=pass1';
+import {en} from './en.js?v=pass1';
 const $=id=>document.getElementById(id);
 const names=Array(8).fill('');
 let wins=Array(8).fill(0);
@@ -81,7 +81,7 @@ function configChanged(rebuild=false){
   const el=document.createElement('input');el.type='text';el.placeholder=t('Jugador')+' '+(i+1);el.setAttribute('aria-label',el.placeholder);el.maxLength=18;el.value=names[i];el.addEventListener('input',()=>{names[i]=el.value;});$('names').appendChild(el);
  }}
 }
-function stop(){$('winner-confetti').replaceChildren();document.querySelectorAll('.fly-card').forEach(e=>e.remove());ticket++;clearTimeout(timeout);clearTimeout(botTimer);cancelAnimationFrame(frame);model=null;}
+function stop(){$('winner-confetti').replaceChildren();document.querySelectorAll('.fly-card,.turn-pass').forEach(e=>e.remove());ticket++;clearTimeout(timeout);clearTimeout(botTimer);cancelAnimationFrame(frame);model=null;}
 function later(f,ms){const id=ticket;clearTimeout(timeout);timeout=setTimeout(()=>{if(id===ticket&&model)f()},ms);}
 function menu(){closeOnline();stop();configChanged();swap('menu');$('start').focus({preventScroll:true});}
 function labels(){
@@ -106,7 +106,7 @@ function begin(keep=false){
  $('play-mode').textContent=t(optionLabels[o.mode])+(soloBot(o)?' · '+t(botLabels[o.cpuLevel]):'');
  $('lanes').style.setProperty('--players',players.length);$('lanes').dataset.many=String(players.length>4);$('lanes').replaceChildren();
  players.forEach((p,i)=>{
-  const b=document.createElement('button');b.type='button';b.className='pad';b.innerHTML='<span class="name"></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="last-card" hidden></strong><strong class="pill-verdict" hidden></strong>';
+  const b=document.createElement('button');b.type='button';b.className='pad';b.innerHTML='<span class="turn-chip" hidden></span><span class="name"></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="last-card" hidden></strong><strong class="pill-verdict" hidden></strong>';
   b.querySelector('.name').textContent=p.name;
   b.dataset.bot=String(!!p.bot);
   if(!p.bot){b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();press(i)});
@@ -152,7 +152,31 @@ function showDealer(players,actor,phase){
  const line=label+(actor?.hand===1?' · '+t('¡Última carta!'):'');
  if(badge.textContent!==line)badge.textContent=line;
  badge.dataset.last=String(playedLast||actor?.hand===1);
- for(const p of players)p.button.dataset.dealer=p===actor?(taking?'turn':'dealt'):'';
+ const previous=players.find(p=>p.button.dataset.dealer);
+ for(const p of players){
+  p.button.dataset.dealer=p===actor?(taking?'turn':'dealt'):'';
+  const chip=p.button.querySelector('.turn-chip');
+  chip.hidden=!(taking&&p===actor);
+  if(!chip.hidden)chip.textContent=t('Turno');
+ }
+ if(taking&&actor&&previous&&previous!==actor)passTurn(previous,actor);
+}
+function passTurn(from,to){
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate)return;
+ const existing=document.querySelector('.turn-pass');if(existing)existing.remove();
+ const a=from.button.getBoundingClientRect(),b=to.button.querySelector('.turn-chip').getBoundingClientRect();
+ const x=a.left+a.width/2,y=a.top+13;
+ const dx=b.left+b.width/2-x,dy=b.top+b.height/2-y;
+ const el=document.createElement('span');
+ el.className='turn-pass';el.setAttribute('aria-hidden','true');el.textContent=dx<0?'‹':'›';
+ el.style.left=(x-12)+'px';el.style.top=(y-12)+'px';document.body.append(el);
+ const anim=el.animate([
+  {transform:'translate(0,0) scale(.65)',opacity:.78},
+  {transform:'translate('+(dx*.50)+'px,'+(dy*.5-24)+'px) scale(1)',opacity:1,offset:.49},
+  {transform:'translate('+dx+'px,'+dy+'px) scale(.72)',opacity:0}
+ ],{duration:330,easing:'ease-in-out',fill:'both'});
+ anim.addEventListener('finish',()=>el.remove(),{once:true});
+ anim.addEventListener('cancel',()=>el.remove(),{once:true});
 }
 function flyDeal(player){
  if(!player?.button||window.matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate)return 0;
@@ -360,7 +384,7 @@ function buildOnlineModel(r){
  $('lanes').style.setProperty('--players',players.length);$('lanes').dataset.many=String(players.length>4);$('lanes').replaceChildren();
  for(const p of players){
   const b=document.createElement(p.id===r.you?'button':'div');if(p.id===r.you)b.type='button';b.className='pad';b.dataset.self=String(p.id===r.you);b.dataset.other=String(p.id!==r.you);
-  b.innerHTML='<span class="name"></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="last-card" hidden></strong><strong class="pill-verdict" hidden></strong>';
+  b.innerHTML='<span class="turn-chip" hidden></span><span class="name"></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="last-card" hidden></strong><strong class="pill-verdict" hidden></strong>';
   b.querySelector('.name').textContent=p.name;
   if(p.id===r.you){
    b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();onlinePress();});

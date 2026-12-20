@@ -63,3 +63,17 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
 }
 .board .pad .last-card{background:#ffdf87;color:#2c160e;font-weight:950;box-shadow:0 0 10px #ffc3579c}
 @keyframes last-card-glow{from{opacity:.42}to{opacity:1}}
+
+.board .pad .turn-chip{
+ padding:2px 8px;border:1px solid #e3fff4;border-radius:20px;
+ background:#b6ffdc;color:#0b352c;box-shadow:0 0 12px #63ffc1ba;
+ font-size:clamp(.65rem,1.3vw,.84rem);font-weight:950;line-height:1.04;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap
+}
+.turn-chip::before{content:'▶ ';font-size:.77em}
+.board .pad[data-dealer=turn]:not(:has(.last-card:not([hidden]))){outline:3px solid #b6ffdc;outline-offset:-3px}
+.board .pad[data-dealer=turn][aria-disabled=true]{opacity:.94}
+.turn-pass{
+ position:fixed;z-index:23;width:24px;height:24px;display:grid;place-items:center;
+ border:1px solid #ecfff8;border-radius:50%;background:#b6ffdc;color:#0b352c;
+ box-shadow:0 0 17px #76ffc9;font:950 23px/.8 system-ui;pointer-events:none
+}
