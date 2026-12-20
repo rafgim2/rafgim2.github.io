@@ -27,3 +27,14 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
 .pile-caption b{font-size:1.75rem;color:#ffc86a;font-variant-numeric:tabular-nums}
 .pile[data-empty=true] .pile-caption b{color:#e3cce9}
 @media(max-height:500px) and (orientation:landscape){.pile{margin-top:9px;min-height:49px}.pile-art{height:46px}.pile-art i,.pile-art::before{height:25px}.pile-art i{bottom:calc(2px + var(--level) * 1.8px)}.pile-caption b{font-size:1.45rem}}
+
+/* Card backs and the exact count inside each player's pad. */
+.hand-row{display:flex;align-items:center;justify-content:center;gap:clamp(4px,1vw,9px);max-width:100%;white-space:nowrap;pointer-events:none}
+.hand-stack{position:relative;display:block;width:clamp(16px,4vw,27px);height:34px;flex:none;color:inherit}
+.hand-stack::before,.hand-stack i{position:absolute;inset:auto 2px 3px 1px;height:20px;box-sizing:border-box;border-radius:4px}
+.hand-stack::before{content:'';border:1px dashed currentColor;opacity:.5}
+.hand-stack i{display:grid;place-items:center;bottom:calc(3px + var(--level) * 1.35px);background:repeating-linear-gradient(45deg,#462564 0 4px,#5f377c 4px 8px);color:#fff3dc;border:1px solid currentColor;box-shadow:0 1px 0 #1a102a}
+.hand-stack i:last-child::after{content:'ϟ';font:900 12px/1 system-ui}
+.board #lanes[data-many=true] .hand-row{gap:4px}
+@media(max-width:520px){.board #lanes[data-many=true] .hand-row .hand{font-size:clamp(.72rem,3.8vw,1.3rem)}}
+@media(max-height:500px) and (orientation:landscape){.hand-stack{height:27px}.hand-stack::before,.hand-stack i{height:16px}.hand-stack i{bottom:calc(2px + var(--level) * 1px)}}

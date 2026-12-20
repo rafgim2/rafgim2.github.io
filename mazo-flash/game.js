@@ -106,7 +106,7 @@ function begin(keep=false){
  $('play-mode').textContent=t(optionLabels[o.mode])+(soloBot(o)?' · '+t(botLabels[o.cpuLevel]):'');
  $('lanes').style.setProperty('--players',players.length);$('lanes').dataset.many=String(players.length>4);$('lanes').replaceChildren();
  players.forEach((p,i)=>{
-  const b=document.createElement('button');b.type='button';b.className='pad';b.innerHTML='<span class="name"></span><span class="hand"></span><small></small><strong class="pill-verdict" hidden></strong>';
+  const b=document.createElement('button');b.type='button';b.className='pad';b.innerHTML='<span class="name"></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="pill-verdict" hidden></strong>';
   b.querySelector('.name').textContent=p.name;
   b.dataset.bot=String(!!p.bot);
   if(!p.bot){b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();press(i)});
@@ -116,11 +116,9 @@ function begin(keep=false){
  set('ruleLine',soloBot(o)?'Pulsa si es verdad · Tu rival es el ordenador · Espacio o 1':players.length===1?'Pulsa si es verdad · Deja pasar si es falso · Espacio o 1':'Pulsa tu zona si es verdad · Si es falso, no pulses · Teclas 1 a 8');
  swap('play'); $('play').focus({preventScroll:true}); window.scrollTo(0,0); ready(420);
 }
-function renderPile(count){
- const pile=$('pile'), art=$('pile-art'), depth=Math.min(count,10);
- $('pile-total').textContent=String(count);
- $('pile-units').textContent=t(count===1?'carta':'cartas');
- pile.dataset.empty=String(count===0);
+function renderLayers(art,count,cap){
+ const depth=Math.min(count,cap);
+ art.dataset.empty=String(count===0);
  if(art.childElementCount===depth)return;
  while(art.childElementCount>depth)art.lastElementChild.remove();
  while(art.childElementCount<depth){
@@ -130,6 +128,17 @@ function renderPile(count){
   layer.style.setProperty('--offset',((i%3-1)*2)+'px');
   art.append(layer);
  }
+}
+function renderPile(count){
+ $('pile-total').textContent=String(count);
+ $('pile-units').textContent=t(count===1?'carta':'cartas');
+ $('pile').dataset.empty=String(count===0);
+ renderLayers($('pile-art'),count,10);
+}
+function renderHand(player){
+ const {button,hand}=player;
+ button.querySelector('.hand').textContent=hand+' '+t(hand===1?'carta':'cartas');
+ renderLayers(button.querySelector('.hand-stack'),hand,8);
 }
 function refresh(pen=[]){
  const m=model, practice=m.players.length===1;
@@ -141,7 +150,7 @@ function refresh(pen=[]){
   const can=!p.bot&&(active||m.phase==='react');
   p.button.setAttribute('aria-disabled',String(!can));
   p.button.dataset.active=String(active);p.button.dataset.pressed=String((m.phase==='react'||m.phase==='feedback')&&m.responses.includes(i));p.button.dataset.state=pen.includes(i)?'penalty':'';
-  p.button.querySelector('.hand').textContent=p.hand+' '+t(p.hand===1?'carta':'cartas');
+  renderHand(p);
   const verdict=playerVerdict(m.phase,m.q?.truth,m.responses,i,pen);
   const first=verdict==='correct'&&m.q?.truth&&m.responses[0]===i;
   p.button.dataset.first=String(first);
@@ -238,7 +247,7 @@ function end(i){
  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)for(let k=0;k<36;k++){
   const piece=document.createElement('i');piece.style.setProperty('--x',((k*73)%100)+'%');piece.style.setProperty('--c',colors[k%colors.length]);piece.style.setProperty('--d',(k%12)*.1+'s');piece.style.setProperty('--r',((k*43)%250)+'deg');$('winner-confetti').append(piece);
  }
- swap('result');$('replay-victory').hidden=!sound;if(unlocked&&sound)victory.play();void $('result').offsetWidth;$('result').classList.add('celebrate'); $('again').focus({preventScroll:true});
+ swap('result');if(unlocked&&sound)victory.play();void $('result').offsetWidth;$('result').classList.add('celebrate'); $('again').focus({preventScroll:true});
 }
 $('form').addEventListener('change',e=>configChanged(e.target.name==='players'));
 $('form').addEventListener('submit',e=>{e.preventDefault();if(settings().playType==='online')enterOnline();else begin();});
@@ -247,10 +256,8 @@ $('back').onclick=$('home').onclick=$('quit').onclick=$('endmenu').onclick=menu;
 $('start').onclick=()=>begin();$('again').onclick=()=>{if(model?.net){sendOnline({type:'start'});return;}begin(true);};
 $('repeat').onclick=()=>{if(model?.phase==='react'&&ear(model.o)&&sound&&model.q?.answer)playPianoNote(model.q.answer.id,0,.8)};
 $('sound').onclick=()=>{sound=!sound;aud();if(view==='result'){
- $('replay-victory').hidden=!sound;
  if(sound){initAudio();victory.play(true);}else victory.stop();
 }};
-$('replay-victory').onclick=()=>{if(sound&&view==='result'){initAudio();victory.play(true);}};
 $('full').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();p?.catch(()=>{});}catch{}};
 $('full').hidden=!document.documentElement.requestFullscreen;
 $('language').onchange=()=>{lang=$('language').value;try{localStorage.setItem('mazo-flash-language',lang);}catch{}labels();};
@@ -318,7 +325,7 @@ function buildOnlineModel(r){
  $('lanes').style.setProperty('--players',players.length);$('lanes').dataset.many=String(players.length>4);$('lanes').replaceChildren();
  for(const p of players){
   const b=document.createElement(p.id===r.you?'button':'div');if(p.id===r.you)b.type='button';b.className='pad';b.dataset.self=String(p.id===r.you);b.dataset.other=String(p.id!==r.you);
-  b.innerHTML='<span class="name"></span><span class="hand"></span><small></small><strong class="pill-verdict" hidden></strong>';
+  b.innerHTML='<span class="name"></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="pill-verdict" hidden></strong>';
   b.querySelector('.name').textContent=p.name;
   if(p.id===r.you){
    b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();onlinePress();});
@@ -393,7 +400,7 @@ function applyOnline(r){
   const b=p.button,v=r.verdicts?.[p.id]||'',isFirst=v==='correct'&&r.first===p.id;
   b.dataset.verdict=v;b.dataset.first=String(isFirst);b.dataset.pressed=String((r.responders||[]).includes(p.id));b.dataset.active=String(r.phase==='ready'&&r.inputs&&p.id===r.you);b.dataset.state=(r.penalties||[]).includes(p.id)?'penalty':'';
   b.setAttribute('aria-disabled',String(p.id!==r.you||!r.inputs));
-  b.querySelector('.hand').textContent=p.hand+' '+t(p.hand===1?'carta':'cartas');const mark=b.querySelector('.pill-verdict');mark.hidden=!v;mark.textContent=v==='correct'?t(isFirst?'1.º · Acierto':'✓ Acierto'):t('× Fallo');
+  renderHand(p);const mark=b.querySelector('.pill-verdict');mark.hidden=!v;mark.textContent=v==='correct'?t(isFirst?'1.º · Acierto':'✓ Acierto'):t('× Fallo');
   b.querySelector('small').textContent=(r.penalties||[]).includes(p.id)?t('Recoge el montón'):r.phase==='ready'&&r.turn===p.id&&m.o.draw==='manual'?t('Saca una carta'):p.id===r.you?t('Tú'):'';
  }
 }
