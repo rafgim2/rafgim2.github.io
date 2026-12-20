@@ -237,3 +237,5 @@ details{padding:10px 0;color:var(--muted)}details summary{color:var(--mint);curs
  .board #card .party-orbit{height:50px}
  .party-card{width:33px}
 }
+
+.board .pad[data-verdict=late]{background:linear-gradient(150deg,#ffd779,#cc811b 85%);border:2px solid #fff0bd;color:#2c1605;box-shadow:inset 0 0 0 2px #fff3bd78,0 0 17px #ffb84e63;opacity:1}.board .pad[data-verdict=late] :is(.name,.hand,small){color:#2c1605;text-shadow:none}.board .pad[data-verdict=late] .pill-verdict{background:#fff4d2;color:#452301}

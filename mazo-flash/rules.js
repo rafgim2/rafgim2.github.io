@@ -29,10 +29,15 @@ export function penalty(truth,n,responders){
  return n>1?responders.slice(-1):[];
 }
 
+export function reactionComplete(truth,n,count){
+ return !truth||count>=Math.max(1,n-1);
+}
+
 export function playerVerdict(phase,truth,responders,id,penalized=[]){
  const answered=responders.includes(id);
  if(phase==='react'&&!answered||phase!=='react'&&phase!=='feedback')return '';
- return answered===truth&&!penalized.includes(id)?'correct':'wrong';
+ if(truth)return !answered||penalized.includes(id)?'late':'correct';
+ return answered?'wrong':'correct';
 }
 
 const CPU={
