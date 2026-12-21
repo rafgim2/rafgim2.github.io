@@ -14,11 +14,11 @@ const barOf=t=>t<pickup?0:firstBar+Math.floor((t-pickup)/measure);
 const barStart=b=>b<firstBar?0:pickup+(b-firstBar)*measure;
 const yFor=p=>76-4*p;
 const bars=Array.from({length:barOf(events.at(-1)[0])+1},(_,i)=>({id:i,start:barStart(i),length:i<firstBar?pickup:measure,notes:[]}));
-const keyAlt=Array(7).fill(0);[3,0,4,1,5,2,6].slice(0,key).forEach(n=>keyAlt[n]=1);
+const keyAlt=Array(7).fill(0);(key<0?[6,2,5,1,4,0,3]:[3,0,4,1,5,2,6]).slice(0,Math.abs(key)).forEach(n=>keyAlt[n]=Math.sign(key));
 const pitchClass=p=>((p%7)+7)%7;
-for(const [start,len,i,heads,n,dots,triplet,tied] of events){
+for(const [start,len,i,heads,n,dots,triplet,tied,ornament] of events){
  const bar=bars[barOf(start)];
- bar.notes.push({start,len,i,heads,n,dots,triplet,tied});
+ bar.notes.push({start,len,i,heads,n,dots,triplet,tied,ornament});
 }
 for(const {notes} of bars){
  const state=new Map();
@@ -75,7 +75,7 @@ function svgText(parent,txt,x,y,size,weight=500){
  const t=el('text',{x,y,fill:'currentColor','font-size':size,'font-weight':weight,'font-family':'Georgia,serif'},parent);t.textContent=txt;
 }
 let rendered=-1,highlight=null,drawn=[],cursor,pageStart=0,pageStop=0,lastX=null;
-const left=66+key*10,right=350,gutter=9;
+const left=66+Math.abs(key)*10,right=350,gutter=9;
 const perPage=Math.max(2,preferredPage||2);
 // A single, fixed scale for an entire song, including shorter pickup/final systems.
 const units=(right-left)/(measure*perPage);
@@ -113,7 +113,7 @@ function render(page){
  const marks=el('g',{'aria-hidden':'true'},svg);
  for(let y=36;y<=68;y+=8)line(svg,9,y,staffEnd,y,'#806d68',.9);
  el('path',{d:'M24 79C17 78 17 70 23 71C29 72 26 79 21 78M24 80C34 79 31 66 29 55L24 36C21 23 24 11 30 9C34 17 32 25 26 33L16 47C7 59 12 70 23 70C33 70 38 60 32 53C26 46 16 54 20 61C21 63 23 64 25 63',fill:'none',stroke:'currentColor','stroke-width':2.35,'stroke-linecap':'round','stroke-linejoin':'round'},svg);
- [10,7].slice(0,key).forEach((p,j)=>accidental(svg,1,42+10*j,yFor(p)));
+ (key<0?[6,9,5,8,4,7,3]:[10,7,11,8,5,9,6]).slice(0,Math.abs(key)).forEach((p,j)=>accidental(svg,Math.sign(key),42+10*j,yFor(p)));
  svgText(svg,String(num),left-22,51,17,700);svgText(svg,String(den),left-22,67,17,700);
  for(const {id,start,length,notes} of selected){
   const startX=position(start)-gutter,end=position(start+length)-gutter;
@@ -134,7 +134,7 @@ function render(page){
    j=k;
   }
   for(const n of items){
-   const {i,x,ys,n:denom,dots,w,beam,pitches}=n;
+   const {i,x,ys,n:denom,dots,w,beam,pitches,ornament}=n;
    const g=el('g',{'data-note':i,'data-measure':id,'data-tick':n.start,'data-tied':n.tied},svg);
    drawn.push(n);
    if(i<0){
@@ -166,6 +166,10 @@ function render(page){
     if(alter!==null)accidental(g,alter,hx-10,y);
     el('ellipse',{cx:hx,cy:y,rx:denom===1?5.8:5,ry:3.3,transform:`rotate(-19 ${hx} ${y})`,fill:denom<=2?'#fff6e6':'currentColor',stroke:'currentColor','stroke-width':denom<=2?1.6:.6},g);
     for(let d=0;d<dots;d++)el('circle',{cx:hx+8.5+4*d,cy:y-(p%2===0?4:0),r:1.45,fill:'currentColor'},g);
+   }
+   if(ornament){
+    const y=Math.min(22,highest-12);
+    el('path',{d:`M${x-7} ${y}l2 -3 3 6 3 -6 3 6 3 -3`+(ornament==='mordent'?` M${x} ${y-6}v12`:''),fill:'none',stroke:'currentColor','stroke-width':1.2,'stroke-linecap':'round','stroke-linejoin':'round'},g);
    }
    if(denom>1){
     const stem=x+(up?4.4:-4.4),endY=beam?.top??(up?highest-23:widest+23);
@@ -274,3 +278,4 @@ document.addEventListener('visibilitychange',sync);
 document.getElementById('reset').addEventListener('click',()=>{lastIdx=-1;freeStart=0;tapIndex=-1;},true);
 sync();
 })();
+
