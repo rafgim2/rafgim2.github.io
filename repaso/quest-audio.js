@@ -1,6 +1,7 @@
 /* Licensed source recordings only: no MIDI, no synthesized fallback. */
-const rqAudioFiles={menu:'menu',game:'game',victory:'victory',correct:'correct',wrong:'wrong',ui:'ui'};
-const rqSoundVol={correct:.81, wrong:.72, ui:.5, victory:.82};
+// Bota de Oro: original cue generated with Suno (91d593ab-d955-430c-b522-f767c95f9cc8).
+const rqAudioFiles={menu:'menu',game:'game',victory:'victory',goldBoot:'bota-de-oro',correct:'correct',wrong:'wrong',ui:'ui'};
+const rqSoundVol={correct:.81, wrong:.72, ui:.5, victory:.82, goldBoot:.90};
 const rqTracks={};
 for(const [k,file] of Object.entries(rqAudioFiles)){
  const a=new Audio('./audio/'+file+'.mp3');
@@ -46,6 +47,7 @@ function rqPlaySound(k){
 function rqMusicSync(){
  const desired=rqAudioReady&&rqMusic&&!document.hidden?(mode==='game'?'game':(mode==='result'?'':'menu')):'';
  if(desired!==rqNowMusic){
+  if(desired)rqAudioStop('goldBoot',true);
   if(rqNowMusic)rqAudioStop(rqNowMusic,true);
   rqNowMusic=desired;rqPlayback=null;
  }
