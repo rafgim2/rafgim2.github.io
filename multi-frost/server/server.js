@@ -14,14 +14,15 @@ require('./online-server.cjs')(mazoWs);
 const REBOTE_ORIGINS=new Set(['https://rebote-flash-rafa.skillfulsparrow64.chatgpt.site','https://rafgim2.github.io']);
 const reboteWs=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
 require('./rebote-online.cjs')(reboteWs);
+const arithmeticMode=mode=>mode==='sum'||mode==='add';
 const NOTES=['Do grave','Re','Mi','Fa','Sol','La','Si','Do agudo'];
 const DELTAS=[-10,-9,-5,-3,-2,-1,1,2,3,5,9,10];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const send=(s,message)=>{if(s.readyState===WebSocket.OPEN){if(s.bufferedAmount>131072)return s.terminate();s.send(JSON.stringify(message))}};
 const reject=(s,message)=>send(s,{t:'error',message});
 function settings(o){
- return {mode:['add','music'].includes(o.mode)?o.mode:'multiply',level:['quick','hard'].includes(o.level)?o.level:'all',
-  sumLimit:[20,40,60,100].includes(o.sumLimit)?o.sumLimit:100,max:[2,3,4].includes(o.max)?o.max:4};
+ return {mode:['sum','add','music'].includes(o.mode)?o.mode:'multiply',level:['quick','hard'].includes(o.level)?o.level:'all',
+  sumLimit:[20,40,60,100].includes(o.sumLimit)?o.sumLimit:o.mode==='sum'?20:100,max:[2,3,4].includes(o.max)?o.max:4};
 }
 function questionPool(c,op){
  const rows=[];
@@ -43,9 +44,9 @@ function getQuestion(r,p){
  let deck=r.decks[group],i=deck.findIndex(q=>!used.has(q.result));
  if(i<0){deck=r.decks[group]=questionPool(r.config,group);i=deck.findIndex(q=>!used.has(q.result))}
  const [q]=deck.splice(i,1);
- const max=r.config.mode==='add'?r.config.sumLimit:100;
+ const max=arithmeticMode(r.config.mode)?r.config.sumLimit:100;
  const options=r.config.mode==='music'?shuffle(NOTES.filter(n=>n!==q.result)).slice(0,3):
-  shuffle(DELTAS).map(d=>q.result+d).filter(n=>n>=(r.config.mode==='add'?0:1)&&n<=max).slice(0,3);
+  shuffle(DELTAS).map(d=>q.result+d).filter(n=>n>=(arithmeticMode(r.config.mode)?0:1)&&n<=max).slice(0,3);
  return {id:randomUUID(),...q,opts:shuffle([q.result,...options])};
 }
 function publicQuestion(q){
