@@ -1,0 +1,15 @@
+#rebote-online-dialog{width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #9777dc;border-radius:22px;padding:clamp(16px,4vw,27px);background:#241644;color:#fff4fb;box-shadow:0 12px 76px #07021ecc;text-align:left}
+#rebote-online-dialog::backdrop{background:#100823cd}
+#rebote-online-dialog section{display:grid;gap:12px}
+#rebote-online-dialog :is(h2,p,ol){margin:0}
+#rebote-online-dialog [data-online-entry],#rebote-online-dialog [data-online-lobby]{display:grid;gap:10px}
+#rebote-online-dialog [hidden]{display:none}
+#rebote-online-dialog [data-join]{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+#rebote-online-dialog [data-join] label{flex:1;min-width:120px;display:grid;gap:5px}
+#rebote-online-dialog [data-join] input{width:100%;min-height:44px;font:inherit;color:#fff;background:#1a102f;border:1px solid #9273d4;border-radius:10px;padding:8px 10px;letter-spacing:.14em}
+#rebote-online-dialog :is(input,button):focus-visible{outline:2px solid #8cffde;outline-offset:3px}
+#rebote-online-dialog output{display:block;color:#8cffde;font-weight:900;font-size:clamp(1.7rem,8vw,2.7rem);letter-spacing:.19em}
+#rebote-online-dialog ol{padding-left:22px}
+#rebote-online-dialog [data-status]:empty{display:none}
+#rebote-online-connection:not([hidden]){position:fixed;z-index:20;right:12px;bottom:12px;margin:0;padding:9px 13px;color:#27162e;background:#ffdd99;border-radius:10px;font-weight:800;pointer-events:none}
+

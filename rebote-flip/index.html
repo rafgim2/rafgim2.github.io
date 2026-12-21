@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#180f32"><meta name="description" content="Pinball de cálculo de uno a cuatro jugadores. Dibuja la rampa, apunta el rebote y acierta el resultado.">
+<title>Rebote Flip · Pinball de cálculo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23291548'/%3E%3Cpath d='M42 13L20 41l33-6' fill='none' stroke='%237fffd9' stroke-width='5'/%3E%3Ccircle cx='45' cy='12' r='8' fill='%23ffcb65'/%3E%3C/svg%3E">
+<link rel="preload" href="./art/hero.webp" as="image">
+<link rel="stylesheet" href="./style.css?v=una-salida1">
+<link rel="stylesheet" href="./online.css?v=series1">
+<script defer src="./physics.js?v=bola-oro1"></script><script defer src="./audio.js?v=fanfarria-fade1"></script><script defer src="./online.js?v=rebote-flip1"></script><script defer src="./game.js?v=final-agil1"></script></head>
+<body><main id="app" data-active="false">
+<header><div class="brand"><span class="brand-icon" aria-hidden="true">↯</span><div><span class="eyebrow">PINBALL DE CÁLCULO</span><h1>Rebote <em>Flip</em></h1></div></div><div class="actions"><button id="back" class="secondary" type="button" hidden>Menú</button><button id="sound" class="icon" type="button" aria-label="Sonido" aria-pressed="true" title="Silenciar sonido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="audio-waves" d="M16 8a6 6 0 0 1 0 8m2-11a10 10 0 0 1 0 14"/><path class="audio-off" d="m16 9 6 6m0-6-6 6"/></svg></button><button id="full" class="icon" type="button" title="Pantalla completa" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button></div></header>
+<section class="welcome" id="welcome" aria-label="Menú inicial">
+  <div class="artwork"><img src="./art/hero.webp" alt="" fetchpriority="high" decoding="async"></div>
+  <div class="intro">
+    <span class="eyebrow intro-tag">DIBUJA · REBOTA · ACIERTA</span>
+    <h2>Un trazo.<br><em>Una carambola.</em></h2>
+    <p>Dibuja la rampa y lleva la bola hasta la respuesta correcta.</p>
+    <div class="menu-actions">
+      <button id="local" type="button" class="primary">Jugar local</button>
+      <button id="online" type="button" class="secondary">Jugar online</button>
+      <button id="config" type="button" class="secondary">Configuración</button>
+    </div>
+    <p class="menu-state" id="menu-state"></p>
+  </div>
+</section>
+<section class="config-screen" id="configuration" aria-labelledby="config-title" hidden>
+  <div class="config-card">
+    <span class="eyebrow">AJUSTES DE PARTIDA</span>
+    <h2 id="config-title">Configuración</h2>
+    <form id="options">
+      <div class="selectors">
+        <label>Jugadores locales<select id="players"><option value="1">1 jugador</option><option value="2">2 jugadores</option><option value="3">3 jugadores</option><option value="4">4 jugadores</option></select></label>
+        <label>Tipo de preguntas<select id="kind"><option value="times">Multiplicaciones</option><option value="mixed">Sumas y restas</option><option value="notes">Notas musicales</option></select></label>
+        <label id="difficulty-wrap">Rival del ordenador<select id="difficulty"><option value="easy">Fácil</option><option value="normal" selected>Normal</option><option value="hard">Rebotron 3000 · Muy difícil</option></select></label>
+        <label id="max-wrap" hidden>Sumas y restas hasta<select id="max"><option value="20">20</option><option value="40">40</option><option value="60">60</option><option value="100" selected>100</option></select></label>
+        <label class="obstacle-toggle"><input id="guide" type="checkbox" checked aria-describedby="guide-help"><span><strong>Guía de rebote</strong><small id="guide-help">Muestra la trayectoria mientras dibujas la raya.</small></span></label>
+        <label class="obstacle-toggle"><input id="obstacles" type="checkbox" aria-describedby="obstacle-help"><span><strong>Obstáculos</strong><small id="obstacle-help">Dos obstáculos que desvían la bola.</small></span></label>
+      </div>
+      <p class="config-note">30 segundos por ronda · Gana quien llegue primero a 3 victorias.</p>
+      <div class="menu-actions"><button type="submit" class="primary">Jugar local</button><button type="button" id="config-done" class="secondary">Guardar y volver</button></div>
+    </form>
+  </div>
+</section>
+<section class="match" id="match" aria-label="Partida" hidden>
+  <div class="matchbar"><div class="match-copy"><b id="round-no">Ronda 1</b><p id="instruction">Dibuja una raya que cruce la trayectoria de caída.</p></div><div id="clock" role="timer" aria-label="Tiempo restante">0:30</div></div>
+  <div id="series-board" class="series-board" aria-label="Marcador de la serie"></div>
+  <div id="lanes" class="lanes"></div>
+  <div id="round-callout" aria-hidden="true" hidden><span></span></div>
+  <div class="results" id="results" role="region" aria-labelledby="winner" hidden>
+    <div id="winner-confetti" aria-hidden="true"></div>
+    <div class="resultbox">
+      <div class="result-art" aria-hidden="true"></div>
+      <div class="result-content">
+        <span class="eyebrow" id="result-kind"></span><h2 id="winner" tabindex="-1"></h2>
+        <p id="result-note"></p><ol id="standings"></ol>
+        <div class="result-actions"><button class="primary" id="again" type="button">Jugar otra serie</button><button class="secondary" id="menu" type="button" hidden>Ir al menú</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+<footer>© By Rafael Gimeno</footer>
+</main></body></html>
