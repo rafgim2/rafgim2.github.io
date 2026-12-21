@@ -116,24 +116,18 @@
 footer .credit-link {display:none}
 main:has(> #menu:not([hidden])) + footer .credit-link {display:inline}
 main:has(> #menu:not([hidden])) + footer .credit-text {display:none}
-/* Fit the menu and game to the actual fullscreen viewport. Settings and rooms keep normal scrolling. */
-:root:is(:fullscreen,.fit-fullscreen) body:has(:is(#menu,#play):not([hidden])) {min-height:0}
-:root:is(:fullscreen,.fit-fullscreen) .shell:has(:is(#menu,#play):not([hidden])) {
+/* Fit the game to the actual fullscreen viewport. Settings and rooms keep normal scrolling. */
+:root:is(:fullscreen,.fit-fullscreen) body:has(#play:not([hidden])) {min-height:0}
+:root:is(:fullscreen,.fit-fullscreen) .shell:has(#play:not([hidden])) {
   width:100%;height:100vh;height:100dvh;min-height:0;max-width:1800px;
   padding-inline:max(clamp(8px,2.4vw,36px),env(safe-area-inset-left),env(safe-area-inset-right));
   padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
 }
-:root:is(:fullscreen,.fit-fullscreen) .shell:has(:is(#menu,#play):not([hidden])) > :is(header,footer) {flex:none}
-:root:is(:fullscreen,.fit-fullscreen) .shell:has(:is(#menu,#play):not([hidden])) header {padding-block:clamp(3px,1.3dvh,14px)}
-:root:is(:fullscreen,.fit-fullscreen) .shell:has(:is(#menu,#play):not([hidden])) footer {padding:clamp(3px,1.2dvh,12px) 0}
-:root:is(:fullscreen,.fit-fullscreen) main:has(> :is(#menu,#play):not([hidden])),
-:root:is(:fullscreen,.fit-fullscreen) :is(#menu,#play):not([hidden]) {display:flex;flex:1 1 0;min-height:0;flex-direction:column}
-:root:is(:fullscreen,.fit-fullscreen) #menu .hero {flex:1 1 0;min-height:0;border-radius:clamp(12px,4dvh,32px)}
-:root:is(:fullscreen,.fit-fullscreen) #menu .hero-text {padding:clamp(12px,4dvh,64px) clamp(12px,5vw,76px)}
-:root:is(:fullscreen,.fit-fullscreen) #menu .hero h1 {font-size:clamp(2rem,min(13dvh,13vw),8rem)}
-:root:is(:fullscreen,.fit-fullscreen) #menu .lead {margin:clamp(7px,2dvh,18px) 0;font-size:clamp(.89rem,min(3.9dvh,4.7vw),1.55rem)}
-:root:is(:fullscreen,.fit-fullscreen) #menu .tag {margin-bottom:clamp(3px,1.4dvh,12px)}
-:root:is(:fullscreen,.fit-fullscreen) #menu .menu-info {margin:clamp(2px,1.25dvh,12px) 0;padding:3px 4px;line-height:1.15}
+:root:is(:fullscreen,.fit-fullscreen) .shell:has(#play:not([hidden])) > :is(header,footer) {flex:none}
+:root:is(:fullscreen,.fit-fullscreen) .shell:has(#play:not([hidden])) header {padding-block:clamp(3px,1.3dvh,14px)}
+:root:is(:fullscreen,.fit-fullscreen) .shell:has(#play:not([hidden])) footer {padding:clamp(3px,1.2dvh,12px) 0}
+:root:is(:fullscreen,.fit-fullscreen) main:has(> #play:not([hidden])),
+:root:is(:fullscreen,.fit-fullscreen) #play:not([hidden]) {display:flex;flex:1 1 0;min-height:0;flex-direction:column}
 :root:is(:fullscreen,.fit-fullscreen) #play :is(.hud,.track,.play-note) {flex:none}
 :root:is(:fullscreen,.fit-fullscreen) #play .board {flex:1 1 0;min-height:0}
 :root:is(:fullscreen,.fit-fullscreen) #play .board:not(.finished) #center {flex:1 1 0;min-height:0;justify-content:center;padding-block:6px 0}
@@ -149,19 +143,9 @@ main:has(> #menu:not([hidden])) + footer .credit-text {display:none}
 :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #card {min-height:0;padding-block:5px}
 :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #winner {font-size:clamp(1.05rem,min(5dvh,6vw),3.7rem);margin:0}
 :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #feedback:empty {display:none}
-@media (orientation: landscape) and (max-width:670px) {
-  :root:is(:fullscreen,.fit-fullscreen) #menu .hero {
-    align-items:center;background-image:linear-gradient(90deg,#1d102ded 6%,#211333ed 34%,#20103200 79%),url('mazo-flash-cover.webp');
-    background-size:cover;background-position:center,65% 47%;
-  }
-  :root:is(:fullscreen,.fit-fullscreen) #menu .hero-text {width:min(80%,510px)}
-}
 @media (max-height:520px) {
-  :root:is(:fullscreen,.fit-fullscreen) .shell:has(:is(#menu,#play):not([hidden])) header :is(button,select) {min-height:34px;padding-block:3px}
-  :root:is(:fullscreen,.fit-fullscreen) .shell:has(:is(#menu,#play):not([hidden])) footer {font-size:.72rem}
-  :root:is(:fullscreen,.fit-fullscreen) #menu .hero .actions {gap:7px}
-  :root:is(:fullscreen,.fit-fullscreen) #menu .hero .actions button {min-height:36px;padding:5px 10px;font-size:.86rem}
-  :root:is(:fullscreen,.fit-fullscreen) #menu .menu-info {font-size:.72rem}
+  :root:is(:fullscreen,.fit-fullscreen) .shell:has(#play:not([hidden])) header :is(button,select) {min-height:34px;padding-block:3px}
+  :root:is(:fullscreen,.fit-fullscreen) .shell:has(#play:not([hidden])) footer {font-size:.72rem}
   :root:is(:fullscreen,.fit-fullscreen) #play .board.finished #card {gap:2px}
   :root:is(:fullscreen,.fit-fullscreen) #play .board.finished .party-orbit {height:clamp(26px,9dvh,45px);margin:0}
   :root:is(:fullscreen,.fit-fullscreen) #play .board.finished .party-card {width:clamp(20px,6dvh,37px)}
@@ -298,6 +282,86 @@ main:has(> #menu:not([hidden])) + footer .credit-text {display:none}
 #play[data-elimination="true"] #lanes .pad-title{gap:clamp(4px,1vw,12px)}
 #play[data-elimination="true"] #lanes .pad .name{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media (orientation:landscape) and (max-height:480px){#play #lanes .final-tally:not([hidden]){font-size:clamp(1.25rem,5dvh,2rem)}}
+
+/* Fit only the initial menu to the live viewport, with or without fullscreen.
+   Keep the content's intrinsic height as a floor for browser zoom. */
+.shell:has(#menu:not([hidden])) {
+  width:100%; min-height:100vh; min-height:100dvh;
+  display:grid; grid-template-rows:auto minmax(min-content,1fr) auto;
+  padding-inline:max(clamp(8px,2.4vw,36px),env(safe-area-inset-left),env(safe-area-inset-right));
+  padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+.shell:has(#menu:not([hidden])) > header {
+  padding-block:clamp(3px,1.1dvh,14px);
+}
+.shell:has(#menu:not([hidden])) > footer {
+  padding-block:clamp(4px,1.15dvh,14px);
+  font-size:clamp(.72rem,2.7dvh,.88rem);
+}
+main:has(> #menu:not([hidden])), #menu:not([hidden]) {
+  display:flex; flex:1 1 auto; flex-direction:column; min-width:0;
+}
+#menu .hero {
+  flex:1 1 auto; min-height:0; border-radius:clamp(12px,4dvh,32px);
+}
+#menu .hero-text {
+  min-width:0; padding:clamp(12px,4dvh,64px) clamp(12px,5vw,76px);
+}
+#menu .hero h1 {
+  font-size:clamp(2rem,min(13dvh,12vw),8rem);
+}
+#menu .tag {margin-bottom:clamp(3px,1.3dvh,12px)}
+#menu .lead {
+  margin:clamp(5px,1.8dvh,18px) 0;
+  font-size:clamp(.92rem,min(4.3dvh,5vw),1.55rem);
+}
+#menu .menu-info {
+  flex:none; margin:clamp(2px,1dvh,12px) 0 0;
+  padding:clamp(3px,.7dvh,6px) 4px; gap:4px 10px; line-height:1.2;
+  flex-wrap:wrap;
+}
+@media (max-width:670px) and (orientation:portrait) {
+  #menu .hero-text {padding-block-start:clamp(14px,calc(38dvh - 135px),180px)}
+}
+@media (orientation:landscape) and (max-height:610px) {
+  #menu .hero {
+    align-items:center;
+    background-image:linear-gradient(90deg,#1d102ded 6%,#211333ed 34%,#20103208 90%),url('mazo-flash-cover.webp');
+    background-size:cover,cover; background-position:center,66% 47%;
+  }
+  #menu .hero-text {width:min(100%,720px);padding-block:clamp(10px,4dvh,28px)}
+}
+@media (max-height:575px), (max-width:390px) {
+  .shell:has(#menu:not([hidden])) header {gap:4px}
+  .shell:has(#menu:not([hidden])) header .tools {gap:4px}
+  .shell:has(#menu:not([hidden])) header :is(button,select) {min-height:33px;padding-block:4px}
+  .shell:has(#menu:not([hidden])) header .tools :is(button,select) {padding-inline:7px}
+  #menu .actions {gap:7px}
+  #menu .hero .actions button {min-height:38px;padding:4px 9px;font-size:.88rem}
+  #menu .menu-info {font-size:.77rem}
+}
+@media (max-height:300px) and (orientation:landscape) {
+  #menu .hero-text {padding-block:8px}
+  #menu .hero h1 span {display:inline}
+  #menu .lead {line-height:1.15}
+  #menu .tag {font-size:.73rem}
+}
+@media (max-height:250px) and (orientation:landscape) {
+  #menu .hero-text {padding-block:5px}
+  #menu .lead {margin-block:3px}
+  #menu .hero .actions button {min-height:35px}
+  #menu .menu-info {margin-top:0;padding-block:2px}
+  .shell:has(#menu:not([hidden])) > footer {padding-block:2px}
+  .shell:has(#menu:not([hidden])) header :is(button,select) {line-height:1.1}
+}
+@media (min-width:540px) and (max-height:250px) and (orientation:landscape) {
+  #menu .hero-text {
+    display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+    gap:2px 12px; align-items:center;
+  }
+  #menu :is(.tag,h1,.lead) {grid-column:1}
+  #menu .actions {grid-column:2;grid-row:1/4}
+}
 </style><script type="module">
 import './game.js?v=final-3-57s';
 const root = document.documentElement;
