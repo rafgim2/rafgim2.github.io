@@ -2,7 +2,7 @@
 const {randomInt,randomUUID}=require('node:crypto');
 
 module.exports=function attachRebote(wss,opts={}){
- const roundMs=opts.roundMs??60_000, between=opts.between??4000, reconnectMs=opts.reconnectMs??35_000;
+ const roundMs=opts.roundMs??30_000, between=opts.between??4000, reconnectMs=opts.reconnectMs??35_000;
  const capacity=opts.capacity??16, rooms=new Map(), clients=new Set();
  const emit=(ws,message)=>{if(ws?.readyState!==1)return;if(ws.bufferedAmount>64_000){ws.terminate();return;}ws.send(JSON.stringify(message));};
  const error=(ws,code,message)=>emit(ws,{t:'error',code,message});
