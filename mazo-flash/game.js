@@ -5,11 +5,14 @@ import {question,notesFor,penalty,playerVerdict,reactionComplete,botReaction} fr
 import {zh} from './zh.js?v=hand3';
 import {en} from './en.js?v=hand3';
 import {SERIES_TARGET,winsOf,isSeriesPoint,awardLocalRound,seriesEnded} from './series.js?v=three1';
-const ROUND_TIME=60_000, STARTING_HAND=3;
+const ROUND_TIME=57_000, STARTING_HAND=3, FINAL_TARGET=3;
 const overtimeText={
  'Tiempo de partida':['Round timer','本局倒數'],
  'Modo eliminación':['Elimination mode','淘汰模式'],
- '⚠ MODO ELIMINACIÓN · Pulsa solo si es verdad':['⚠ ELIMINATION MODE · Tap only if it’s true','⚠ 淘汰模式 · 只有正確時才按'],
+ '⚠ ELIMINACIÓN · 3 aciertos o último en pie':['⚠ ELIMINATION · 3 correct taps or last player standing','⚠ 淘汰賽 · 答對 3 次或成為最後一人'],
+ 'Aciertos en la final':['Correct taps in the final','決賽答對次數'],
+ '¡Tres aciertos!':['Three correct taps!','答對三次！'],
+ 'Todos eliminados':['Everyone was eliminated','所有玩家已淘汰'],
  'Fuera':['Eliminated','已淘汰'],
  'eliminado':['eliminated','出局'],
  'Eliminados':['Eliminated','已淘汰'],
@@ -77,7 +80,7 @@ const t=s=>overtimeText[s]?.[lang==='en'?0:lang==='zh'?1:-1]||sr[lang]?.[s]||(la
 const nameFor=i=>t('Jugador')+' '+(i+1);
 function displayOnlinePlayers(r){return r.players.map((p,i)=>({...p,name:nameFor(i)}));}
 function showEliminated(people,noWinner){
- if(noWinner){set('feedback','Nadie pulsó a tiempo');return;}
+ if(noWinner){set('feedback','Todos eliminados');return;}
  $('feedback').textContent=people.length===1?people[0].name+' · '+t('eliminado'):t('Eliminados')+' · '+people.map(p=>p.name).join(', ');
 }
 const pitches={treble:['do','re','mi','fa','sol'],bass:['bdo3','bre3','bmi3','bfa3','bsol3']};
@@ -202,7 +205,7 @@ function paintClock(m){
  const display=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
  if(m.endsAt&&clock.textContent!==display)clock.textContent=display;
  play.dataset.urgent=String(left<=15);play.dataset.elimination=String(!!m.elimination);
- if(m.elimination&&notice.hidden)notice.textContent=t('⚠ MODO ELIMINACIÓN · Pulsa solo si es verdad');
+ if(m.elimination&&notice.hidden)notice.textContent=t('⚠ ELIMINACIÓN · 3 aciertos o último en pie');
  notice.hidden=!m.elimination;
 }
 function tickClock(m){
@@ -216,7 +219,7 @@ function enterElimination(m,kick=true){
   if(m.phase==='react'){m.practiceDone=true;resolve();return;}
   set('feedback','Se acabó el tiempo');end(0);return;
  }
- m.elimination=true;paintClock(m);aud();
+ m.elimination=true;paintClock(m);m.players.forEach(p=>renderFinalTally(p,true));aud();
  if(m.phase==='ready'&&kick)later(deal,220);
 }
 function stop(){clearInterval(roundClock);finalLanding=null;endMagicFocus();clearWinnerCue();$('winner-confetti').replaceChildren();document.querySelectorAll('.fly-card,.turn-pass').forEach(e=>e.remove());ticket++;clearTimeout(timeout);clearTimeout(botTimer);cancelAnimationFrame(frame);model=null;}
@@ -243,7 +246,7 @@ function begin(keep=false){
  $('play-mode').textContent=t(optionLabels[o.mode])+(players.length>1?' · '+t('Primero en ganar 3 partidas'):'');
  $('lanes').style.setProperty('--players',players.length);$('lanes').dataset.many=String(players.length>4);$('lanes').replaceChildren();
  players.forEach((p,i)=>{
-  const b=document.createElement('button');b.type='button';b.className='pad';b.innerHTML='<span class="turn-chip" hidden></span><span class="pad-title"><span class="name"></span><span class="series-tally" hidden><span aria-hidden="true">🏆 </span><b></b></span></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="last-card" hidden></strong><strong class="pill-verdict" hidden></strong>';
+  const b=document.createElement('button');b.type='button';b.className='pad';b.innerHTML='<span class="turn-chip" hidden></span><span class="pad-title"><span class="name"></span><span class="series-tally" hidden><span aria-hidden="true">🏆 </span><b></b></span><span class="final-tally" hidden><b>0</b><span>/3</span></span></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="last-card" hidden></strong><strong class="pill-verdict" hidden></strong>';
   b.querySelector('.name').textContent=p.name;
   b.dataset.bot=String(!!p.bot);
   if(!p.bot){b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();press(i)});
@@ -281,6 +284,24 @@ function renderSeriesTally(p,count){
   badge.querySelector('b').textContent=n+'/'+SERIES_TARGET;
   badge.setAttribute('aria-label',t('Victorias de la serie')+': '+n+'/'+SERIES_TARGET);
   badge.dataset.matchPoint=String(isSeriesPoint(n));
+ }
+}
+function renderFinalTally(p,visible){
+ const tally=p.button.querySelector('.final-tally');
+ tally.hidden=!visible;
+ if(!visible)return;
+ const value=Number(p.finalHits)||0;
+ const label=t('Aciertos en la final')+': '+value+'/'+FINAL_TARGET;
+ if(tally.getAttribute('aria-label')!==label){
+  tally.setAttribute('aria-label',label);
+  tally.querySelector('b').textContent=value;
+ }
+}
+function nextEligibleAfterOut(m){
+ if(!m.players[m.turn]?.out)return;
+ for(let shift=1;shift<=m.players.length;shift++){
+  const i=(m.turn+shift)%m.players.length;
+  if(!m.players[i].out){m.turn=i;return;}
  }
 }
 function renderHand(player){
@@ -375,7 +396,7 @@ function refresh(pen=[]){
   const can=!p.out&&!p.bot&&(active||(m.phase==='react'&&!m.responses.includes(i)));
   p.button.setAttribute('aria-disabled',String(!can));
   p.button.dataset.active=String(active);p.button.dataset.pressed=String((m.phase==='react'||m.phase==='feedback')&&m.responses.includes(i));p.button.dataset.state=pen.includes(i)?'penalty':'';
-  renderHand(p);renderSeriesTally(p,wins[i]);
+  renderHand(p);renderSeriesTally(p,wins[i]);renderFinalTally(p,m.elimination);
   p.button.dataset.out=String(!!p.out);
   const verdict=p.out?'out':m.knockout&&m.phase==='feedback'&&m.q?.truth&&!m.responses.includes(i)?'':playerVerdict(m.phase,m.q?.truth,m.responses,i,pen);
   const first=verdict==='correct'&&m.q?.truth&&m.responses[0]===i;
@@ -396,7 +417,7 @@ function deal(){
  const m=model;if(!m||m.phase!=='ready')return;
  if(performance.now()>=m.endsAt)enterElimination(m,false);
  if(m.phase!=='ready')return;
- m.knockout=!!m.elimination;
+ m.knockout=!!m.elimination;m.outThisCard=[];
  const seats=activeSeats(m);
  m.dealer=m.turn;m.turn=seats[(seats.indexOf(m.turn)+1)%seats.length];
  const dealer=m.players[m.dealer];if(!m.knockout){dealer.hand--;m.pile++;}m.round++;
@@ -433,7 +454,21 @@ function press(i,byBot=false){
  if(performance.now()>=m.deadline){resolve();return;}
  const first=m.responses.length===0;
  m.responses.push(i);const b=m.players[i].button;b.classList.remove('tap-pop');void b.offsetWidth;b.classList.add('tap-pop');
- if(sound){if(!m.q.truth)failureCue();else if(first)successCue();else percussion(false);}
+ if(sound){if(!m.q.truth)failureCue();else if(first||m.knockout)successCue();else percussion(false);}
+ if(m.knockout){
+  const p=m.players[i];
+  if(m.q.truth){
+   p.finalHits=(p.finalHits||0)+1;p.ok++;
+   refresh();
+   if(p.finalHits>=FINAL_TARGET||activeSeats(m).every(seat=>m.responses.includes(seat)))resolve();
+  }else{
+   p.out=true;p.wrong++;(m.outThisCard??=[]).push(i);
+   nextEligibleAfterOut(m);showEliminated(m.outThisCard.map(seat=>m.players[seat]),!activeSeats(m).length);
+   refresh();
+   if(activeSeats(m).length<=1)resolve();
+  }
+  return;
+ }
  refresh();
  if(reactionComplete(m.q.truth,activeSeats(m).length,m.responses.length))resolve();
 }
@@ -462,22 +497,19 @@ function resolve(){
  cancelAnimationFrame(frame);clearTimeout(timeout);clearTimeout(botTimer);m.phase='feedback';$('repeat').hidden=true;
  const q=m.q,p=m.players;
  if(m.knockout){
-  const seats=activeSeats(m);
   $('card').dataset.state=q.truth?'good':'bad';
   let winner;
   if(q.truth){
-   for(const i of m.responses)p[i].ok++;
-   const slow=seats.filter(i=>!m.responses.includes(i));
-   if(slow.length){
-     for(const i of slow){p[i].out=true;p[i].late++;}
-     const remaining=activeSeats(m);
-     showEliminated(slow.map(i=>p[i]),remaining.length===0);
-     if(remaining.length<=1)winner=remaining[0]??null;
-     if(remaining.length&&p[m.turn].out)m.turn=seats.slice(seats.indexOf(m.turn)).concat(seats).find(i=>!p[i].out);
-   }
+   winner=m.responses.find(i=>(p[i].finalHits||0)>=FINAL_TARGET);
+   if(winner===undefined&&!m.responses.length){
+    const seats=activeSeats(m);for(const i of seats){p[i].out=true;p[i].late++;}
+    m.noWinnerCause='silent';winner=null;set('feedback','Nadie pulsó a tiempo');
+   }else set('feedback',winner===undefined?'✓ Era verdad':'¡Tres aciertos!');
   }else{
-   for(const i of m.responses)p[i].wrong++;
-   set('feedback','Carta falsa · nadie queda eliminado');
+   const remaining=activeSeats(m);
+   if(remaining.length===1)winner=remaining[0];
+   else if(!remaining.length){m.noWinnerCause='false';winner=null;set('feedback','Todos eliminados');}
+   else if(!m.outThisCard.length)set('feedback','Carta falsa · nadie queda eliminado');
   }
   refresh();
   later(winner===undefined?()=>ready():()=>end(winner),1250);
@@ -613,7 +645,7 @@ function end(i){
  if(!champion){
   const c=$('card'),title=document.createElement('strong'),subline=document.createElement('span');
   c.classList.remove('enter','miss-card');c.dataset.state='finisher';
-  title.id='winner';title.textContent=t('Sin ganador');subline.textContent=t('Nadie pulsó a tiempo');
+  title.id='winner';title.textContent=t('Sin ganador');subline.textContent=t(m.noWinnerCause==='false'?'Todos eliminados':'Nadie pulsó a tiempo');
   c.replaceChildren(title,subline);$('feedback').textContent='';$('repeat').hidden=true;
   $('board').classList.remove('party-live','series-finale');
  }else if(!winnerAnnounced){showFinish(champion,solo);cueWinner();}
@@ -624,7 +656,7 @@ function end(i){
   b.textContent=p.name;
   num.textContent=series?'🏆 '+count(p)+'/'+SERIES_TARGET:solo?p.ok+'/'+m.round:p.hand+' '+t(p.hand===1?'carta':'cartas');
   if(series){num.className='series-score';num.setAttribute('aria-label',t('Victorias de la serie')+': '+count(p)+'/'+SERIES_TARGET);}
-  detail.textContent=p.ok+' '+t('aciertos')+' · '+p.wrong+' '+t('errores')+(p.late?' · '+p.late+' '+t('fuera de tiempo'):'');
+  detail.textContent=(m.elimination?t('Aciertos en la final')+': '+(p.finalHits||0)+'/'+FINAL_TARGET+' · ':'')+p.ok+' '+t('aciertos')+' · '+p.wrong+' '+t('errores')+(p.late?' · '+p.late+' '+t('fuera de tiempo'):'');
   li.append(b,num,detail);rows.append(li);
  }
  $('scores').replaceChildren(rows);
@@ -712,7 +744,7 @@ function buildOnlineModel(r){
  $('lanes').style.setProperty('--players',players.length);$('lanes').dataset.many=String(players.length>4);$('lanes').replaceChildren();
  for(const p of players){
   const b=document.createElement(p.id===r.you?'button':'div');if(p.id===r.you)b.type='button';b.className='pad';b.dataset.self=String(p.id===r.you);b.dataset.other=String(p.id!==r.you);
-  b.innerHTML='<span class="turn-chip" hidden></span><span class="pad-title"><span class="name"></span><span class="series-tally" hidden><span aria-hidden="true">🏆 </span><b></b></span></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="last-card" hidden></strong><strong class="pill-verdict" hidden></strong>';
+  b.innerHTML='<span class="turn-chip" hidden></span><span class="pad-title"><span class="name"></span><span class="series-tally" hidden><span aria-hidden="true">🏆 </span><b></b></span><span class="final-tally" hidden><b>0</b><span>/3</span></span></span><span class="hand-row"><span class="hand-stack" aria-hidden="true"></span><span class="hand"></span></span><small></small><strong class="last-card" hidden></strong><strong class="pill-verdict" hidden></strong>';
   b.querySelector('.name').textContent=p.name;
   if(p.id===r.you){
    b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();onlinePress();});
@@ -745,13 +777,13 @@ function applyOnline(r){
  }
  if(r.phase==='end'){
   if(previous?.phase==='end')return;if(!model?.net)buildOnlineModel(r);
-  Object.assign(model,{o:r.options,round:r.round,seriesTarget:r.seriesTarget||1,seriesFinal:seriesEnded(r)});
+  Object.assign(model,{o:r.options,round:r.round,seriesTarget:r.seriesTarget||1,seriesFinal:seriesEnded(r),noWinnerCause:r.noWinnerCause});
   model.players.forEach(p=>Object.assign(p,displayOnlinePlayers(r).find(x=>x.id===p.id)||{}));
   const idx=model.players.findIndex(p=>p.id===r.winner);if(idx<0&&r.winner!=null){swap('online');showLobby(r);return;}
   syncOnlineClock(r,model);
   const showEnd=()=>end(idx<0?null:idx);
   if(idx<0){showEnd();return;}
-  if(view==='play'&&previous?.phase==='ready'){
+  if(!r.elimination&&view==='play'&&previous?.phase==='ready'){
    renderPile(Math.max(0,r.pile-1));model.players.forEach(renderHand);
    const p=model.players.find(x=>x.id===r.dealer);
    showDealer(model.players,null,p,'end');
@@ -794,6 +826,11 @@ function applyOnline(r){
   const cutoff=performance.now()+Math.max(0,r.deadline-(r.serverNow||Date.now()));
   const timer=now=>{if(onlineRoom!==r)return;$('timebar').style.transform='scaleX('+Math.min(1,Math.max(0,(cutoff-now)/(r.windowMs||1750)))+')';if(now<cutoff)frame=requestAnimationFrame(timer);};frame=requestAnimationFrame(timer);
  }
+ if(r.phase==='react'&&r.knockout){
+  const ids=r.outThisCardIds||[];
+  if(ids.length)showEliminated(m.players.filter(p=>ids.includes(p.id)),false);
+  if(sound&&ids.includes(r.you)&&!previous?.outThisCardIds?.includes(r.you))failureCue();
+ }
  const firstNew=r.first!=null&&(!previous||r.round!==previous.round||previous.first!==r.first);
  if(sound&&firstNew&&r.verdicts?.[r.first]==='correct')successCue();
  if(r.phase==='feedback'){
@@ -802,7 +839,9 @@ function applyOnline(r){
   card.dataset.state=r.card?.truth===false?'bad':'good';
   if(r.knockout){
    const out=m.players.filter(p=>(r.outThisCardIds??[r.outThisCard]).includes(p.id));
-   if(out.length)showEliminated(out,m.players.every(p=>p.out));
+   if(r.noWinnerCause==='silent')set('feedback','Nadie pulsó a tiempo');
+   else if(out.length)showEliminated(out,m.players.every(p=>p.out));
+   else if(r.card?.truth)set('feedback',m.players.some(p=>p.finalHits>=FINAL_TARGET)?'¡Tres aciertos!':'✓ Era verdad');
    else set('feedback','Carta falsa · nadie queda eliminado');
   }else if(pen.length){
    const people=m.players.filter(p=>pen.includes(p.id));$('feedback').textContent=people.map(p=>p.name).join(', ')+' · +'+r.collected+' '+t(r.collected===1?'carta':'cartas');
@@ -813,7 +852,7 @@ function applyOnline(r){
   const b=p.button,v=p.out?'out':r.knockout?r.verdicts?.[p.id]||'':r.phase==='feedback'?playerVerdict('feedback',r.card?.truth,r.responders||[],p.id,r.penalties||[]):r.verdicts?.[p.id]||'',isFirst=v==='correct'&&r.first===p.id;
   b.dataset.out=String(!!p.out);b.dataset.verdict=v;b.dataset.first=String(isFirst);b.dataset.pressed=String((r.responders||[]).includes(p.id));b.dataset.active=String(r.phase==='ready'&&r.inputs&&p.id===r.you);b.dataset.state=(r.penalties||[]).includes(p.id)?'penalty':'';
   b.setAttribute('aria-disabled',String(p.id!==r.you||!r.inputs));
-  renderHand(p);renderSeriesTally(p,p.wins);const mark=b.querySelector('.pill-verdict');mark.hidden=!v;mark.textContent=verdictLabel(v,isFirst);
+  renderHand(p);renderSeriesTally(p,p.wins);renderFinalTally(p,r.elimination);const mark=b.querySelector('.pill-verdict');mark.hidden=!v;mark.textContent=verdictLabel(v,isFirst);
   b.querySelector('small').textContent=p.out?'':(r.penalties||[]).includes(p.id)?t('Recoge el montón'):r.phase==='ready'&&r.turn===p.id&&m.o.draw==='manual'?t('Saca una carta'):p.id===r.you?t('Tú'):'';
  }
  if(r.phase==='react'&&isNew)flyDeal(dealer);
