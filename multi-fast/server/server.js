@@ -28,13 +28,13 @@ function broadcast(room,obj){
  const data=JSON.stringify(obj);
  for(const ws of room.members)tell(ws,data);
 }
+const playerLabel=i=>'Jugador '+(i+1);
+function assignPlayerLabels(room){room.members.forEach((ws,i)=>{ws.nick=playerLabel(i);});}
 function lobby(room){
+ assignPlayerLabels(room);
  broadcast(room,{type:'lobby',code:room.code,members:room.members.map(p=>p.nick),mode:room.mode,turn:room.turn,notes:room.notes});
 }
 function err(ws,message){tell(ws,{type:'error',message});}
-function name(s){
- return typeof s==='string'?(s.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20)):'';
-}
 function shuffled(a){
  for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]];}
  return a;
@@ -60,6 +60,7 @@ function remove(ws){
  }
 }
 function begin(r){
+ assignPlayerLabels(r);
  const now=performance.now();
  r.phase='count';r.start=now+3100;r.end=r.start+MATCH;r.sim=r.start;r.net=0;r.next=r.start+1900;
  r.q=null;r.qid=0;r.bag=[];r.tracks=new Map();r.stamp=0;
@@ -147,7 +148,6 @@ wss.on('connection',ws=>{
   if(!r&&(m.type==='create'||m.type==='join')){
    if(now-lastEntry<700&&lastEntry)return;lastEntry=now;
    if(![1,2,PROTOCOL].includes(m.v))return err(ws,'Actualiza la página para usar el modo online.');
-   ws.nick=name(m.name);if(!ws.nick)return err(ws,'Escribe tu nombre.');
    if(m.type==='create'){
     if(rooms.size>=MAX_ROOMS)return err(ws,'Hay demasiadas salas abiertas. Vuelve a intentarlo en un momento.');
     let code;do{code=String(randomInt(100000,1000000));}while(rooms.has(code));

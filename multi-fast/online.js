@@ -3,9 +3,7 @@
  const dialog=$('#online-dialog'), form=$('#online-form'), room=$('#online-room'), status=$('#online-status');
  const dev=['localhost','127.0.0.1'].includes(location.hostname);
  const api=dev?'http://'+location.hostname+':10000':'https://multi-fast-series.onrender.com';
- const previous=dev?'http://'+location.hostname+':10001':'https://multi-fast-revancha.onrender.com';
  const initialQuery=new URLSearchParams(location.search);
- let allowLegacyRoom=true;
  let ws,host=false,code='',entry='create',pending,inRoom=false,token=null,retry,epoch=0,stamp=0,remaining=0,questionKey='',lastLive=-1,shownStatus='',localN=2,lobbyCount=0,submittedQuestion=null,roundCanContinue=false,roundAdvanceRequested=false;
  const visible=(id,on)=>{$(id).toggleAttribute('hidden',!on);};
  const log=s=>{status.textContent=tr(s);};
@@ -15,49 +13,37 @@
   if(ws){const s=ws;ws=null;if(s.readyState<=WebSocket.OPEN)s.close();}
  }
  function syncRoomSubmit(){
-  $('#online-submit').disabled=!!pending||!cleanPlayerName($('#online-name').value)||(entry==='join'&&!/^\d{6}$/.test($('#online-code').value));
+  $('#online-submit').disabled=!!pending||(entry==='join'&&!/^\d{6}$/.test($('#online-code').value));
  }
  function open(kind,inputCode='',message=''){
-  entry=kind;allowLegacyRoom=true;lobbyCount=0;dialog.classList.remove('guest-waiting');visible('#online-arrival',false);form.hidden=false;room.hidden=true;syncRoomSubmit();
+  entry=kind;lobbyCount=0;dialog.classList.remove('guest-waiting');visible('#online-arrival',false);form.hidden=false;room.hidden=true;syncRoomSubmit();
   $('#online-title').textContent=kind==='create'?tr('Crear sala online'):tr('Unirse a una sala');
   $('#online-submit').textContent=kind==='create'?tr('Crear sala'):tr('Entrar en la sala');
   const c=$('#online-code');c.required=kind==='join';c.value=inputCode;visible('#online-code-label',kind==='join');
-  const label=$('#online-name');let saved='';try{saved=sessionStorage.getItem('mf-online-name')||'';}catch{}label.value=saved||names[0]||'';
   syncRoomSubmit();log(message);$('#online-close').textContent=tr('Volver');if(!dialog.open)dialog.showModal();
  }
  $('#online-create').addEventListener('click',()=>open('create'));
  $('#online-join').addEventListener('click',()=>open('join'));
  $('#online-code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);syncRoomSubmit();});
- $('#online-name').addEventListener('input',syncRoomSubmit);
  form.noValidate=true; // App validation follows the selected language.
  form.addEventListener('submit',e=>{
   e.preventDefault();audioReady();
   if(pending)return;
-  const name=cleanPlayerName($('#online-name').value),inputCode=$('#online-code').value;
-  if(!name){$('#online-name').focus();return log('Escribe tu nombre.');}
+  const inputCode=$('#online-code').value;
   if(entry==='join'&&!/^\d{6}$/.test(inputCode)){$('#online-code').focus();return log('El código tiene seis cifras.');}
-  try{sessionStorage.setItem('mf-online-name',name);}catch{}
-  clearSocket();pending={type:entry,v:3,name,code:inputCode,mode:chosenMode,turn:chosenTurn,notes:chosenNotes,addSub:true};
+  clearSocket();pending={type:entry,v:3,code:inputCode,mode:chosenMode,turn:chosenTurn,notes:chosenNotes,addSub:true};
   $('#online-submit').disabled=true;$('#online-close').textContent=tr('Cancelar');
   const id=epoch,until=performance.now()+80000;
-  let activeApi=api;
   log(tr('Conectando… El primer acceso puede tardar un poco.'));
   const connect=()=>{
    if(id!==epoch||!pending)return;
    if(performance.now()>until){clearSocket();syncRoomSubmit();return log(tr('No se pudo conectar. Inténtalo otra vez.'));}
-   const socket=new WebSocket(activeApi.replace(/^http/,'ws')+'/rooms');ws=socket;
+   const socket=new WebSocket(api.replace(/^http/,'ws')+'/rooms');ws=socket;
    const slow=setTimeout(()=>{if(socket.readyState===WebSocket.CONNECTING)socket.close();},12000);
    socket.addEventListener('open',()=>{clearTimeout(slow);if(ws===socket&&pending)send(pending);});
    socket.addEventListener('message',e=>{
     if(ws!==socket)return;
     let m;try{m=JSON.parse(e.data);}catch{return;}
-    // Existing invite codes continue to work after moving new series to v3.
-    if(m.type==='error'&&m.message==='Esa sala no existe o ya se cerró.'
-       &&pending?.type==='join'&&pending.v===3&&allowLegacyRoom){
-     ws=null;socket.close();pending.v=2;activeApi=previous;
-     fetch(activeApi+'/healthz',{cache:'no-store'}).catch(()=>{});
-     connect();return;
-    }
     receive(m);
    });
    socket.addEventListener('close',()=>{
@@ -86,7 +72,7 @@
   catch{log(tr('Comparte este código: {code}',{code}));}
  });
  $('#online-start').addEventListener('click',()=>{audioReady();send({type:'start'});});
- const auto=initialQuery.get('sala');if(/^\d{6}$/.test(auto||'')){open('join',auto);allowLegacyRoom=initialQuery.get('red')!=='3';history.replaceState(null,'',location.pathname);}
+ const auto=initialQuery.get('sala');if(/^\d{6}$/.test(auto||'')){open('join',auto);history.replaceState(null,'',location.pathname);}
  function begin(m){
   resetSeriesScreen();
   if(dialog.open)dialog.close();if($('#finish').open)$('#finish').close();
@@ -95,12 +81,12 @@
   roundCanContinue=false;roundAdvanceRequested=false;
   online.active=true;online.me=m.me;host=m.host;token=null;stamp=0;online.beat=0;lastLive=-1;questionKey='';shownStatus='';submittedQuestion=null;
   n=m.names.length;W=m.w;H=m.h;quizMode=m.mode;turnStyle=m.turn;question=null;toastUntil=0;fxEnd=0;sparks=[];rings=[];impacts=[];
-  riders=m.names.map((name,i)=>({id:i,name,color:colors[i],speedPct:0,correct:0,creditUntil:0,alive:true,x:0,y:0,d:3,heading:0,trail:[]}));
+  riders=m.names.map((_,i)=>({id:i,name:playerLabel(i),color:colors[i],speedPct:0,correct:0,creditUntil:0,alive:true,x:0,y:0,d:3,heading:0,trail:[]}));
   $('#dock-mode').textContent=quizLabel(quizMode,true);
   $('#dock-idle span').textContent=tr('Siguiente pregunta en breve');$('#clock').textContent='00:45';
   $('#callout').hidden=true;questionVisible(false);resetDeck();
   document.body.classList.add('online-play');visible('#online-strip',true);
-  $('#online-you').textContent=tr('Sala {code} · Tú: {name}',{code,name:m.names[m.me]});$('#online-you').style.color=colors[m.me];
+  $('#online-you').textContent=tr('Sala {code} · Tú: {name}',{code,name:playerLabel(m.me)});$('#online-you').style.color=colors[m.me];
   visible('#rematch-status',false);
   setMode('count');controls();resize();window.scrollTo(0,0);
  }
@@ -194,13 +180,13 @@
     return;
    }
    const count=m.members.length;
-   const arrival=count>lobbyCount&&count>1?m.members[count-1]:null;
+   const arrival=count>lobbyCount&&count>1?playerLabel(count-1):null;
    lobbyCount=count;room.hidden=false;$('#online-title').textContent=tr('Sala online');$('#online-close').textContent=tr('Salir de la sala');$('#online-code-show').textContent=code;
    if(entry==='create'&&chosenMode==='addsub'&&m.mode!=='addsub'){
     quit();open('create','','El modo de sumas y restas aún no está disponible online.');return;
    }
    $('#online-rules').textContent=quizLabel(m.mode)+(m.mode==='ear'?' · '+m.notes.map(i=>tr(notes[i])).join(', '):'')+' · '+(m.turn==='snap'?tr('Giro de 90°'):tr('Giro progresivo'));
-   $('#online-roster').replaceChildren(...m.members.map((name,i)=>{const li=document.createElement('li');li.textContent=name+(i===0?' · '+tr('anfitrión'):'');li.style.color=colors[i];return li;}));
+   $('#online-roster').replaceChildren(...m.members.map((_,i)=>{const li=document.createElement('li');li.textContent=playerLabel(i)+(i===0?' · '+tr('anfitrión'):'');li.style.color=colors[i];return li;}));
    $('#online-start').hidden=false;$('#online-start').disabled=count<2;
    const banner=$('#online-arrival');
    visible('#online-arrival',count>1);

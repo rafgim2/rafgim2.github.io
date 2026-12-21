@@ -66,41 +66,24 @@ let ctx=boardCtx;
 const background=$('#terrain'), bgCtx=background.getContext('2d',{alpha:false});let backdropKey='';
 const lessMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let chosenMode='math',quizMode='math',chosenTurn='snap',turnStyle='snap',mathRemaining=null;
-let n=2,names=['','','',''], riders=[], tracks=new Map(),simAt=0,sparks=[], rings=[], impacts=[], bag=[], question=null;
+let n=2, riders=[], tracks=new Map(),simAt=0,sparks=[], rings=[], impacts=[], bag=[], question=null;
 const NOTE_LENGTH=1.85;
 let noteUntil=0,music,scaleUntil=0;
 let gameFx,localWins=[],soloMenu=true,roundSolo=false,chosenDifficulty='easy',roundDifficulty='easy';
 const soloRunning=()=>roundSolo&&!online?.active;
-let startAt=0,nextQuiz=0,endAt=0,last=0,mode='setup', muted=false,audio,bus, fxEnd=0, registered=[], toastUntil=0, hiddenAt=0;
-try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){names=names.map((x,i)=>typeof saved.names?.[i]==='string'?saved.names[i].slice(0,20):x);n=[2,3,4].includes(saved.count)?saved.count:2;
+let startAt=0,nextQuiz=0,endAt=0,last=0,mode='setup', muted=false,audio,bus, fxEnd=0, toastUntil=0, hiddenAt=0;
+try{const saved=JSON.parse(localStorage.getItem('ritmo-neon-local')||'null');if(saved){n=[2,3,4].includes(saved.count)?saved.count:2;
  const clean=Array.isArray(saved.notes)?allNoteIndices.filter(i=>saved.notes.includes(i)):[];
  if(clean.length>=2&&(clean.length<allNoteIndices.length||saved.notesPreference===2))chosenNotes=clean;
+ if(Object.hasOwn(saved,'names'))saveLocalSetup();
 }}catch{}
-const esc=s=>s.replace(/[&<>"']/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[v]);
-function saveLocalSetup(){try{localStorage.setItem('ritmo-neon-local',JSON.stringify({names,count:n,notes:chosenNotes,notesPreference:2}));}catch{}}
-function clearPlayerNames(){
- names.fill('');registered=[];
- saveLocalSetup();
- $('#online-name').value='';
- try{sessionStorage.removeItem('mf-online-name');}catch{}
-}
-const cleanPlayerName=value=>value.normalize().replace(/[\p{Cc}\p{Cf}]/gu,'').trim().slice(0,20);
-function missingLocalNames(){return Array.from({length:n},(_,i)=>i+1).filter(i=>!cleanPlayerName(names[i-1]));}
-function canStartLocal(){return soloMenu||missingLocalNames().length===0;}
-function syncStartButton(){
- const missing=soloMenu?[]:missingLocalNames(),hint=$('#local-name-hint');
- $('#start').disabled=missing.length>0;
- hint.hidden=missing.length===0;
- hint.textContent=missing.length===1?tr('Escribe el nombre del jugador {n} para empezar.',{n:missing[0]}):missing.length>1
-  ?tr('Escribe los nombres de los jugadores {players} para empezar.',{players:new Intl.ListFormat(mfLanguage).format(missing.map(String))}):'';
-}
-function registration(){
+try{sessionStorage.removeItem('mf-online-name');}catch{}
+const playerLabel=i=>tr('Jugador {n}',{n:i+1});
+function saveLocalSetup(){try{localStorage.setItem('ritmo-neon-local',JSON.stringify({count:n,notes:chosenNotes,notesPreference:2}));}catch{}}
+function refreshPlayerCount(){
  $('#players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.count===n)));
- $('#names').innerHTML=Array.from({length:soloMenu?1:n},(_,i)=>'<label style="--p:'+colors[i]+'">'+(soloMenu?tr('TU NOMBRE')+' · '+tr('Opcional'):'P'+(i+1)+' · '+tr('NOMBRE'))+'<input aria-label="'+(soloMenu?tr('Tu nombre'):tr('Nombre del jugador {n}',{n:i+1}))+'" type="text" maxlength="20" placeholder="'+tr('Jugador {n}',{n:i+1})+'" value="'+esc(names[i])+'" autocomplete="off"></label>').join('');
- $$('#names input').forEach((el,i)=>el.addEventListener('input',()=>{names[i]=el.value;syncStartButton();}));
- syncStartButton();
 }
-$('#players').addEventListener('click',e=>{const b=e.target.closest('[data-count]');if(!b)return;n=+b.dataset.count;registration();});
+$('#players').addEventListener('click',e=>{const b=e.target.closest('[data-count]');if(!b)return;n=+b.dataset.count;refreshPlayerCount();});
 function refreshOpponent(){
  $$('#opponent-pick button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.opponent===cameraTarget)));
  $$('#difficulties button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.level===chosenDifficulty)));
@@ -109,7 +92,7 @@ function refreshOpponent(){
  $('#start').firstChild.textContent=(soloMenu?tr('JUGAR CONTRA EL ORDENADOR'):tr('JUGAR EN LOCAL'))+' ';
  $('#setup-badge').textContent=soloMenu?tr('MODO EN SOLITARIO'):tr('MODO LOCAL');
  $('#setup-footer-count').textContent=soloMenu?tr('1 JUGADOR'):tr('2–4 JUGADORES');
- $('#live-count').textContent=soloMenu?tr('1 JUGADOR'):tr('LOCAL');refreshViewChoice();registration();
+ $('#live-count').textContent=soloMenu?tr('1 JUGADOR'):tr('LOCAL');refreshViewChoice();refreshPlayerCount();
 }
 $('#opponent-pick').addEventListener('click',e=>{
  const b=e.target.closest('[data-opponent]');if(!b)return;cameraTarget=b.dataset.opponent;paintSettingsStart();
@@ -128,8 +111,7 @@ $('#settings-start').addEventListener('click',()=>{
  const target=settingsPlayMode();
  if(target==='online'){showMenuScreen('online');return;}
  soloMenu=target==='solo';refreshOpponent();paintPlayMenuTitle();
- if(canStartLocal()){start();return;}
- showMenuScreen('play');$('#names input:placeholder-shown')?.focus();
+ start();
 });
 function setSettingsTab(tab){
  settingsTab=tab;
@@ -349,7 +331,6 @@ function setMode(m){
  document.body.classList.toggle('rp-playing-3d',split||!view3dCanvas.hidden);
  if(m==='race'&&mode!=='race')arenaPulseAt=performance.now()+ARENA_PULSE_DELAY;if(m!=='end')gameFx?.stopVictory();mode=m;document.body.classList.toggle('in-game',m!=='setup');document.body.classList.toggle('solo-play',m!=='setup'&&soloRunning());$('#lobby').hidden=m!=='setup';$('#deck').hidden=m==='setup';$('#question-dock').hidden=m==='setup';syncMusic(m==='count');}
 function start(replay=false){
- if(!replay&&!canStartLocal())return;
  audioReady();if(audio&&bus)bus.gain.value=muted?0:.77;
  if(replay&&seriesFinished)return;
  resetSeriesScreen();
@@ -360,8 +341,7 @@ function start(replay=false){
  $('#dock-mode').textContent=quizLabel(quizMode,true);
  $('#dock-idle span').textContent=tr('Siguiente pregunta en breve');
  if(!replay)localWins=Array(roundSolo?2:n).fill(0);
- if(!replay)registered=names.slice(0,roundSolo?1:n).map(cleanPlayerName);
- if(!replay&&roundSolo){registered[0] ||= tr('Jugador {n}',{n:1});registered.push(tr('Ordenador'));}
+ const registered=roundSolo?[playerLabel(0),tr('Ordenador')]:Array.from({length:n},(_,i)=>playerLabel(i));
  saveLocalSetup();
  riders=registered.map((name,i)=>({id:i,name,color:colors[i],steer:null,snapHeading:null,distance:0,speedPct:0,creditUntil:0,correct:0,alive:true,cpu:roundSolo&&i===1}));
  if(roundSolo)window.MultiFastSolo.setup(riders[1]);
@@ -731,8 +711,7 @@ function end(leaders,onlineWins,seriesChampionId=null){
   }
   if(autoReturn)seriesMenuTimer=setTimeout(()=>{
    if(mode!=='end'||!seriesFinished)return;
-   leaveResults(); // Restores the previous local player count before saving.
-   clearPlayerNames();registration();
+   leaveResults();
   },RESULT_SCREEN_MS);
   else if(!seriesFinished)seriesMenuTimer=setTimeout(()=>{
    if(mode!=='end'||seriesFinished||!d.open)return;

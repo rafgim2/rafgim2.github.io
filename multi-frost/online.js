@@ -18,7 +18,7 @@ function open(){
  const current=node('mode').value||'multiply';
  node('onlineCurrentMode').textContent='Reto al crear: '+modeText[current]+(current==='add'?' hasta '+node('sumLimit').value:'')+' · Se cambia en Configuración.';
  status('Crea una sala o introduce el código que te han dado.');
- node('onlineName').focus();
+ node('createFrostRoom').focus();
  fetch(endpoint+'/healthz',{cache:'no-store',signal:AbortSignal.timeout(30_000)}).catch(()=>{});
 }
 function exit(){
@@ -55,7 +55,7 @@ function showRoom(){
  const c=room.config,detail=c.mode==='add'?' hasta '+c.sumLimit:'';
  node('frostRoomMode').textContent=modeText[c.mode]+detail+' · '+players.length+'/'+c.max+' jugadores';
  const rows=players.map((p,i)=>{
-  const item=document.createElement('li');item.textContent=p.name+(p.id===room.me?' (tú)':'');item.style.setProperty('--color',playerColors[i]);return item;
+  const item=document.createElement('li');item.textContent=playerLabel(i)+(p.id===room.me?' (tú)':'');item.style.setProperty('--color',playerColors[i]);return item;
  });
  node('frostRoomPlayers').replaceChildren(...rows);
  node('frostRoomStart').hidden=!room.host;node('frostRoomStart').disabled=players.length<2;
@@ -71,7 +71,7 @@ function updateScores(players){
  lastScores=players;
  live.replaceChildren(...players.map((p,i)=>{
   const el=document.createElement('li'),n=document.createElement('span'),score=document.createElement('b');
-  el.style.setProperty('--color',playerColors[i]);n.textContent=p.name+(p.id===room.me?' (tú)':p.connected?'':' · salió');
+  el.style.setProperty('--color',playerColors[i]);n.textContent=playerLabel(i)+(p.id===room.me?' (tú)':p.connected?'':' · salió');
   score.textContent=String(p.id===room.me&&flight?flight.p.points:p.score);el.append(n,score);return el;
  }));
 }
@@ -88,7 +88,7 @@ function startOnline(m){
  match={run:act,players:[],remote:true};
  const mine=m.players.findIndex(p=>p.id===room.me);
  if(mine<0){fail('No se pudo iniciar esta partida.');return}
- const p={...laneMarkup(mine),name:m.players[mine].name,i:mine,points:0,turn:0,phase:'ready',drag:null};
+ const p={...laneMarkup(mine),name:playerLabel(mine),i:mine,points:0,turn:0,phase:'ready',drag:null};
  p.nameEl.textContent=p.name;match.players.push(p);wire(p);
  const lanes=node('lanes');lanes.replaceChildren(p.el);lanes.dataset.count='1';node('duelCount').textContent='Online';
  node('frostOnlineScores').hidden=false;updateScores(m.players);
@@ -120,7 +120,7 @@ function finishShot(){
 function showEnd(players){
  if(!room||!match?.remote)return;
  clearTimeout(endsTimer);cancelAnimationFrame(clockRaf);
- const r=players.slice().sort((a,b)=>b.score-a.score);
+ const r=players.map((p,i)=>({...p,name:playerLabel(i)})).sort((a,b)=>b.score-a.score);
  node('winner').textContent=r.length>1&&r[0].score===r[1].score?'¡Empate!':'¡Gana '+r[0].name+'!';
  node('rank').replaceChildren(...r.map(p=>{
   const el=document.createElement('li'),n=document.createElement('span'),cnt=document.createElement('strong');
@@ -163,12 +163,12 @@ window.FrostOnline={
 };
 node('openOnline').onclick=open;
 node('leaveFrostRoom').onclick=exit;
-node('createFrostRoom').onclick=()=>connect({t:'create',name:node('onlineName').value,max:Number(node('onlineMax').value),
+node('createFrostRoom').onclick=()=>connect({t:'create',max:Number(node('onlineMax').value),
  mode:node('mode').value||'multiply',level:node('level').value,sumLimit:Number(node('sumLimit').value)});
 node('joinFrostRoom').onclick=()=>{
  const code=node('onlineCode').value.trim();
  if(!/^\d{6}$/.test(code)){status('Escribe un código de seis cifras.');node('onlineCode').focus();return}
- connect({t:'join',name:node('onlineName').value,code});
+ connect({t:'join',code});
 };
 node('onlineCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();node('joinFrostRoom').click()}});
 node('frostRoomStart').onclick=()=>send({t:'start'});

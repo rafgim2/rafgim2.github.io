@@ -48,9 +48,6 @@
 .menu-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:17px auto 0}
 .menu-actions button{min-width:132px;min-height:46px}
 .setup-card{width:min(90%,520px)}.setup-card h2{margin:0 0 .45rem;font-size:clamp(1.6rem,6vw,2.4rem)}
-.players-settings{border:0;margin:13px 0 0;padding:0 3px;text-align:left;min-width:0}
-.players-settings legend{padding:0 2px;color:#dcecff;font-weight:840;font-size:.92rem}
-.players-settings legend span{color:#bbd1e9;font-weight:500}.players-settings .names{margin:6px auto 0}
 @media(max-width:425px){.menu-actions{gap:8px}.menu-actions button{flex:1;min-width:min(100%,132px)}}
 
 /* One full-height lane per child, in one row at every viewport. */
@@ -136,7 +133,7 @@
 <section id="online" class="menu" aria-labelledby="onlineTitle" hidden><div class="card onlineCard">
  <div class="kicker">2 a 4 dispositivos</div><h2 id="onlineTitle">Jugar online</h2>
  <div id="onlineForms">
-  <div class="onlineFields"><label>Tu nombre<input id="onlineName" autocomplete="off" maxlength="18" placeholder="Opcional" /></label>
+  <div class="onlineFields">
   <label>Jugadores al crear sala<select id="onlineMax"><option value="2">2 jugadores</option><option value="3">Hasta 3</option><option value="4" selected>Hasta 4</option></select></label></div>
   <p id="onlineCurrentMode"></p><button type="button" id="createFrostRoom" class="primary">Crear sala</button>
   <div class="onlineFields" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label>Código de sala<input id="onlineCode" autocomplete="off" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 cifras" /></label><button type="button" id="joinFrostRoom" class="quiet">Unirse</button></div>
@@ -156,7 +153,7 @@
   <label for="level" id="levelWrap">Tablas<select id="level"><option value="all">Del 1 al 10</option><option value="quick">Del 2 al 5</option><option value="hard">Del 6 al 10</option></select></label>
   <label for="sumLimit" id="sumLimitWrap" hidden>Límite de números<select id="sumLimit"><option value="20">Hasta 20</option><option value="40">Hasta 40</option><option value="60">Hasta 60</option><option value="100" selected>Hasta 100</option></select></label>
  </div>
- <fieldset class="players-settings" id="playersSettings"><legend>Nombres <span>(opcional)</span></legend><div class="names" id="names"></div></fieldset>
+
  <p class="instruction" id="modeHint">Desliza la bola rápido hacia la respuesta y suelta. Solo importa la dirección, no la fuerza.</p>
  <div class="menu-actions"><button type="button" id="startSetup" class="primary">Jugar</button><button type="button" id="closeSettings" class="quiet">Volver</button></div>
 </div></section>
@@ -284,19 +281,7 @@ function switchView(name){
  phase=name;for(const id of ['menu','setup','online','game','done'])$(id).hidden=id!==name;
  $('menuCredit').hidden=name!=='menu';$('plainCredit').hidden=name==='menu';
 }
-function syncPlayerCount(){
- const count=Number($('playerCount').value);
- $('playersSettings').hidden=count===0;
- $('names').style.setProperty('--count',Math.max(1,Math.min(2,count)));
- updateModeHint();
- [...$('names').children].forEach((input,i)=>{input.disabled=input.hidden=i>=count});
-}
-function renderNames(clear=false){
- const prev=clear?[]:[...$('names').querySelectorAll('input')].map(e=>e.value);
- $('names').replaceChildren();
- for(let i=0;i<4;i++){const el=document.createElement('input');el.type='text';el.autocomplete='off';el.placeholder='Jugador '+(i+1);el.maxLength=18;el.setAttribute('aria-label','Nombre del jugador '+(i+1));el.value=prev[i]||'';$('names').appendChild(el)}
- syncPlayerCount();
-}
+const playerLabel=i=>`Jugador ${i+1}`;
 function arithmeticPool(limit,operator){
  const rows=[];
  for(let a=0;a<=limit;a++)for(let b=0;b<=limit;b++){
@@ -360,15 +345,14 @@ function laneMarkup(index){
  return {el,field:find('field'),targets:find('targets'),aim:find('aim'),shadowAim:find('shadowAim'),launcher:find('launcher'),flight:find('flight'),particles:find('particles'),question:el.querySelector('[data-question]'),nameEl:el.querySelector('[data-player]'),scoreEl:el.querySelector('[data-score]'),feedback:el.querySelector('[data-feedback]'),hint:el.querySelector('[data-hint]')};
 }
 function start(replay=false){
- if(!replay)settings={mode:$('mode').value||'multiply',level:$('level').value,sumLimit:Number($('sumLimit').value),names:[...$('names').querySelectorAll('input:not(:disabled)')].map((e,i)=>e.value.trim()||'Jugador '+(i+1))};
- if(!settings.names.length)settings.names=['Jugador 1'];
+ if(!replay)settings={mode:$('mode').value||'multiply',level:$('level').value,sumLimit:Number($('sumLimit').value),count:Number($('playerCount').value)||1};
  act++;cancelAnimationFrame(clockRaf);clearTimeout(finalTimer);
  match={run:act,players:[],...(settings.mode==='add'?{arithmetic:[0,1].map(op=>arithmeticPool(settings.sumLimit,op)),firstOperator:Math.random()<.5?0:1}:settings.mode==='music'?{notes:shuffle(noteNames.slice())}:{deck:questions(100,settings.level)})};
- $('lanes').replaceChildren();$('lanes').dataset.count=String(settings.names.length);
+ $('lanes').replaceChildren();$('lanes').dataset.count=String(settings.count);
  $('frostOnlineScores').hidden=true;$('again').textContent='Otra partida';
- $('duelCount').textContent=settings.names.length===1?'En solitario':settings.names.length+' a la vez';
- for(let i=0;i<settings.names.length;i++){
-  const p={...laneMarkup(i),name:settings.names[i],i,points:0,turn:0,phase:'ready',drag:null};
+ $('duelCount').textContent=settings.count===1?'En solitario':settings.count+' a la vez';
+ for(let i=0;i<settings.count;i++){
+  const p={...laneMarkup(i),name:playerLabel(i),i,points:0,turn:0,phase:'ready',drag:null};
   p.nameEl.textContent=p.name;match.players.push(p);$('lanes').appendChild(p.el);wire(p);newQuestion(p)
  }
  switchView('game');match.players.forEach(resize);
@@ -565,10 +549,10 @@ function end(){
  $('new').textContent=solo?'Volver al menú':'Cambiar jugadores';
  $('rank').replaceChildren(...r.map(p=>{const el=document.createElement('li'),n=document.createElement('span'),cnt=document.createElement('strong');n.textContent=p.name;cnt.textContent=p.points+(p.points===1?' acierto':' aciertos');el.append(n,cnt);return el}));tone([490,610,780,1050])
 }
-function menu(clear){
- act++;cancelAnimationFrame(clockRaf);clearTimeout(finalTimer);$('lanes').replaceChildren();switchView('menu');useTune('menu');if(clear)renderNames(true)
+function menu(){
+ act++;cancelAnimationFrame(clockRaf);clearTimeout(finalTimer);$('lanes').replaceChildren();switchView('menu');useTune('menu');updateModeHint()
 }
-$('playerCount').onchange=syncPlayerCount;
+$('playerCount').onchange=updateModeHint;
 $('mode').onchange=()=>{
  const mode=$('mode').value,arithmetic=mode==='add';$('levelWrap').hidden=mode!=='multiply';$('sumLimitWrap').hidden=!arithmetic;
  updateModeHint();
@@ -599,5 +583,5 @@ const root=document.documentElement;
 if(!root.requestFullscreen||!document.fullscreenEnabled)$('full').hidden=true;
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen()}catch{}};
 document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa');match?.players.forEach(resize)});
-new ResizeObserver(()=>match?.players.forEach(resize)).observe($('lanes'));renderNames();
-</script><script src="./online.js?v=2" defer></script></body></html>
+new ResizeObserver(()=>match?.players.forEach(resize)).observe($('lanes'));updateModeHint();
+</script><script src="./online.js?v=privacy1" defer></script></body></html>

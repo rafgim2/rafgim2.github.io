@@ -1,4 +1,4 @@
-/* Presentation only. The existing game and ranking keep their scoring and state. */
+/* Presentation only. Personal challenge scoring and feedback. */
 const rqIcons={es:'✍️',va:'💬',math:'⚡',medi:'🧭'};
 function rqSetScreen(){
  document.body.dataset.screen=mode;
@@ -31,11 +31,11 @@ function rqResultBody(){
   const left=(9+j*37)%100, time=3.9+(j%8)*.55, hue=[43,177,273,319,19][j%5];
   return '<i style="--x:'+left+'%;--time:'+time+'s;--delay:-'+((j*.53)%time).toFixed(2)+'s;--h:'+hue+';--spin:'+(j*57%360)+'deg;--drift:'+((j*23)%40-20)+'px"></i>'
  }).join('');
- const highlight=rqCompetitive?hits>=RQ_PASS:hits>0;
+ const highlight=hits>=RQ_PASS;
  return '<section class="card rq-result"><div class="rq-result-back" aria-hidden="true"></div>'+
  (highlight?'<div class="rq-victory-confetti" aria-hidden="true">'+confetti+'</div>':'')+
  '<div class="rq-result-medal" aria-hidden="true">'+(highlight?'<img src="./media/trophy.webp" width="143" height="143" alt="">':'✨')+'</div>'+
- '<small class="rq-eyebrow">'+esc(subjects[subject].name)+'</small><h2 tabindex="-1" id="rqResultTitle">'+t().end+'</h2>'+
+ '<small class="rq-eyebrow">'+esc(subjects[subject].name)+' · '+rqLabel('Jugador 1','Jugador 1')+'</small><h2 tabindex="-1" id="rqResultTitle">'+t().end+'</h2>'+
  '<div class="rq-result-grid">'+rqMeter(t().master,hits+' / '+round.length)+rqMeter(t().points,rqScore(hits,rqAnswerMs))+
  rqMeter(rqLabel('Tiempo de respuesta','Temps de resposta'),rqTime(rqAnswerMs))+'</div>'+
  '<p id="rqStageStatus" role="status"></p><div id="rqStageActions" class="row"><button id="again" class="primary">'+t().again+'</button></div></section>';
