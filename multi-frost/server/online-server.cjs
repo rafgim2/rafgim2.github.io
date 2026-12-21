@@ -17,7 +17,8 @@ const CHOICES = {
 const DEFAULT_PITCHES = {treble: ['do','re','mi','fa','sol'], bass: ['bdo3','bre3','bmi3','bfa3','bsol3']};
 const windows = {easy:2550, normal:1750, fast:1250};
 const MAX_PAYLOAD = 4096;
-const ROUND_LIMIT = 60_000;
+const ROUND_LIMIT = 57_000;
+const FINAL_TARGET = 3;
 
 function attachMazo(wss, config = {}) {
   const maxRooms = config.maxRooms ?? 24;
@@ -42,14 +43,14 @@ function attachMazo(wss, config = {}) {
     const p = room.players.find(p => p.id===id);
     return {
       code:room.code,host:room.host,you:id,phase:room.phase,options:room.options,
-      players:room.players.map(({id,hand,ok,wrong,late,wins,out},i)=>({id,name:'Jugador '+(i+1),hand,ok,wrong,late,wins,out})),
+      players:room.players.map(({id,hand,ok,wrong,late,wins,out,finalHits},i)=>({id,name:'Jugador '+(i+1),hand,ok,wrong,late,wins,out,finalHits})),
       turn:room.turn,dealer:room.dealer,pile:room.pile,card,
       responders:[...room.responders],verdicts:room.verdicts,first:room.first,
       penalties:room.penalties,collected:room.collected,winner:room.winner,
       seriesTarget:room.seriesTarget,seriesChampion:room.seriesChampion,
       round:room.round,deadline:room.deadline,serverNow:Date.now(),
       windowMs:reactionWindow(room),roundEndsAt:room.roundEndsAt||0,elimination:!!room.elimination,
-      knockout:!!room.knockout,outThisCardIds:room.outThisCardIds,
+      knockout:!!room.knockout,outThisCardIds:room.outThisCardIds,noWinnerCause:room.noWinnerCause,
       inputs:Boolean(p && !p.out && ((room.phase==='ready'&&!room.elimination&&room.options.draw==='manual'&&room.turn===id)
         || (room.phase==='react'&&!room.responders.includes(id)&&Date.now()<room.deadline)))
     };
@@ -101,9 +102,9 @@ function attachMazo(wss, config = {}) {
     room.elimination=false;room.roundEndsAt=Date.now()+(times.roundLimit??ROUND_LIMIT);
     room.roundClock=setTimeout(()=>{if(rooms.get(room.code)===room)enterElimination(room);},times.roundLimit??ROUND_LIMIT);
     room.roundClock.unref?.();
-    room.pile=0;room.dealer=null;room.winner=null;room.deck=[];room.previous='';
+    room.pile=0;room.dealer=null;room.winner=null;room.noWinnerCause=null;room.deck=[];room.previous='';
     room.turn=room.players[0].id;
-    for(const p of room.players) {p.hand=Number(room.options.hand);p.ok=0;p.wrong=0;p.late=0;p.out=false;}
+    for(const p of room.players) {p.hand=Number(room.options.hand);p.ok=0;p.wrong=0;p.late=0;p.out=false;p.finalHits=0;}
     ready(room,times.initial ?? 850);
   }
   function deal(room) {
@@ -133,20 +134,18 @@ function attachMazo(wss, config = {}) {
     room.phase='feedback'; room.deadline=0;
     const {truth}=room.card;
     if(room.knockout){
-      const eligible=active(room);
       let winner;
       if(truth){
-        for(const p of eligible)if(room.responders.includes(p.id))p.ok++;
-        const slow=eligible.filter(p=>!room.responders.includes(p.id));
-        if(slow.length){
-          for(const p of slow){p.out=true;p.late++;}
-          room.outThisCardIds=slow.map(p=>p.id);
-          const remaining=active(room);
-          if(remaining.length<=1)winner=remaining[0]??null;
-          const start=eligible.findIndex(p=>p.id===room.turn);
-          if(remaining.length&&eligible[start]?.out)room.turn=eligible.slice(start).concat(eligible).find(p=>!p.out).id;
+        winner=room.players.find(p=>!p.out&&p.finalHits>=FINAL_TARGET);
+        if(!winner&&!room.responders.length){
+          const silent=active(room);for(const p of silent){p.out=true;p.late++;}
+          room.outThisCardIds=silent.map(p=>p.id);room.noWinnerCause='silent';winner=null;
         }
-      }else for(const p of eligible)if(room.responders.includes(p.id))p.wrong++;
+      }else{
+        const remaining=active(room);
+        if(remaining.length===1)winner=remaining[0];
+        else if(!remaining.length){room.noWinnerCause='false';winner=null;}
+      }
       if(publishNow)publish(room);
       schedule(room,times.feedback??1250,winner===undefined?()=>ready(room):()=>finish(room,winner));
       return;
@@ -165,9 +164,18 @@ function attachMazo(wss, config = {}) {
     if(publishNow) publish(room);
     schedule(room,times.feedback ?? (room.penalties.length?1250:1050),()=>ready(room));
   }
+  function nextEligibleAfterOut(room){
+    const start=room.players.findIndex(p=>p.id===room.turn);
+    if(start<0||!room.players[start].out)return;
+    for(let shift=1;shift<=room.players.length;shift++){
+      const p=room.players[(start+shift)%room.players.length];
+      if(!p.out){room.turn=p.id;return;}
+    }
+  }
   function press(room,id,token) {
     if(token!==undefined && (!Number.isSafeInteger(token)||token!==room.round)) return;
-    if(room.players.find(p=>p.id===id)?.out)return;
+    const player=room.players.find(p=>p.id===id);
+    if(!player||player.out)return;
     if(Date.now()>=room.roundEndsAt&&room.phase==='ready')enterElimination(room);
     if(room.phase==='ready') {
       if(!room.elimination&&room.options.draw==='manual'&&room.turn===id) deal(room);
@@ -179,6 +187,19 @@ function attachMazo(wss, config = {}) {
     room.responders.push(id);
     room.verdicts[id]=truth?'correct':'wrong';
     if(truth&&room.first===null) room.first=id;
+    if(room.knockout){
+      if(truth){
+        player.ok++;player.finalHits++;
+        if(player.finalHits>=FINAL_TARGET||active(room).every(p=>room.responders.includes(p.id)))resolve(room);
+        else publish(room);
+      }else{
+        player.out=true;player.wrong++;room.outThisCardIds.push(id);
+        nextEligibleAfterOut(room);
+        if(active(room).length<=1)resolve(room);
+        else publish(room);
+      }
+      return;
+    }
     if(room.rules.reactionComplete(truth,active(room).length,room.responders.length)) resolve(room);
     else publish(room);
   }
