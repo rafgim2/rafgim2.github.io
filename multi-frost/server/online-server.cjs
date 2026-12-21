@@ -17,7 +17,7 @@ const CHOICES = {
 const DEFAULT_PITCHES = {treble: ['do','re','mi','fa','sol'], bass: ['bdo3','bre3','bmi3','bfa3','bsol3']};
 const windows = {easy:2550, normal:1750, fast:1250};
 const MAX_PAYLOAD = 4096;
-const ROUND_LIMIT = 90_000;
+const ROUND_LIMIT = 60_000;
 
 function attachMazo(wss, config = {}) {
   const maxRooms = config.maxRooms ?? 24;
