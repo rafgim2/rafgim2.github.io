@@ -9,7 +9,7 @@ module.exports=function attachRebote(wss,opts={}){
  function publish(room){
   for(const p of room.players){
    if(!p.ws)continue;
-   emit(p.ws,{t:'state',room:{code:room.code,phase:room.phase,kind:room.kind,max:room.max,round:room.round,roundId:room.roundId,startAt:room.startAt,finishAt:room.finishAt,nextAt:room.nextAt,serverNow:Date.now(),selfId:p.id,hostId:room.hostId,winnerId:room.winnerId,roundWinnerId:room.roundWinnerId,players:room.players.map(x=>({id:x.id,index:x.index,score:x.score,wins:x.wins,connected:!!x.ws}))}});
+   emit(p.ws,{t:'state',room:{code:room.code,phase:room.phase,kind:room.kind,max:room.max,obstacles:room.obstacles,round:room.round,roundId:room.roundId,startAt:room.startAt,finishAt:room.finishAt,nextAt:room.nextAt,serverNow:Date.now(),selfId:p.id,hostId:room.hostId,winnerId:room.winnerId,roundWinnerId:room.roundWinnerId,players:room.players.map(x=>({id:x.id,index:x.index,score:x.score,wins:x.wins,connected:!!x.ws}))}});
   }
  }
  function distribute(room,ms,callback){
@@ -71,7 +71,7 @@ module.exports=function attachRebote(wss,opts={}){
    if(m.t==='create'){
     if(rooms.size>=capacity)return error(ws,'capacity','No hay sitio para más salas ahora mismo.');
     const code=allocate();if(!code)return error(ws,'capacity','No se pudo reservar un código.');
-    const room={code,players:[],phase:'lobby',round:0,roundId:null,startAt:null,finishAt:null,nextAt:null,winnerId:null,roundWinnerId:null,touched:now,kind:['times','mixed','notes'].includes(m.kind)?m.kind:'times',max:[20,40,60,100].includes(m.max)?m.max:20};
+    const room={code,players:[],phase:'lobby',round:0,roundId:null,startAt:null,finishAt:null,nextAt:null,winnerId:null,roundWinnerId:null,touched:now,kind:['times','mixed','notes'].includes(m.kind)?m.kind:'times',max:[20,40,60,100].includes(m.max)?m.max:20,obstacles:m.obstacles===true};
     rooms.set(code,room);room.hostId=null;enter(ws,room);return;
    }
    if((m.t==='join'||m.t==='resume')&&typeof m.code==='string'&&/^\d{6}$/.test(m.code)){
