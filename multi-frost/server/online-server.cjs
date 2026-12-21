@@ -5,14 +5,14 @@ const {randomInt} = require('node:crypto');
 const DEFAULTS = {
   mode: 'tables', musicMode: 'reading', clef: 'treble', level: 'octave',
   notation: 'latin', staff: 'name', tables: 'all', limit: '20',
-  draw: 'auto', hand: '3', pace: 'normal'
+  draw: 'auto', hand: '3', pace: 'normal', series: 'one'
 };
 const CHOICES = {
   mode: ['tables','arithmetic','music'], musicMode: ['reading','ear'],
   clef: ['treble','bass'], level: ['natural','octave','chromatic'],
   notation: ['latin','american'], staff: ['name','only'], tables: ['all','low','high'],
   limit: ['20','40','60','100'], draw: ['manual','auto'], hand: ['3','6','12'],
-  pace: ['easy','normal','fast']
+  pace: ['easy','normal','fast'], series: ['one','three']
 };
 const DEFAULT_PITCHES = {treble: ['do','re','mi','fa','sol'], bass: ['bdo3','bre3','bmi3','bfa3','bsol3']};
 const windows = {easy:2550, normal:1750, fast:1250};
@@ -44,6 +44,7 @@ function attachMazo(wss, config = {}) {
       turn:room.turn,dealer:room.dealer,pile:room.pile,card,
       responders:[...room.responders],verdicts:room.verdicts,first:room.first,
       penalties:room.penalties,collected:room.collected,winner:room.winner,
+      seriesTarget:room.seriesTarget,seriesChampion:room.seriesChampion,
       round:room.round,deadline:room.deadline,serverNow:Date.now(),
       windowMs:reactionWindow(room),
       inputs:Boolean(p && ((room.phase==='ready'&&room.options.draw==='manual'&&room.turn===id)
@@ -95,6 +96,7 @@ function attachMazo(wss, config = {}) {
     played.hand--; room.pile++;
     if(played.hand===0) {
       room.phase='end'; room.winner=played.id; played.wins++;
+      if(room.seriesTarget>1 && played.wins>=room.seriesTarget) room.seriesChampion=played.id;
       publish(room);
       return;
     }
@@ -179,7 +181,10 @@ function attachMazo(wss, config = {}) {
     const room=member.room;
     room.players=room.players.filter(p=>p.id!==member.id);
     if(!room.players.length) {clear(room); rooms.delete(room.code);return;}
+    // The already-published podium is immutable when players leave after the final.
+    if(room.seriesChampion!==null) return;
     if(room.host===member.id) room.host=room.players[0].id;
+    if(room.seriesTarget>1) for(const p of room.players) {p.wins=0;p.hand=0;p.ok=0;p.wrong=0;p.late=0;}
     clear(room);
     resetRound(room);
     room.phase='lobby'; room.turn=null; room.dealer=null; room.winner=null; room.pile=0;
@@ -212,13 +217,16 @@ function attachMazo(wss, config = {}) {
         if(rooms.size>=maxRooms) return error(ws,'server_full','Ahora mismo hay demasiadas salas.');
         const code=allocate();
         if(!code) return error(ws,'server_full','No se pudo reservar un código.');
-        room={code,options:cleanOptions(m.options,notes),rules:shared,players:[],nextId:1,host:null,
-          phase:'lobby',turn:null,dealer:null,pile:0,round:0,winner:null,lastAt:Date.now(),timer:null};
+        const options=cleanOptions(m.options,notes);
+        room={code,options,rules:shared,players:[],nextId:1,host:null,
+          phase:'lobby',turn:null,dealer:null,pile:0,round:0,winner:null,
+          seriesTarget:options.series==='three'?3:1,seriesChampion:null,lastAt:Date.now(),timer:null};
         resetRound(room);rooms.set(code,room);
       } else {
         const code=typeof m.code==='string'?m.code.trim():String(m.code??'');
         if(!/^\d{6}$/.test(code)||!(room=rooms.get(code))) return error(ws,'room_missing','No encuentro esa sala.');
-        if(room.phase!=='lobby'&&room.phase!=='end') return error(ws,'in_progress','La partida ya ha empezado.');
+        if(room.seriesChampion!==null) return error(ws,'series_complete','La serie ha terminado. Cread una sala nueva para otra.');
+        if(room.phase!=='lobby'&&(room.seriesTarget>1||room.phase!=='end')) return error(ws,'in_progress','La partida o la serie ya ha empezado.');
         if(room.players.length>=8) return error(ws,'room_full','La sala está llena.');
         if(room.phase==='end') {room.phase='lobby';room.winner=null;room.turn=null;room.dealer=null;room.pile=0;resetRound(room);}
       }
@@ -230,6 +238,7 @@ function attachMazo(wss, config = {}) {
     const {room,id}=current;
     if(m.type==='start'){
       if(room.host!==id) return error(ws,'host_only','Solo el anfitrión puede empezar.');
+      if(room.seriesChampion!==null) return error(ws,'series_complete','La serie ha terminado. Cread una sala nueva para otra.');
       if(room.players.length<2) return error(ws,'not_enough','Hacen falta al menos dos jugadores.');
       if(room.phase!=='lobby'&&room.phase!=='end') return error(ws,'in_progress','La partida ya ha empezado.');
       room.lastAt=Date.now(); start(room);
