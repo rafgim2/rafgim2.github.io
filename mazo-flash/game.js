@@ -5,7 +5,7 @@ import {question,notesFor,penalty,playerVerdict,reactionComplete,botReaction} fr
 import {zh} from './zh.js?v=hand3';
 import {en} from './en.js?v=hand3';
 import {SERIES_TARGET,winsOf,isSeriesPoint,awardLocalRound,seriesEnded} from './series.js?v=three1';
-const ROUND_TIME=90_000, STARTING_HAND=3;
+const ROUND_TIME=60_000, STARTING_HAND=3;
 const overtimeText={
  'Tiempo de partida':['Round timer','本局倒數'],
  'Modo eliminación':['Elimination mode','淘汰模式'],
@@ -86,6 +86,35 @@ const botLabels={easy:'Fácil',normal:'Normal',boss:'Jefe del Mazo · Difícil'}
 const soloBot=o=>o.playType!=='online'&&o.players==='1'&&o.soloStyle==='bot';
 const allowed=()=>{const o=settings();return o.mode!=='music'||o.level!=='chromatic'||pitches[o.clef].length===5};
 const ear=o=>o.mode==='music'&&o.musicMode==='ear';
+let alarmTimer=0;
+const alarmTones=new Set();
+function canSoundAlarm(){return unlocked&&sound&&view==='play'&&model?.elimination&&model.phase!=='end'&&!winnerAnnounced&&!finalFlightActive&&!ear(model.o);}
+function playAlarmPair(){
+ if(!canSoundAlarm()||document.hidden)return;
+ try{
+  const c=getAudioContext();
+  if(!c||c.state!=='running')return;
+  for(const [delay,hz] of [[0,690],[.165,535]]){
+   const tone=c.createOscillator(),gain=c.createGain(),start=c.currentTime+delay+.007;
+   tone.type='triangle';tone.frequency.value=hz;
+   gain.gain.setValueAtTime(.0001,start);
+   gain.gain.exponentialRampToValueAtTime(.058,start+.012);
+   gain.gain.exponentialRampToValueAtTime(.0001,start+.102);
+   tone.connect(gain);gain.connect(c.destination);
+   alarmTones.add(tone);
+   tone.onended=()=>{alarmTones.delete(tone);tone.disconnect();gain.disconnect();};
+   tone.start(start);tone.stop(start+.105);
+  }
+ }catch{}
+}
+function syncEliminationAlarm(){
+ if(!canSoundAlarm()){
+  if(alarmTimer){clearInterval(alarmTimer);alarmTimer=0;}
+  for(const tone of alarmTones){try{tone.stop();}catch{}}
+  return;
+ }
+ if(!alarmTimer){playAlarmPair();alarmTimer=setInterval(playAlarmPair,4440);}
+}
 function aud(){
  let selected=null;
  if(unlocked&&sound){
@@ -102,6 +131,7 @@ function aud(){
   // A deliberate pause or blocked autoplay is not a missing or unplayable file.
   if(selected==='elimination'&&(next.error||error?.name==='NotSupportedError'))fallbackEliminationMusic();
  });
+ syncEliminationAlarm();
  $('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',t(sound?'Silenciar':'Activar sonido'));
  $('sound').innerHTML='♫ <span>'+t(sound?'Sonido':'En silencio')+'</span>';
 }
