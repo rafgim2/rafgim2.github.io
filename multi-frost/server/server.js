@@ -48,7 +48,7 @@ function getQuestion(r,p){
 function publicQuestion(q){
  return q.note!==undefined?{id:q.id,note:q.note,opts:q.opts}:{id:q.id,a:q.a,b:q.b,op:q.op,opts:q.opts};
 }
-function roster(r){return [...r.players.values()].map(p=>({id:p.id,name:p.name,score:p.score,connected:p.connected}))}
+function roster(r){return [...r.players.values()].map((p,i)=>({id:p.id,name:'Jugador '+(i+1),score:p.score,connected:p.connected}))}
 function each(r,fn){for(const p of r.players.values())if(p.connected)fn(p)}
 function pushRoom(r){
  const players=roster(r);
@@ -73,10 +73,9 @@ function leave(ws){
 function newCode(){
  let c;do{c=String(randomInt(100000,1000000))}while(rooms.has(c));return c;
 }
-function join(ws,r,m){
- const name=typeof m.name==='string'?m.name.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,18):'';
+function join(ws,r){
  const id=ws.id;
- r.players.set(id,{id,ws,name:name||('Jugador '+(r.players.size+1)),connected:true,score:0,turn:0,question:null});
+ r.players.set(id,{id,ws,connected:true,score:0,turn:0,question:null});
  ws.room=r;r.touched=Date.now();pushRoom(r);
 }
 function start(r){
@@ -129,7 +128,7 @@ wsServer.on('connection',ws=>{
   if(m.t==='create'&&!r){
    if(rooms.size>=MAX_ROOMS)return reject(ws,'No hay sitio para más salas ahora mismo.');
    const room={code:newCode(),state:'lobby',host:ws.id,players:new Map(),config:settings(m),touched:now};
-   rooms.set(room.code,room);join(ws,room,m);return;
+   rooms.set(room.code,room);join(ws,room);return;
   }
   if(m.t==='join'&&!r){
    if(typeof m.code!=='string'||!/^\d{6}$/.test(m.code))return reject(ws,'Escribe un código de seis cifras.');
@@ -137,7 +136,7 @@ wsServer.on('connection',ws=>{
    if(!room)return reject(ws,'No existe esa sala. Revisa el código.');
    if(room.state==='playing')return reject(ws,'La partida ya ha empezado. Espera a que termine.');
    if(room.players.size>=room.config.max)return reject(ws,'Esa sala está llena.');
-   join(ws,room,m);return;
+   join(ws,room);return;
   }
   if(!r)return;
   if(m.t==='leave'){leave(ws);return}
