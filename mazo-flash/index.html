@@ -265,15 +265,31 @@ main:has(> #menu:not([hidden])) + footer .credit-text {display:none}
 #play[data-elimination="true"] .hud{color:#ffe7e6}
 #play[data-elimination="true"] #clock{color:#fff;background:#a71936;border:1px solid #ff7b82;border-radius:.5rem;padding:0 .4em}
 #elimination-alert{flex:none;padding:clamp(2px,1vh,8px) 6px;margin:0 0 4px;line-height:1.15;text-align:center;letter-spacing:.045em;font-weight:950;color:#fff;background:linear-gradient(100deg,#811028,#bf203a 48%,#811028);border:1px solid #ff7b82;border-radius:10px}
-#play[data-elimination="true"] .board:not(.finished){background:radial-gradient(ellipse at 50% 40%,#5a182b,#250c1c 75%);box-shadow:inset 0 0 0 2px #c94256, inset 0 0 36px #a51337a0}
+#play[data-elimination="true"] .board:not(.finished){background:#250c1c radial-gradient(ellipse at 50% 40%,#791f3c9c,#250c1c22 75%);box-shadow:inset 0 0 0 2px #c94256, inset 0 0 36px #a51337a0}
 #play[data-elimination="true"] .track{background:#531b35}
+/* Pulse the surrounding color and glow, not the text, answer cards or buttons. */
+#play[data-elimination="true"]:not([data-result="true"]) .board{animation:eliminationBoardPulse 1.48s ease-in-out infinite}
+#play[data-elimination="true"]:not([data-result="true"]) .hud,
+#play[data-elimination="true"]:not([data-result="true"]) #elimination-alert{animation:eliminationHudPulse 1.48s ease-in-out infinite}
+#play[data-elimination="true"]:not([data-result="true"]) .hud{border-radius:8px}
+@keyframes eliminationBoardPulse{
+ 0%,100%{box-shadow:inset 0 0 0 2px #c94256, inset 0 0 36px #a51337a0; background-color:#250c1c}
+ 50%{box-shadow:inset 0 0 0 2px #ed7183, inset 0 0 84px 30px #dc1f5266, 0 0 20px #c826463d; background-color:#441424}
+}
+@keyframes eliminationHudPulse{
+ 0%,100%{box-shadow:inset 0 0 0 1px #c9425629,inset 0 0 16px #a5133733}
+ 50%{box-shadow:inset 0 0 0 1px #ed71836b,inset 0 0 24px #d7254f70}
+}
+@media (prefers-reduced-motion:reduce){
+ #play[data-elimination="true"]:not([data-result="true"]) :is(.board,.hud,#elimination-alert){animation:none}
+}
 #play[data-elimination="true"] #timebar{background:linear-gradient(90deg,#ff4a69,#ffc3aa)}
 #play[data-elimination="true"] .hand-row,#play[data-elimination="true"] .last-card,#play[data-elimination="true"] #pile{display:none}
 #play .pad[data-out="true"]{opacity:.55;filter:saturate(.55);pointer-events:none}
 #play .pad[data-out="true"] .pill-verdict{color:#fff;background:#971935;border:1px solid #ff95a4}
 @media (orientation:landscape) and (max-height:480px){#elimination-alert{font-size:.77rem;margin-bottom:2px}}
 </style><script type="module">
-import './game.js?v=eliminacion-90s';
+import './game.js?v=pulso-peligro-90s';
 const root = document.documentElement;
 const full = document.getElementById('full');
 function setFit(state) {
@@ -326,4 +342,4 @@ document.addEventListener('keydown', (event) => {
 <section id="online" class="panel" hidden><p class="tag">MULTIJUGADOR ONLINE</p><h2>Crear o unirse a una sala</h2><p>De 2 a 8 personas, cada una desde su dispositivo.</p><div id="online-entry"><div class="online-row"><button id="room-create" class="primary" type="button">Crear sala</button><form id="room-join"><label for="room-code">Código de 6 cifras</label><input id="room-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required><button type="submit">Unirse</button></form></div></div><div id="online-lobby" hidden><div class="room-pin"><span>Código de la sala</span><strong id="room-pin"></strong><button id="room-copy" type="button">Copiar código</button></div><h3>Jugadores en la sala</h3><ul id="room-names"></ul></div><p id="online-status" role="status"></p><div class="actions"><button id="room-start" class="primary" type="button" hidden>Empezar partida</button><button id="online-back" type="button">Volver</button></div></section>
 <section id="play" tabindex="-1" hidden><div class="hud"><button id="quit" type="button">Menú</button><strong id="clock" role="timer" aria-label="Tiempo de partida">1:30</strong><span id="play-mode"></span></div><div id="elimination-alert" role="status" hidden></div><div class="track"><div id="timebar"></div></div><div id="board" class="board"><div id="center"><div id="deal-status" aria-live="polite"></div><div id="stageLabel" class="tag"></div><div id="card" class="card"></div><div id="pile" class="pile" data-empty="true"><div class="pile-art" id="pile-art" aria-hidden="true"></div><div class="pile-caption"><span>Montón central</span><strong><b id="pile-total">0</b> <span id="pile-units">cartas</span></strong></div></div><div id="feedback" class="feedback" aria-live="polite"></div><button id="repeat" type="button" hidden>♫ Repetir nota</button></div><div id="lanes"></div><section id="result" class="result" aria-labelledby="winner" hidden><ol id="scores"></ol><div class="actions"><button id="again" class="primary" type="button">Volver a jugar</button><button id="endmenu" type="button">Menú</button></div></section><div id="party-lights" aria-hidden="true"></div><div id="winner-confetti" aria-hidden="true"></div></div><p class="play-note" id="ruleLine"></p></section>
 
-</main><footer><span class="credit-link">© By Rafael Gimeno</span><span class="credit-text">© By Rafael Gimeno</span></footer></div><audio id="audio-menu" src="menu.mp3?v=suno1" preload="auto" loop></audio><audio id="audio-game" src="partida.mp3?v=suno1" preload="auto" loop></audio><audio id="audio-magic" src="vuelo-y-victoria-112.mp3" preload="auto"></audio><audio id="audio-series" src="serie-magia-fanfarria.mp3?v=1" preload="auto"></audio><audio id="audio-win" src="victoria-suno.mp3?v=1" preload="auto"></audio></body></html>
+</main><footer><span class="credit-link">© By Rafael Gimeno</span><span class="credit-text">© By Rafael Gimeno</span></footer></div><audio id="audio-menu" src="menu.mp3?v=suno1" preload="auto" loop></audio><audio id="audio-game" src="partida.mp3?v=suno1" preload="auto" loop></audio><audio id="audio-elimination" src="peligro-suno.mp3?v=1" preload="auto" loop></audio><audio id="audio-magic" src="vuelo-y-victoria-112.mp3" preload="auto"></audio><audio id="audio-series" src="serie-magia-fanfarria.mp3?v=1" preload="auto"></audio><audio id="audio-win" src="victoria-suno.mp3?v=1" preload="auto"></audio></body></html>

@@ -21,7 +21,7 @@ const overtimeText={
 };
 const $=id=>document.getElementById(id);
 let wins=Array(8).fill(0);
-const tracks={menu:$('audio-menu'),game:$('audio-game')};
+const tracks={menu:$('audio-menu'),game:$('audio-game'),elimination:$('audio-elimination')};
 const victory=victoryAudio($('audio-win'),getAudioContext);
 const magicTrack=victoryAudio($('audio-magic'),getAudioContext);
 const seriesVictory=victoryAudio($('audio-series'),getAudioContext);
@@ -65,6 +65,13 @@ function startMagicFocus(animate,grand=false,player){
 for(const [k,a] of Object.entries(tracks)){a.loop=true;a.preload='auto';a.volume=k==='menu'?.47:.38}
 let lang='es';try{const saved=localStorage.getItem('mazo-flash-language');if(['es','en','zh'].includes(saved))lang=saved;}catch{}
 let view='menu', sound=true, unlocked=false, winnerAnnounced=false, model=null, timeout=0, botTimer=0, frame=0, ticket=0;
+let eliminationTrackFailed=false;
+function fallbackEliminationMusic(){
+ if(eliminationTrackFailed)return;
+ eliminationTrackFailed=true;
+ aud();
+}
+tracks.elimination.addEventListener('error',fallbackEliminationMusic);
 const original=new Map(), optionLabels={tables:'Multiplicaciones',arithmetic:'Sumas y restas',music:'Notas musicales'};
 const t=s=>overtimeText[s]?.[lang==='en'?0:lang==='zh'?1:-1]||sr[lang]?.[s]||(lang==='zh'?zh[s]:lang==='en'?en[s]:null)||s;
 const nameFor=i=>t('Jugador')+' '+(i+1);
@@ -80,10 +87,21 @@ const soloBot=o=>o.playType!=='online'&&o.players==='1'&&o.soloStyle==='bot';
 const allowed=()=>{const o=settings();return o.mode!=='music'||o.level!=='chromatic'||pitches[o.clef].length===5};
 const ear=o=>o.mode==='music'&&o.musicMode==='ear';
 function aud(){
- for(const [k,a] of Object.entries(tracks)){
-  const use=unlocked&&sound&&((k==='menu'&&(view==='menu'||view==='config'||view==='online'))||(k==='game'&&view==='play'&&!winnerAnnounced&&!finalFlightActive&&!ear(model.o)));
-  if(use){if(a.paused&&!a.ended)a.play().catch(()=>{});}else if(!a.paused||a.currentTime>0){a.pause();a.currentTime=0;}
+ let selected=null;
+ if(unlocked&&sound){
+  if(view==='menu'||view==='config'||view==='online')selected='menu';
+  else if(view==='play'&&model&&!winnerAnnounced&&!finalFlightActive&&!ear(model.o)){
+   selected=model.elimination&&!eliminationTrackFailed?'elimination':'game';
+  }
  }
+ for(const [k,a] of Object.entries(tracks)){
+  if(k!==selected&&(!a.paused||a.currentTime>0)){a.pause();a.currentTime=0;}
+ }
+ const next=tracks[selected];
+ if(next?.paused&&!next.ended)next.play().catch(error=>{
+  // A deliberate pause or blocked autoplay is not a missing or unplayable file.
+  if(selected==='elimination'&&(next.error||error?.name==='NotSupportedError'))fallbackEliminationMusic();
+ });
  $('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',t(sound?'Silenciar':'Activar sonido'));
  $('sound').innerHTML='♫ <span>'+t(sound?'Sonido':'En silencio')+'</span>';
 }
@@ -94,6 +112,7 @@ const set=(id,s)=>$(id).textContent=t(s);
 function swap(v){
  if(v!=='result'){clearWinnerCue();if(finalFlightActive)endMagicFocus();}
  view=v;
+ $('play').dataset.result=String(v==='result');
  for(const k of ['menu','config','online','play','result'])$(k).hidden=k!==v&&!(k==='play'&&v==='result');
  $('lanes').hidden=v==='result';$('ruleLine').hidden=v==='result';
  $('board').classList.toggle('finished',v==='result');
@@ -167,7 +186,7 @@ function enterElimination(m,kick=true){
   if(m.phase==='react'){m.practiceDone=true;resolve();return;}
   set('feedback','Se acabó el tiempo');end(0);return;
  }
- m.elimination=true;paintClock(m);
+ m.elimination=true;paintClock(m);aud();
  if(m.phase==='ready'&&kick)later(deal,220);
 }
 function stop(){clearInterval(roundClock);finalLanding=null;endMagicFocus();clearWinnerCue();$('winner-confetti').replaceChildren();document.querySelectorAll('.fly-card,.turn-pass').forEach(e=>e.remove());ticket++;clearTimeout(timeout);clearTimeout(botTimer);cancelAnimationFrame(frame);model=null;}
@@ -188,7 +207,6 @@ function begin(keep=false){
  if(!allowed()){swap('config');return;}
  stop();const o=settings();o.pitches=[...pitches[o.clef]];
  initAudio();
- if(ear(o)&&!sound){sound=true;}
  const players=Array.from({length:Number(o.players)},(_,i)=>({name:nameFor(i),hand:STARTING_HAND,ok:0,wrong:0,late:0,button:null}));
  if(soloBot(o))players.push({name:t(o.cpuLevel==='boss'?'Jefe del Mazo':'Ordenador'),hand:STARTING_HAND,ok:0,wrong:0,late:0,button:null,bot:true});
  model={o,players,seriesTarget:players.length>1?SERIES_TARGET:1,pile:0,turn:0,endsAt:performance.now()+ROUND_TIME,phase:'wait',prev:'',q:null,responses:[],round:0,deck:[],limit:o.pace==='easy'?2550:o.pace==='fast'?1250:1750};
@@ -674,7 +692,9 @@ function buildOnlineModel(r){
  }
 }
 function syncOnlineClock(r,m){
+ const wasEliminating=!!m.elimination;
  m.elimination=!!r.elimination;
+ if(wasEliminating!==m.elimination&&r.phase!=='end')aud();
  m.endsAt=r.roundEndsAt?performance.now()+Math.max(0,r.roundEndsAt-r.serverNow):0;
  paintClock(m);clearInterval(roundClock);
  if(m.endsAt)roundClock=setInterval(()=>tickClock(m),125);
@@ -716,7 +736,7 @@ function applyOnline(r){
  if(!model?.net||model.players.length!==r.players.length||previous?.phase==='end')buildOnlineModel(r);
  const m=model;Object.assign(m,{o:r.options,q:r.card,phase:r.phase,round:r.round,seriesTarget:r.seriesTarget||1,seriesFinal:false});
  for(const p of m.players)Object.assign(p,displayOnlinePlayers(r).find(x=>x.id===p.id)||{});
- if(ear(m.o)&&!sound){sound=true;}if(view!=='play'){swap('play');$('again').textContent=t('Volver a jugar');$('play').focus({preventScroll:true});window.scrollTo(0,0);}
+ if(view!=='play'){swap('play');$('again').textContent=t('Volver a jugar');$('play').focus({preventScroll:true});window.scrollTo(0,0);}
  $('play-mode').textContent=t(optionLabels[m.o.mode])+' · '+r.code+(m.seriesTarget===SERIES_TARGET?' · '+t('Primero en ganar 3 partidas'):'');
  set('ruleLine','Pulsa tu zona o la barra espaciadora si es verdad.');
  syncOnlineClock(r,m);renderPile(r.pile);
