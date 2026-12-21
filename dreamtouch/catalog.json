@@ -291,6 +291,22 @@
     "image": "./musette-re-mayor.svg"
   },
   {
+    "id": "minueto-sol-menor",
+    "title": "Minueto en sol menor",
+    "titleEn": "Minuet in G minor",
+    "titleZh": "G 小調小步舞曲",
+    "composer": "Christian Petzold",
+    "theme": "petzold-minuet-minor",
+    "date": "2026-12-21",
+    "image": "./minueto-sol-menor-preview.svg",
+    "category": "classical",
+    "desc": {
+      "es": "Danza barroca en 3/4 del cuaderno de Anna Magdalena Bach de 1725 (BWV Anh. 115).",
+      "en": "A Baroque dance in 3/4 from Anna Magdalena Bach’s 1725 notebook (BWV Anh. 115).",
+      "zh": "選自安娜・瑪格達雷娜・巴赫 1725 年筆記本的巴洛克三拍舞曲（BWV Anh. 115）。"
+    }
+  },
+  {
     "id": "la-cucaracha",
     "title": "La cucaracha",
     "titleEn": "La cucaracha",
