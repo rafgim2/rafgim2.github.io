@@ -39,6 +39,7 @@ function goldenPuzzle(seed){
   wrong.splice(pick(3),0,answer);
   return {q:{answer,label,note,choices:wrong},row:62+pick(3)*3,origin:144+pick(13),drop:(pick(2)?1:-1)*(10+pick(7))};
 }
+const DEFAULT_KIND="notes";
 const NOTES=["Do grave","Re","Mi","Fa","Sol","La","Si","Do agudo"];
 const CPU_LEVELS=new Map([
   ["easy",{name:"Fácil",think:3100,jitter:1550,accuracy:.65}],
@@ -53,7 +54,7 @@ const allowedMax=[20,40,60,100];
 const inks=["#72f9d1","#ffc76d","#e9acff","#83c5ff"];
 const rand=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
-let lanes=[], previous=[], pointers=new Map(), stopped=true, closing=false, finishAt=0, raf=0, lastClock="", kind="times", limit=100;
+let lanes=[], previous=[], pointers=new Map(), stopped=true, closing=false, finishAt=0, raf=0, lastClock="", kind=DEFAULT_KIND, limit=100;
 let series=null, afterResult=0, onlineRound=null, lastOnlinePhase="", lastNetState=null, pendingScore=null;
 let onlineWaiting=false, roundObstacles=null;
 function node(tag,props={},parent=null,isSvg=false){
@@ -463,7 +464,7 @@ let startsAt=0, roundIntroUntil=0, roundIntroPlayed=false;
 const guideEnabled=()=>$("#guide").checked!==false;
 function settings(){
   const count=clamp(Number($("#players").value)||1,1,4), option=$("#kind").value;
-  const kind=["times","mixed","notes"].includes(option)?option:"times", max=Number($("#max").value);
+  const kind=["times","mixed","notes"].includes(option)?option:DEFAULT_KIND, max=Number($("#max").value);
   const difficulty=$("#difficulty").value;
   return {count,kind,difficulty:CPU_LEVELS.has(difficulty)?difficulty:"normal",max:allowedMax.includes(max)?max:100,obstacles:$("#obstacles").checked===true,guide:guideEnabled()};
 }

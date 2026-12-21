@@ -208,9 +208,9 @@
  <h2 id="setupTitle" tabindex="-1">Configuración</h2>
  <div class="settings mode-row">
   <label for="playerCount">Jugadores<select id="playerCount" autocomplete="off"><option value="1" selected>1 jugador</option><option value="2">2 jugadores</option><option value="3">3 jugadores</option><option value="4">4 jugadores</option></select></label>
-  <label for="mode">Tipo de reto<select id="mode" autocomplete="off"><option value="multiply" selected>Multiplicaciones</option><option value="add">Sumas y restas</option><option value="music">Lectura musical</option></select></label>
-  <label for="level" id="levelWrap">Tablas<select id="level"><option value="all">Del 1 al 10</option><option value="quick">Del 2 al 5</option><option value="hard">Del 6 al 10</option></select></label>
-  <label for="sumLimit" id="sumLimitWrap" hidden>Límite de números<select id="sumLimit"><option value="20">Hasta 20</option><option value="40">Hasta 40</option><option value="60">Hasta 60</option><option value="100" selected>Hasta 100</option></select></label>
+  <label for="mode">Tipo de reto<select id="mode" autocomplete="off"><option value="sum" selected>Sumas</option><option value="multiply">Multiplicaciones</option><option value="add">Sumas y restas</option><option value="music">Lectura musical</option></select></label>
+  <label for="level" id="levelWrap" hidden>Tablas<select id="level"><option value="all">Del 1 al 10</option><option value="quick">Del 2 al 5</option><option value="hard">Del 6 al 10</option></select></label>
+  <label for="sumLimit" id="sumLimitWrap">Límite de números<select id="sumLimit"><option value="20" selected>Hasta 20</option><option value="40">Hasta 40</option><option value="60">Hasta 60</option><option value="100">Hasta 100</option></select></label>
  </div>
 
  <p class="instruction" id="modeHint">Desliza la bola rápido hacia la respuesta y suelta. Solo importa la dirección, no la fuerza.</p>
@@ -342,6 +342,7 @@ function switchView(name){
  $('menuCredit').hidden=name!=='menu';$('plainCredit').hidden=name==='menu';
 }
 const playerLabel=i=>`Jugador ${i+1}`;
+const arithmeticMode=mode=>mode==='sum'||mode==='add';
 function arithmeticPool(limit,operator){
  const rows=[];
  for(let a=0;a<=limit;a++)for(let b=0;b<=limit;b++){
@@ -352,7 +353,7 @@ function arithmeticPool(limit,operator){
 }
 function drawArithmetic(p){
  // Keep simultaneous answers distinct, even if a small pool needs refilling.
- const operator=(match.firstOperator+p.turn)%2;
+ const operator=settings.mode==='sum'?0:(match.firstOperator+p.turn)%2;
  const displayed=new Set(match.players.map(player=>player.q?.result));
  let pool=match.arithmetic[operator],index=pool.findIndex(q=>!displayed.has(q.result));
  if(index<0){
@@ -405,9 +406,9 @@ function laneMarkup(index){
  return {el,field:find('field'),targets:find('targets'),aim:find('aim'),shadowAim:find('shadowAim'),launcher:find('launcher'),flight:find('flight'),particles:find('particles'),question:el.querySelector('[data-question]'),nameEl:el.querySelector('[data-player]'),scoreEl:el.querySelector('[data-score]'),feedback:el.querySelector('[data-feedback]'),hint:el.querySelector('[data-hint]')};
 }
 function start(replay=false){
- if(!replay)settings={mode:$('mode').value||'multiply',level:$('level').value,sumLimit:Number($('sumLimit').value),count:Number($('playerCount').value)||1};
+ if(!replay)settings={mode:$('mode').value||'sum',level:$('level').value,sumLimit:Number($('sumLimit').value),count:Number($('playerCount').value)||1};
  act++;cancelAnimationFrame(clockRaf);clearTimeout(finalTimer);
- match={run:act,players:[],...(settings.mode==='add'?{arithmetic:[0,1].map(op=>arithmeticPool(settings.sumLimit,op)),firstOperator:Math.random()<.5?0:1}:settings.mode==='music'?{notes:shuffle(noteNames.slice())}:{deck:questions(100,settings.level)})};
+ match={run:act,players:[],...(arithmeticMode(settings.mode)?{arithmetic:(settings.mode==='sum'?[0]:[0,1]).map(op=>arithmeticPool(settings.sumLimit,op)),firstOperator:settings.mode==='sum'?0:Math.random()<.5?0:1}:settings.mode==='music'?{notes:shuffle(noteNames.slice())}:{deck:questions(100,settings.level)})};
  $('lanes').replaceChildren();$('lanes').dataset.count=String(settings.count);
  $('frostOnlineScores').hidden=true;$('again').textContent='Otra partida';
  $('duelCount').textContent=settings.count===1?'En solitario':settings.count+' a la vez';
@@ -633,10 +634,22 @@ function menu(){
  act++;cancelAnimationFrame(clockRaf);clearTimeout(finalTimer);switchView('menu');$('lanes').replaceChildren();useTune('menu');updateModeHint()
 }
 $('playerCount').onchange=updateModeHint;
-$('mode').onchange=()=>{
- const mode=$('mode').value,arithmetic=mode==='add';$('levelWrap').hidden=mode!=='multiply';$('sumLimitWrap').hidden=!arithmetic;
+const FROST_CHALLENGE_KEY='multi-frost-challenge';
+function restoreChallenge(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(FROST_CHALLENGE_KEY)||'null');
+  for(const key of ['mode','level','sumLimit'])if(typeof saved?.[key]==='string'&&[...$(key).options].some(o=>o.value===saved[key]))$(key).value=saved[key];
+ }catch{}
+}
+function persistChallenge(){
+ try{localStorage.setItem(FROST_CHALLENGE_KEY,JSON.stringify(Object.fromEntries(['mode','level','sumLimit'].map(key=>[key,$(key).value]))));}catch{}
+}
+function refreshChallenge(){
+ const mode=$('mode').value;$('levelWrap').hidden=mode!=='multiply';$('sumLimitWrap').hidden=!arithmeticMode(mode);
  updateModeHint();
-};
+}
+$('mode').onchange=()=>{persistChallenge();refreshChallenge();};
+$('level').onchange=$('sumLimit').onchange=persistChallenge;
 function updateModeHint(){
  const mode=$('mode').value,count=Number($('playerCount').value),multi=count>1;
  $('startSetup').disabled=!count||!mode;
@@ -663,5 +676,5 @@ const root=document.documentElement;
 if(!root.requestFullscreen||!document.fullscreenEnabled)$('full').hidden=true;
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen()}catch{}};
 document.addEventListener('fullscreenchange',()=>{$('full').setAttribute('aria-label',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa');match?.players.forEach(resize)});
-new ResizeObserver(()=>match?.players.forEach(resize)).observe($('lanes'));updateModeHint();
-</script><script src="./online.js?v=privacy1" defer></script></body></html>
+new ResizeObserver(()=>match?.players.forEach(resize)).observe($('lanes'));restoreChallenge();refreshChallenge();
+</script><script src="./online.js?v=sum-20" defer></script></body></html>

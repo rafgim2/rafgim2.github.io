@@ -3,7 +3,8 @@
 const local=['localhost','127.0.0.1'].includes(location.hostname);
 const endpoint=local?'http://'+location.hostname+':10000':'https://multi-frost-salas.onrender.com';
 let ws=null,room=null,request=null,retry=0,attempt=0,flight=null,pendingQuestion=null,endsTimer=0,userRequested=false,lastScores=[];
-const modeText={multiply:'Multiplicaciones',add:'Sumas y restas',music:'Lectura musical'};
+const isArithmetic=mode=>mode==='sum'||mode==='add';
+const modeText={sum:'Sumas',multiply:'Multiplicaciones',add:'Sumas y restas',music:'Lectura musical'};
 const node=id=>document.getElementById(id);
 function status(message){node('onlineStatus').textContent=message}
 function send(m){if(ws?.readyState!==WebSocket.OPEN)return false;ws.send(JSON.stringify(m));return true}
@@ -15,8 +16,8 @@ function stopSocket(){
 }
 function open(){
  stopSocket();userRequested=true;switchView('online');useTune('menu');showRoom();
- const current=node('mode').value||'multiply';
- node('onlineCurrentMode').textContent='Reto al crear: '+modeText[current]+(current==='add'?' hasta '+node('sumLimit').value:'')+' · Se cambia en Configuración.';
+ const current=node('mode').value||'sum';
+ node('onlineCurrentMode').textContent='Reto al crear: '+modeText[current]+(isArithmetic(current)?' hasta '+node('sumLimit').value:'')+' · Se cambia en Configuración.';
  status('Crea una sala o introduce el código que te han dado.');
  node('createFrostRoom').focus();
  fetch(endpoint+'/healthz',{cache:'no-store',signal:AbortSignal.timeout(30_000)}).catch(()=>{});
@@ -52,7 +53,7 @@ function showRoom(){
  if(!room)return;
  const players=room.players.filter(p=>p.connected);
  node('frostRoomCode').textContent=room.code;
- const c=room.config,detail=c.mode==='add'?' hasta '+c.sumLimit:'';
+ const c=room.config,detail=isArithmetic(c.mode)?' hasta '+c.sumLimit:'';
  node('frostRoomMode').textContent=modeText[c.mode]+detail+' · '+players.length+'/'+c.max+' jugadores';
  const rows=players.map((p,i)=>{
   const item=document.createElement('li');item.textContent=playerLabel(i)+(p.id===room.me?' (tú)':'');item.style.setProperty('--color',playerColors[i]);return item;
@@ -164,7 +165,7 @@ window.FrostOnline={
 node('openOnline').onclick=open;
 node('leaveFrostRoom').onclick=exit;
 node('createFrostRoom').onclick=()=>connect({t:'create',max:Number(node('onlineMax').value),
- mode:node('mode').value||'multiply',level:node('level').value,sumLimit:Number(node('sumLimit').value)});
+ mode:node('mode').value||'sum',level:node('level').value,sumLimit:Number(node('sumLimit').value)});
 node('joinFrostRoom').onclick=()=>{
  const code=node('onlineCode').value.trim();
  if(!/^\d{6}$/.test(code)){status('Escribe un código de seis cifras.');node('onlineCode').focus();return}
