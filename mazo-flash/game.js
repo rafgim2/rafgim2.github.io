@@ -5,7 +5,7 @@ import {question,notesFor,penalty,playerVerdict,reactionComplete,botReaction} fr
 import {zh} from './zh.js?v=hand3';
 import {en} from './en.js?v=hand3';
 import {SERIES_TARGET,winsOf,isSeriesPoint,awardLocalRound,seriesEnded} from './series.js?v=three1';
-const ROUND_TIME=300_000, STARTING_HAND=3;
+const ROUND_TIME=90_000, STARTING_HAND=3;
 const overtimeText={
  'Tiempo de partida':['Round timer','本局倒數'],
  'Modo eliminación':['Elimination mode','淘汰模式'],
