@@ -11,7 +11,7 @@ const wsServer=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDefl
 const MAZO_ORIGINS=new Set(['https://a-contratiempo-rafa.skillfulsparrow64.chatgpt.site','https://rafgim2.github.io']);
 const mazoWs=new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
 require('./online-server.cjs')(mazoWs);
-const REBOTE_ORIGINS=new Set(['https://rebote-flash-rafa.skillfulsparrow64.chatgpt.site']);
+const REBOTE_ORIGINS=new Set(['https://rebote-flash-rafa.skillfulsparrow64.chatgpt.site','https://rafgim2.github.io']);
 const reboteWs=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
 require('./rebote-online.cjs')(reboteWs);
 const NOTES=['Do grave','Re','Mi','Fa','Sol','La','Si','Do agudo'];
@@ -157,7 +157,10 @@ const server=http.createServer((req,res)=>{
   return res.end(JSON.stringify({ok:true,game:'mazo-flash'}));
  }
  if(req.method==='GET'&&req.url==='/rebote-flash/healthz'){
-  res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':PROD?'https://rebote-flash-rafa.skillfulsparrow64.chatgpt.site':'*'});
+  const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin'};
+  if(!PROD)headers['Access-Control-Allow-Origin']='*';
+  else if(REBOTE_ORIGINS.has(req.headers.origin))headers['Access-Control-Allow-Origin']=req.headers.origin;
+  res.writeHead(200,headers);
   return res.end(JSON.stringify({ok:true,game:'rebote-flash'}));
  }
  res.writeHead(404);res.end('Not found');
