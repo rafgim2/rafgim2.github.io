@@ -2,7 +2,7 @@
 const {randomInt,randomUUID}=require('node:crypto');
 
 module.exports=function attachRebote(wss,opts={}){
- const roundMs=opts.roundMs??30_000, between=opts.between??4000, reconnectMs=opts.reconnectMs??35_000;
+ const roundMs=opts.roundMs??30_000, between=opts.between??3000, reconnectMs=opts.reconnectMs??35_000;
  const goldenMs=opts.goldenMs??12_000, tieMs=opts.tieMs??400, leadMs=opts.leadMs??650;
  const winsToChampion=3;
  const capacity=opts.capacity??16, rooms=new Map(), clients=new Set();
