@@ -278,6 +278,7 @@ function playSfx(kind,flightMs=350){
  }catch{}
 }
 function switchView(name){
+ if(name!=='game')resetAllFlicks();
  phase=name;for(const id of ['menu','setup','online','game','done'])$(id).hidden=id!==name;
  $('menuCredit').hidden=name!=='menu';$('plainCredit').hidden=name==='menu';
 }
@@ -369,7 +370,7 @@ function tick(now){
  if(left>0){clockRaf=requestAnimationFrame(tick);return}
  const run=act;phase='ending';
  $('clock').classList.add('final');
- for(const p of match.players){p.drag=null;hideAim(p);p.hint.textContent='¡Tiempo!'}
+ for(const p of match.players){resetFlick(p);p.hint.textContent='¡Tiempo!'}
  if(!match.remote)finalTimer=setTimeout(()=>{if(run===act)end()},700);
 }
 function newQuestion(p){
@@ -379,7 +380,7 @@ function newQuestion(p){
 function paintQuestion(p){
  const q=p.q;
  delete p.el.dataset.outcome;
- p.phase='aim';p.drag=null;p.feedback.hidden=true;p.flight.setAttribute('hidden','');p.launcher.removeAttribute('hidden');p.hint.textContent='Desliza y suelta';hideAim(p);
+ resetFlick(p);p.phase='aim';p.feedback.hidden=true;p.flight.setAttribute('hidden','');p.launcher.removeAttribute('hidden');p.hint.textContent='Desliza y suelta';hideAim(p);
  if(match.notes||q.note!==undefined)p.question.innerHTML=staffMarkup(q.result);
  else p.question.textContent=q.a+' '+(q.op||'×')+' '+q.b+' = ?';
  p.targets.replaceChildren(...p.q.opts.map((n,i)=>target(p,n,i)));
@@ -421,13 +422,14 @@ function resize(p){
  const bottom=anchor.y-37*launcherScale-8;
  size=Math.max(.035,Math.min(size,(bottom-clearance-lastRow)/(2*padY)));
  const firstRow=Math.min(bottom-lastRow-padY*size,Math.max(clearance+padY*size,h*sy[0]));
+ const previous=p.layout;
+ if(p.drag&&previous&&(Math.abs(previous.w-w)>.5||Math.abs(previous.h-h)>.5))resetFlick(p);
  p.layout={w,h,anchor,list:list.map(t=>({x:t.x,y:firstRow+t.dy,s:size}))};
  p.field.setAttribute('viewBox','0 0 '+w+' '+h);
  // Perspective affects the drawing, not the aiming tolerance.
  [...p.targets.children].forEach((el,i)=>{const t=p.layout.list[i];el.setAttribute('transform','translate('+t.x+' '+t.y+') scale('+(t.s*distantScale)+')')});
  const a=p.layout.anchor;
  p.launcher.setAttribute('transform','translate('+a.x+' '+a.y+') scale('+launcherScale+')');
- if(p.drag){p.drag=null;hideAim(p);p.hint.textContent='Desliza y suelta'}
 }
 const canAim=p=>phase==='game'&&p.phase==='aim'&&performance.now()<deadline;
 function drawAim(p,to){
@@ -484,34 +486,53 @@ function flick(p,now){
  if(distance<8||speed<.24)return null;
  return aimInDirection(p.layout,dx/distance,dy/distance);
 }
-function abortPointer(p,e){
- if(p.drag?.id!==e.pointerId)return;clearTimeout(p.drag.guideTimer);p.drag=null;hideAim(p);p.hint.textContent='Desliza y suelta';
+function resetFlick(p){
+ const drag=p.drag;
+ if(!drag)return;
+ p.drag=null;clearTimeout(drag.guideTimer);hideAim(p);
+ p.hint.textContent='Desliza y suelta';
+ try{if(p.launcher.hasPointerCapture(drag.id))p.launcher.releasePointerCapture(drag.id)}catch{}
 }
+function resetAllFlicks(){match?.players.forEach(resetFlick)}
+function dragOwner(e){return match?.players.find(p=>p.drag?.id===e.pointerId)}
 function wire(p){
  p.launcher.addEventListener('pointerdown',e=>{
-  if(!canAim(p)||!p.layout||p.drag||(e.pointerType==='mouse'&&e.button!==0))return;
-  e.preventDefault();p.drag={id:e.pointerId,points:[],lastMotion:e.timeStamp};recordFlick(p,e);
+  if(!canAim(p)||!p.layout||(e.pointerType==='mouse'&&e.button!==0))return;
+  e.preventDefault();
+  // A fresh touch on this launcher replaces a gesture whose end never arrived.
+  resetFlick(p);
+  p.drag={id:e.pointerId,points:[],lastMotion:e.timeStamp};recordFlick(p,e);
   try{p.launcher.setPointerCapture(e.pointerId)}catch{}
   p.hint.textContent='Suelta mientras deslizas';
  });
- p.field.addEventListener('pointermove',e=>{
-  if(p.drag?.id!==e.pointerId)return;
-  recordFlick(p,e);const shot=flick(p,e.timeStamp);
-  clearTimeout(p.drag.guideTimer);
-  if(shot){
-   const current=p.drag;drawAim(p,shot.guide);
-   current.guideTimer=setTimeout(()=>{if(p.drag===current)hideAim(p)},80);
-  }else hideAim(p);
+ p.launcher.addEventListener('lostpointercapture',e=>{
+  if(p.drag?.id===e.pointerId&&!p.launcher.hasPointerCapture(e.pointerId))resetFlick(p);
  });
- p.field.addEventListener('pointerup',e=>{
-  if(p.drag?.id!==e.pointerId)return;
-  recordFlick(p,e);const shot=flick(p,e.timeStamp);clearTimeout(p.drag.guideTimer);p.drag=null;hideAim(p);
-  if(shot)throwBall(p,shot.target,shot.point);
-  else p.hint.textContent='Desliza y suelta sin frenar';
- });
- p.field.addEventListener('pointercancel',e=>abortPointer(p,e));
- p.launcher.addEventListener('lostpointercapture',e=>abortPointer(p,e));
 }
+// Capture up/cancel at the window even when a device fails to capture its
+// pointer or the finger crosses into another lane. The original owner wins.
+window.addEventListener('pointermove',e=>{
+ const p=dragOwner(e);if(!p)return;
+ if(!canAim(p)||(e.pointerType==='mouse'&&e.buttons===0)){resetFlick(p);return}
+ recordFlick(p,e);const shot=flick(p,e.timeStamp);
+ clearTimeout(p.drag.guideTimer);
+ if(shot){
+  const current=p.drag;drawAim(p,shot.guide);
+  current.guideTimer=setTimeout(()=>{if(p.drag===current)hideAim(p)},80);
+ }else hideAim(p);
+},true);
+window.addEventListener('pointerup',e=>{
+ const p=dragOwner(e);if(!p)return;
+ if(!canAim(p)){resetFlick(p);return}
+ recordFlick(p,e);const shot=flick(p,e.timeStamp);resetFlick(p);
+ if(shot)throwBall(p,shot.target,shot.point);
+ else p.hint.textContent='Desliza y suelta sin frenar';
+},true);
+window.addEventListener('pointercancel',e=>{
+ const p=dragOwner(e);if(p)resetFlick(p);
+},true);
+window.addEventListener('blur',resetAllFlicks);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetAllFlicks()});
 function throwBall(p,i,landing){
  if(!canAim(p))return;
  p.phase='flight';p.launcher.setAttribute('hidden','');p.hint.textContent='¡Allá va!';hideAim(p);
@@ -550,7 +571,7 @@ function end(){
  $('rank').replaceChildren(...r.map(p=>{const el=document.createElement('li'),n=document.createElement('span'),cnt=document.createElement('strong');n.textContent=p.name;cnt.textContent=p.points+(p.points===1?' acierto':' aciertos');el.append(n,cnt);return el}));tone([490,610,780,1050])
 }
 function menu(){
- act++;cancelAnimationFrame(clockRaf);clearTimeout(finalTimer);$('lanes').replaceChildren();switchView('menu');useTune('menu');updateModeHint()
+ act++;cancelAnimationFrame(clockRaf);clearTimeout(finalTimer);switchView('menu');$('lanes').replaceChildren();useTune('menu');updateModeHint()
 }
 $('playerCount').onchange=updateModeHint;
 $('mode').onchange=()=>{
