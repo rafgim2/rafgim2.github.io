@@ -69,7 +69,6 @@
  .lane .feedback{font-size:clamp(.52rem,8cqi,.8rem);padding:4px 3px}
  .lane .hint{visibility:hidden}
 }
-#menuCredit{color:inherit;text-decoration:underline;text-underline-offset:.2em;text-decoration-color:#8fbded}#menuCredit:hover{color:#fff}
 .lane .hud .bubble:has(.staff){width:min(97%,15rem,29svh);padding:2px clamp(2px,1.5cqi,6px)}
 .staff{display:block;width:100%;height:auto;color:#e7fcff}
 
@@ -176,7 +175,7 @@
 <g id="particles" pointer-events="none"></g><circle id="flight" r="19" fill="url(#ballGrad)" stroke="#efffff" stroke-width="1.5" pointer-events="none" hidden/>
 </svg></template><section class="duel" id="game" hidden aria-label="Partida de Multi-Frost"><header class="duelHead"><button id="back" class="quiet">Menú</button><div class="clock" id="clock" role="timer" aria-label="Tiempo de partida">1:00</div><small id="duelCount">En solitario</small></header><div class="duelProgress"><i id="meter"></i></div><ul id="frostOnlineScores" class="onlineScores" aria-label="Puntuación online" hidden></ul><div class="lanes" id="lanes"></div></section>
 <section id="done" class="solved" hidden><div class="card"><div id="trophy" style="font-size:43px" aria-hidden="true">🏆</div><div class="kicker">Última bola lanzada</div><h2 id="winner"></h2><ol class="endList" id="rank"></ol><div class="endActions"><button id="new" class="quiet">Cambiar jugadores</button><button id="again" class="primary">Otra partida</button></div></div></section>
-</div><footer class="footer"><a id="menuCredit" href="https://www.youtube.com/@rafgim" target="_blank" rel="noopener noreferrer">© By Rafael Gimeno</a><span id="plainCredit" hidden>© By Rafael Gimeno</span></footer></main>
+</div><footer class="footer"><span id="menuCredit">© By Rafael Gimeno</span><span id="plainCredit" hidden>© By Rafael Gimeno</span></footer></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
