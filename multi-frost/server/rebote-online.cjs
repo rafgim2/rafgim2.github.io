@@ -3,13 +3,14 @@ const {randomInt,randomUUID}=require('node:crypto');
 
 module.exports=function attachRebote(wss,opts={}){
  const roundMs=opts.roundMs??30_000, between=opts.between??4000, reconnectMs=opts.reconnectMs??35_000;
+ const goldenMs=opts.goldenMs??12_000, tieMs=opts.tieMs??400, leadMs=opts.leadMs??650;
  const capacity=opts.capacity??16, rooms=new Map(), clients=new Set();
  const emit=(ws,message)=>{if(ws?.readyState!==1)return;if(ws.bufferedAmount>64_000){ws.terminate();return;}ws.send(JSON.stringify(message));};
  const error=(ws,code,message)=>emit(ws,{t:'error',code,message});
  function publish(room){
   for(const p of room.players){
    if(!p.ws)continue;
-   emit(p.ws,{t:'state',room:{code:room.code,phase:room.phase,kind:room.kind,max:room.max,obstacles:room.obstacles,round:room.round,roundId:room.roundId,startAt:room.startAt,finishAt:room.finishAt,nextAt:room.nextAt,serverNow:Date.now(),selfId:p.id,hostId:room.hostId,winnerId:room.winnerId,roundWinnerId:room.roundWinnerId,players:room.players.map(x=>({id:x.id,index:x.index,score:x.score,wins:x.wins,connected:!!x.ws}))}});
+   emit(p.ws,{t:'state',room:{code:room.code,phase:room.phase,kind:room.kind,max:room.max,obstacles:room.obstacles,round:room.round,roundId:room.roundId,startAt:room.startAt,finishAt:room.finishAt,nextAt:room.nextAt,golden:room.golden,eligible:room.eligible,goldenAttempt:room.goldenAttempt,decision:room.decision,serverNow:Date.now(),selfId:p.id,hostId:room.hostId,winnerId:room.winnerId,roundWinnerId:room.roundWinnerId,players:room.players.map(x=>({id:x.id,index:x.index,score:x.score,scoreAt:x.scoreAt,wins:x.wins,connected:!!x.ws}))}});
   }
  }
  function distribute(room,ms,callback){
@@ -24,7 +25,10 @@ module.exports=function attachRebote(wss,opts={}){
   if(room.hostId===p.id)room.hostId=room.players.find(x=>x.ws)?.id??room.players[0].id;
   if(room.phase==='lobby')room.players.forEach((x,i)=>x.index=i);
   else if(room.players.length===1&&room.phase!=='finished'){
-   clearTimeout(room.timer);room.phase='finished';room.winnerId=null;room.roundWinnerId=null;room.nextAt=null;
+   clearTimeout(room.timer);room.phase='finished';room.winnerId=null;room.roundWinnerId=null;room.nextAt=null;room.decision='tie';
+  }else if(room.golden&&room.phase==='playing'){
+   room.eligible=room.eligible.filter(id=>id!==p.id);room.goldenHits.delete(p.id);
+   if(!room.eligible.length){awardRound(room,null,'tie');return;}
   }
   room.touched=Date.now();publish(room);
  }
@@ -40,7 +44,7 @@ module.exports=function attachRebote(wss,opts={}){
   emit(ws,{t:'session',code:room.code,token:p.token});publish(room);
  }
  function enter(ws,room){
-  const p={id:randomUUID(),token:randomUUID(),index:room.players.length,score:0,wins:0,last:0,ws:null,disconnected:0};
+  const p={id:randomUUID(),token:randomUUID(),index:room.players.length,score:0,scoreAt:null,wins:0,ws:null,disconnected:0};
   room.players.push(p);room.hostId??=p.id;bind(ws,room,p);
  }
  function allocate(){
@@ -48,18 +52,43 @@ module.exports=function attachRebote(wss,opts={}){
  }
  function startRound(room){
   if(room.players.length<2)return;
-  room.phase='playing';room.round++;room.roundId=randomUUID();room.startAt=Date.now()+650;room.finishAt=room.startAt+roundMs;room.nextAt=null;room.winnerId=null;room.roundWinnerId=null;
-  for(const p of room.players){p.score=0;p.last=0;}
-  room.touched=Date.now();publish(room);distribute(room,650+roundMs,finishRound);
+  room.phase='playing';room.round++;room.roundId=randomUUID();room.startAt=Date.now()+leadMs;room.finishAt=room.startAt+roundMs;room.nextAt=null;room.winnerId=null;room.roundWinnerId=null;
+  room.golden=false;room.eligible=[];room.goldenAttempt=0;room.decision=null;
+  room.goldenHits=null;room.goldenCutoff=null;
+  for(const p of room.players){p.score=0;p.scoreAt=null;}
+  room.touched=Date.now();publish(room);distribute(room,leadMs+roundMs,finishOnPoints);
  }
- function finishRound(room){
-  if(room.phase!=='playing')return;
+ function finishOnPoints(room){
+  if(room.phase!=='playing'||room.golden)return;
   const best=Math.max(...room.players.map(p=>p.score));
   const leaders=room.players.filter(p=>p.score===best);
-  const winner=leaders.length===1?leaders[0]:null;
+  if(best>0&&leaders.length===1){awardRound(room,leaders[0],'points');return;}
+  if(best>0){
+   const earliest=Math.min(...leaders.map(p=>p.scoreAt));
+   const closeLeaders=leaders.filter(p=>p.scoreAt-earliest<=tieMs);
+   if(closeLeaders.length===1){awardRound(room,closeLeaders[0],'speed');return;}
+   startGolden(room,closeLeaders.map(p=>p.id),1);return;
+  }
+  startGolden(room,leaders.map(p=>p.id),1);
+ }
+ function startGolden(room,eligible,attempt){
+  room.golden=true;room.eligible=eligible;room.goldenAttempt=attempt;room.goldenHits=new Map();room.goldenCutoff=null;
+  room.roundId=randomUUID();room.startAt=Date.now()+leadMs;room.finishAt=room.startAt+goldenMs;
+  room.touched=Date.now();publish(room);distribute(room,leadMs+goldenMs,finishGolden);
+ }
+ function finishGolden(room){
+  if(room.phase!=='playing'||!room.golden)return;
+  const hitters=room.players.filter(p=>room.goldenHits.has(p.id));
+  if(hitters.length===1){awardRound(room,hitters[0],'golden');return;}
+  if(room.goldenAttempt<2){startGolden(room,hitters.length>1?hitters.map(p=>p.id):room.eligible,2);return;}
+  awardRound(room,null,'tie');
+ }
+ function awardRound(room,winner,decision){
+  if(room.phase!=='playing')return;
+  clearTimeout(room.timer);
   if(winner)winner.wins++;
   const champion=room.players.find(p=>p.wins>=2);
-  room.roundWinnerId=winner?.id??null;room.nextAt=null;room.touched=Date.now();
+  room.decision=decision;room.roundWinnerId=winner?.id??null;room.nextAt=null;room.touched=Date.now();
   if(champion||room.round>=3){room.phase='finished';room.winnerId=champion?.id??null;}
   else{room.phase='round';room.winnerId=room.roundWinnerId;room.nextAt=Date.now()+between;distribute(room,between,startRound);}
   publish(room);
@@ -71,7 +100,7 @@ module.exports=function attachRebote(wss,opts={}){
    if(m.t==='create'){
     if(rooms.size>=capacity)return error(ws,'capacity','No hay sitio para más salas ahora mismo.');
     const code=allocate();if(!code)return error(ws,'capacity','No se pudo reservar un código.');
-    const room={code,players:[],phase:'lobby',round:0,roundId:null,startAt:null,finishAt:null,nextAt:null,winnerId:null,roundWinnerId:null,touched:now,kind:['times','mixed','notes'].includes(m.kind)?m.kind:'times',max:[20,40,60,100].includes(m.max)?m.max:20,obstacles:m.obstacles===true};
+    const room={code,players:[],phase:'lobby',round:0,roundId:null,startAt:null,finishAt:null,nextAt:null,winnerId:null,roundWinnerId:null,golden:false,eligible:[],goldenAttempt:0,decision:null,touched:now,kind:['times','mixed','notes'].includes(m.kind)?m.kind:'times',max:[20,40,60,100].includes(m.max)?m.max:20,obstacles:m.obstacles===true};
     rooms.set(code,room);room.hostId=null;enter(ws,room);return;
    }
    if((m.t==='join'||m.t==='resume')&&typeof m.code==='string'&&/^\d{6}$/.test(m.code)){
@@ -95,9 +124,19 @@ module.exports=function attachRebote(wss,opts={}){
    if(room.players.length<2||room.players.some(p=>!p.ws))return error(ws,'players','Espera a que haya al menos dos jugadores conectados.');
    startRound(room);return;
   }
-  if(m.t==='score'&&room.phase==='playing'&&room.roundId===m.roundId&&now>=room.startAt&&now<room.finishAt){
-   if(!Number.isInteger(m.score)||m.score!==player.score+1||m.score>120||now-player.last<130)return;
-   player.score=m.score;player.last=now;publish(room);
+  if(room.phase!=='playing'||room.roundId!==m.roundId||now<room.startAt||now>=room.finishAt)return;
+  if(m.t==='golden-hit'&&room.golden&&room.eligible.includes(player.id)&&!room.goldenHits.has(player.id)){
+   if(room.goldenCutoff!==null&&now>room.goldenCutoff)return;
+   room.goldenHits.set(player.id,now);
+   if(room.goldenCutoff===null){
+    room.goldenCutoff=Math.min(room.finishAt,now+tieMs);
+    distribute(room,Math.max(1,room.goldenCutoff-Date.now()+1),finishGolden);
+   }
+   return;
+  }
+  if(m.t==='score'&&!room.golden){
+   if(!Number.isInteger(m.score)||m.score!==player.score+1||m.score>120||now-(player.scoreAt??0)<130)return;
+   player.score=m.score;player.scoreAt=now;publish(room);
   }
  }
  wss.on('connection',ws=>{
