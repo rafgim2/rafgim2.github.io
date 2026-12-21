@@ -11,6 +11,9 @@ const wsServer=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDefl
 const MAZO_ORIGINS=new Set(['https://a-contratiempo-rafa.skillfulsparrow64.chatgpt.site','https://rafgim2.github.io']);
 const mazoWs=new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
 require('./online-server.cjs')(mazoWs);
+const REBOTE_ORIGINS=new Set(['https://rebote-flash-rafa.skillfulsparrow64.chatgpt.site']);
+const reboteWs=new WebSocketServer({noServer:true,maxPayload:1024,perMessageDeflate:false});
+require('./rebote-online.cjs')(reboteWs);
 const NOTES=['Do grave','Re','Mi','Fa','Sol','La','Si','Do agudo'];
 const DELTAS=[-10,-9,-5,-3,-2,-1,1,2,3,5,9,10];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -153,11 +156,19 @@ const server=http.createServer((req,res)=>{
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':PROD?'https://a-contratiempo-rafa.skillfulsparrow64.chatgpt.site':'*'});
   return res.end(JSON.stringify({ok:true,game:'mazo-flash'}));
  }
+ if(req.method==='GET'&&req.url==='/rebote-flash/healthz'){
+  res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':PROD?'https://rebote-flash-rafa.skillfulsparrow64.chatgpt.site':'*'});
+  return res.end(JSON.stringify({ok:true,game:'rebote-flash'}));
+ }
  res.writeHead(404);res.end('Not found');
 });
 server.on('upgrade',(req,socket,head)=>{
  const origin=req.headers.origin||'';
  const dev=!PROD&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+ if(req.url==='/rebote-flash'){
+  if((!REBOTE_ORIGINS.has(origin)&&!dev)||reboteWs.clients.size>=48){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;}
+  reboteWs.handleUpgrade(req,socket,head,ws=>reboteWs.emit('connection',ws,req));return;
+ }
  if(req.url==='/mazo-flash'){
   if((!MAZO_ORIGINS.has(origin)&&!dev)||mazoWs.clients.size>=56){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return}
   mazoWs.handleUpgrade(req,socket,head,ws=>mazoWs.emit('connection',ws,req));
