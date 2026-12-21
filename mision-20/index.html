@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111936"><title>Misión 20 · Pizarra de 6.º B</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div class="shell">
+<header class="mast"><div class="brand"><div class="logo" aria-hidden="true">20</div><div><b>Misión 20</b><span>6.º B · PRIMER TRIMESTRE</span></div></div><div class="headtools"><button id="index" class="quiet" type="button">Preguntas</button><button id="resetTop" class="quiet reset-control" type="button">Reiniciar corrección</button><button id="full" class="quiet icon" type="button" aria-label="Pantalla completa" title="Pantalla completa">⛶</button></div></header>
+<main id="scene">
+  <article class="card" id="card">
+   <div class="banner"><span id="subjectIcon" class="subject-icon" aria-hidden="true"></span><div><strong id="subject"></strong><small id="topic"></small></div><span class="counter" id="counter"></span></div>
+   <div class="content" id="questionContent">
+    <h1 id="prompt" tabindex="-1"></h1><div id="reading" class="reading" hidden></div>
+    <div id="drawing" class="drawing" hidden>
+      <svg viewBox="0 0 360 112" role="img" aria-label="Circuit amb una pila, una bombeta i un interruptor">
+        <g fill="none" stroke="#92e5cc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M75 26H166 M210 26H290V91H100 M75 26V91H85"/><path d="M85 76v30 M100 80v23"/><path d="M166 26l31-18"/><circle cx="235" cy="91" r="20" fill="#192542"/><path d="m222 78 26 26m0-26-26 26" stroke-width="3"/><circle cx="166" cy="26" r="4" fill="#92e5cc"/><circle cx="210" cy="26" r="4" fill="#92e5cc"/></g>
+      </svg>
+    </div>
+    <div id="fields" class="fields"></div>
+    <div id="keypad" class="keypad" hidden aria-label="Teclado numérico"></div>
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+   </div>
+   <div class="content finish" id="finish" hidden><div class="medal" aria-hidden="true">★</div><h1 id="finishTitle" tabindex="-1">¡Misión completada!</h1><p id="summary"></p><button class="primary" id="again" type="button">Reiniciar corrección</button></div>
+  </article>
+</main>
+<footer class="actions"><button id="prev" class="quiet" type="button">Anterior</button><button id="check" class="primary" type="button">Comprobar</button><button id="next" class="quiet" type="button">Siguiente</button></footer>
+<div class="credits">© By Rafael Gimeno</div>
+</div>
+<dialog id="map"><form method="dialog"><button class="quiet closer">Cerrar</button></form><h2>Las 20 preguntas</h2><p>Elige una para volver a corregirla o continuar.</p><div id="mapList"></div></dialog>
+<dialog id="resetDialog" aria-labelledby="resetTitle"><h2 id="resetTitle">Reiniciar corrección</h2><p>Se borrarán las respuestas y los aciertos guardados en este navegador. Volverás a la pregunta 1.</p><div class="reset-buttons"><button id="resetNo" class="quiet" type="button" autofocus>Cancelar</button><button id="resetYes" class="danger" type="button">Sí, reiniciar</button></div></dialog>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<script src="questions.js"></script><script src="board.js"></script>
+</body></html>
