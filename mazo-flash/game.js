@@ -14,21 +14,35 @@ const magicTrack=victoryAudio($('audio-magic'),getAudioContext);
 const seriesVictory=victoryAudio($('audio-series'),getAudioContext);
 const sr={en:{'Primero en ganar 3 partidas':'First to 3 wins','Siguiente partida':'Next game','Series ganada':'Series won','CAMPEÓN DE LA SERIE':'SERIES CHAMPION','Tres victorias':'Three wins','Esperando la siguiente partida':'Waiting for the next game','Victorias de la serie':'Series wins','La primera persona que gana 3 partidas se lleva la serie.':'First player to win 3 games takes the series.'},zh:{'Primero en ganar 3 partidas':'先贏 3 場者獲勝','Siguiente partida':'下一場','Series ganada':'贏得系列賽','CAMPEÓN DE LA SERIE':'系列賽冠軍','Tres victorias':'三場勝利','Esperando la siguiente partida':'等待下一場','Victorias de la serie':'系列賽勝場','La primera persona que gana 3 partidas se lleva la serie.':'率先贏得 3 場的玩家獲得系列賽冠軍。'}};
 const activeVictory=()=>model?.seriesFinal?seriesVictory:victory;
-const MAGIC_FLIGHT_MS=2350, FINAL_FANFARE_AT=1.12; // seconds into vuelo-y-victoria-112.mp3
+const MAGIC_FLIGHT_MS=2350, FINAL_FANFARE_AT=1.12, SERIES_FANFARE_AT=.42; // audio cue points in seconds
 let finalFlightActive=false,flightHasFinalMix=false,cancelFlightCue,confettiFrame=0,finalLanding=null;
 function clearFlightCue(keepMix=false){
- if(!keepMix){magicTrack.stop();flightHasFinalMix=false;cancelAnimationFrame(confettiFrame);}
+ if(!keepMix){magicTrack.stop();seriesVictory.stop();flightHasFinalMix=false;cancelAnimationFrame(confettiFrame);}
  cancelFlightCue?.();cancelFlightCue=null;
 }
 function endMagicFocus(keepMix=false){
  finalFlightActive=false;delete $('board').dataset.magicFlight;clearFlightCue(keepMix);
 }
-function startMagicFocus(animate,grand=false){
+function startMagicFocus(animate,grand=false,player){
  finalFlightActive=true;
  if(animate)$('board').dataset.magicFlight='true';
  aud();
+ if(grand){
+  fillCelebration($('pile-art'));
+  const crown=()=>{
+   $('board').classList.add('series-finale');
+   if(model?.phase==='finishing')$('stageLabel').textContent=t('CAMPEÓN DE LA SERIE')+' · '+(player?.name||'');
+  };
+  if(sound&&unlocked){
+   flightHasFinalMix=true;seriesVictory.play();
+   syncConfetti(seriesVictory,SERIES_FANFARE_AT,780,crown);
+  }else{
+   crown();startConfetti();
+  }
+  return;
+ }
  if(sound&&unlocked){
-  if(animate&&!grand){
+  if(animate){
    fillCelebration($('pile-art')); // Prepare off-cue, so the first frame only has to reveal it.
    flightHasFinalMix=true;magicTrack.play();syncConfetti(magicTrack,FINAL_FANFARE_AT-.023,MAGIC_FLIGHT_MS+280);
   }
@@ -226,7 +240,7 @@ function passTurn(from,to){
 }
 function flyDeal(player,finale=false,grand=false){
  const canAnimate=player?.button&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&Element.prototype.animate;
- if(finale)startMagicFocus(!!canAnimate,grand);
+ if(finale)startMagicFocus(!!canAnimate,grand,player);
  if(!canAnimate)return finale?550:0;
  const from=player.button.querySelector('.hand-stack').getBoundingClientRect();
  const to=$('pile-art').getBoundingClientRect();
@@ -376,7 +390,7 @@ function clearWinnerCue(){
 function cueWinner(){
  if(winnerAnnounced)return;
  winnerAnnounced=true;endMagicFocus(true);aud();
- if(model?.seriesFinal || !flightHasFinalMix){
+ if(!flightHasFinalMix){
   const track=activeVictory();
   if(unlocked&&sound){track.play();syncConfetti(track,.012,320);}
   else startConfetti();
@@ -421,12 +435,12 @@ function finishAfterLanding(player,flight,practice,done,pileTotal){
   later(land,flight+120); // Backup for a throttled browser tab.
  }else if(flight>0)later(reveal,flight);else reveal();
 }
-function syncConfetti(track,offset,fallbackMs){
+function syncConfetti(track,offset,fallbackMs,accompany){
  if($('board').classList.contains('confetti-live'))return;
  cancelAnimationFrame(confettiFrame);
  const deadline=performance.now()+fallbackMs;
  const tick=now=>{
-  if(track.elapsed()>=offset||now>=deadline)startConfetti();
+  if(track.elapsed()>=offset||now>=deadline){accompany?.();startConfetti();}
   else confettiFrame=requestAnimationFrame(tick);
  };
  confettiFrame=requestAnimationFrame(tick);
