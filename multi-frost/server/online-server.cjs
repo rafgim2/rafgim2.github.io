@@ -17,6 +17,7 @@ const CHOICES = {
 const DEFAULT_PITCHES = {treble: ['do','re','mi','fa','sol'], bass: ['bdo3','bre3','bmi3','bfa3','bsol3']};
 const windows = {easy:2550, normal:1750, fast:1250};
 const MAX_PAYLOAD = 4096;
+const ROUND_LIMIT = 300_000;
 
 function attachMazo(wss, config = {}) {
   const maxRooms = config.maxRooms ?? 24;
@@ -24,6 +25,7 @@ function attachMazo(wss, config = {}) {
   const times = config.times ?? {};
   const rules = Promise.all([import('./mazo-shared/rules.mjs'),import('./mazo-shared/notes.mjs')]);
   const rooms = new Map(), clients = new Set();
+  const active = room => room.players.filter(p=>!p.out);
 
   function deliver(ws, payload) {
     if (ws.readyState !== 1) return;
@@ -40,14 +42,15 @@ function attachMazo(wss, config = {}) {
     const p = room.players.find(p => p.id===id);
     return {
       code:room.code,host:room.host,you:id,phase:room.phase,options:room.options,
-      players:room.players.map(({id,name,hand,ok,wrong,late,wins})=>({id,name,hand,ok,wrong,late,wins})),
+      players:room.players.map(({id,name,hand,ok,wrong,late,wins,out})=>({id,name,hand,ok,wrong,late,wins,out})),
       turn:room.turn,dealer:room.dealer,pile:room.pile,card,
       responders:[...room.responders],verdicts:room.verdicts,first:room.first,
       penalties:room.penalties,collected:room.collected,winner:room.winner,
       seriesTarget:room.seriesTarget,seriesChampion:room.seriesChampion,
       round:room.round,deadline:room.deadline,serverNow:Date.now(),
-      windowMs:reactionWindow(room),
-      inputs:Boolean(p && ((room.phase==='ready'&&room.options.draw==='manual'&&room.turn===id)
+      windowMs:reactionWindow(room),roundEndsAt:room.roundEndsAt||0,elimination:!!room.elimination,
+      knockout:!!room.knockout,outThisCard:room.outThisCard??null,outTied:!!room.outTied,
+      inputs:Boolean(p && !p.out && ((room.phase==='ready'&&!room.elimination&&room.options.draw==='manual'&&room.turn===id)
         || (room.phase==='react'&&!room.responders.includes(id)&&Date.now()<room.deadline)))
     };
   }
@@ -55,6 +58,19 @@ function attachMazo(wss, config = {}) {
     for (const p of room.players) deliver(p.ws,{type:'state',room:frame(room,p.id)});
   }
   function clear(room) { clearTimeout(room.timer); room.timer=null; }
+  function clearRoundClock(room){clearTimeout(room.roundClock);room.roundClock=null;}
+  function enterElimination(room,kick=true){
+    if(room.elimination||room.phase==='end'||room.phase==='lobby')return;
+    room.elimination=true;
+    if(kick&&room.phase==='ready')schedule(room,times.automatic??180,()=>deal(room));
+    publish(room);
+  }
+  function finish(room,p){
+    clear(room);clearRoundClock(room);
+    room.phase='end';room.winner=p.id;p.wins++;
+    if(room.seriesTarget>1&&p.wins>=room.seriesTarget)room.seriesChampion=p.id;
+    publish(room);
+  }
   function schedule(room,ms,fn) {
     clear(room);
     room.timer=setTimeout(()=>{
@@ -66,6 +82,7 @@ function attachMazo(wss, config = {}) {
   function resetRound(room) {
     room.card=null; room.responders=[]; room.verdicts={}; room.first=null;
     room.penalties=[]; room.collected=0; room.deadline=0;
+    room.knockout=false;room.outThisCard=null;room.outTied=false;
   }
   function reactionWindow(room) { return times.react ?? windows[room.options.pace]; }
   function shuffle(a) {
@@ -77,28 +94,30 @@ function attachMazo(wss, config = {}) {
     room.phase='ready';
     room.round++;
     publish(room);
-    if(room.options.draw==='auto') schedule(room,delay,()=>deal(room));
+    if(room.elimination||room.options.draw==='auto') schedule(room,delay,()=>deal(room));
   }
   function start(room) {
-    clear(room);
+    clear(room);clearRoundClock(room);
+    room.elimination=false;room.roundEndsAt=Date.now()+(times.roundLimit??ROUND_LIMIT);
+    room.roundClock=setTimeout(()=>{if(rooms.get(room.code)===room)enterElimination(room);},times.roundLimit??ROUND_LIMIT);
+    room.roundClock.unref?.();
     room.pile=0;room.dealer=null;room.winner=null;room.deck=[];room.previous='';
     room.turn=room.players[0].id;
-    for(const p of room.players) {p.hand=Number(room.options.hand);p.ok=0;p.wrong=0;p.late=0;}
+    for(const p of room.players) {p.hand=Number(room.options.hand);p.ok=0;p.wrong=0;p.late=0;p.out=false;}
     ready(room,times.initial ?? 850);
   }
   function deal(room) {
     if(room.phase!=='ready') return;
-    const index=room.players.findIndex(p=>p.id===room.turn);
-    if(index<0) return;
-    const played=room.players[index];
+    if(Date.now()>=room.roundEndsAt)enterElimination(room,false);
+    room.knockout=room.elimination;
+    const eligible=active(room),index=eligible.findIndex(p=>p.id===room.turn);
+    if(index<0)return;
+    const played=eligible[index];
     room.dealer=played.id;
-    room.turn=room.players[(index+1)%room.players.length].id;
-    played.hand--; room.pile++;
-    if(played.hand===0) {
-      room.phase='end'; room.winner=played.id; played.wins++;
-      if(room.seriesTarget>1 && played.wins>=room.seriesTarget) room.seriesChampion=played.id;
-      publish(room);
-      return;
+    room.turn=eligible[(index+1)%eligible.length].id;
+    if(!room.knockout){
+      played.hand--;room.pile++;
+      if(played.hand===0)return finish(room,played);
     }
     if(!room.deck.length) room.deck=shuffle(room.options.mode==='music'&&room.options.musicMode==='ear'
       ?[true,false,false,false,false]:[true,true,false,false]);
@@ -113,6 +132,23 @@ function attachMazo(wss, config = {}) {
     clear(room);
     room.phase='feedback'; room.deadline=0;
     const {truth}=room.card;
+    if(room.knockout){
+      const eligible=active(room);
+      let winner;
+      if(truth){
+        for(const p of eligible)if(room.responders.includes(p.id))p.ok++;
+        const slow=eligible.filter(p=>!room.responders.includes(p.id));
+        if(slow.length){
+          const out=slow[randomInt(slow.length)];out.out=true;out.late++;
+          room.outThisCard=out.id;room.outTied=slow.length>1;
+          if(room.turn===out.id)room.turn=eligible[(eligible.indexOf(out)+1)%eligible.length].id;
+          const remaining=active(room);if(remaining.length===1)winner=remaining[0];
+        }
+      }else for(const p of eligible)if(room.responders.includes(p.id))p.wrong++;
+      if(publishNow)publish(room);
+      schedule(room,times.feedback??1250,winner?()=>finish(room,winner):()=>ready(room));
+      return;
+    }
     const indices=room.responders.map(id=>room.players.findIndex(p=>p.id===id));
     const selected=room.rules.penalty(truth,room.players.length,indices);
     room.penalties=selected.map(index=>room.players[index].id);
@@ -129,8 +165,10 @@ function attachMazo(wss, config = {}) {
   }
   function press(room,id,token) {
     if(token!==undefined && (!Number.isSafeInteger(token)||token!==room.round)) return;
+    if(room.players.find(p=>p.id===id)?.out)return;
+    if(Date.now()>=room.roundEndsAt&&room.phase==='ready')enterElimination(room);
     if(room.phase==='ready') {
-      if(room.options.draw==='manual'&&room.turn===id) deal(room);
+      if(!room.elimination&&room.options.draw==='manual'&&room.turn===id) deal(room);
       return;
     }
     if(room.phase!=='react'||room.responders.includes(id)) return;
@@ -139,7 +177,7 @@ function attachMazo(wss, config = {}) {
     room.responders.push(id);
     room.verdicts[id]=truth?'correct':'wrong';
     if(truth&&room.first===null) room.first=id;
-    if(room.rules.reactionComplete(truth,room.players.length,room.responders.length)) resolve(room);
+    if(room.rules.reactionComplete(truth,active(room).length,room.responders.length)) resolve(room);
     else publish(room);
   }
   function cleanOptions(input,notes) {
@@ -164,7 +202,7 @@ function attachMazo(wss, config = {}) {
     return o;
   }
   function destroy(room) {
-    clear(room);
+    clear(room);clearRoundClock(room);
     rooms.delete(room.code);
     for(const p of room.players) {
       p.ws.mazo=null;
@@ -180,12 +218,13 @@ function attachMazo(wss, config = {}) {
     if(!member) return;
     const room=member.room;
     room.players=room.players.filter(p=>p.id!==member.id);
-    if(!room.players.length) {clear(room); rooms.delete(room.code);return;}
+    if(!room.players.length) {clear(room);clearRoundClock(room); rooms.delete(room.code);return;}
     // The already-published podium is immutable when players leave after the final.
     if(room.seriesChampion!==null) return;
     if(room.host===member.id) room.host=room.players[0].id;
     if(room.seriesTarget>1) for(const p of room.players) {p.wins=0;p.hand=0;p.ok=0;p.wrong=0;p.late=0;}
-    clear(room);
+    clear(room);clearRoundClock(room);
+    room.elimination=false;room.roundEndsAt=0;
     resetRound(room);
     room.phase='lobby'; room.turn=null; room.dealer=null; room.winner=null; room.pile=0;
     room.lastAt=Date.now();
@@ -228,7 +267,7 @@ function attachMazo(wss, config = {}) {
         if(room.seriesChampion!==null) return error(ws,'series_complete','La serie ha terminado. Cread una sala nueva para otra.');
         if(room.phase!=='lobby'&&(room.seriesTarget>1||room.phase!=='end')) return error(ws,'in_progress','La partida o la serie ya ha empezado.');
         if(room.players.length>=8) return error(ws,'room_full','La sala está llena.');
-        if(room.phase==='end') {room.phase='lobby';room.winner=null;room.turn=null;room.dealer=null;room.pile=0;resetRound(room);}
+        if(room.phase==='end') {room.phase='lobby';room.elimination=false;room.roundEndsAt=0;room.winner=null;room.turn=null;room.dealer=null;room.pile=0;resetRound(room);}
       }
       addPlayer(room,ws,m.name);
       return;
@@ -279,7 +318,7 @@ function attachMazo(wss, config = {}) {
   cleanup.unref?.();
   wss.once('close',()=>{
     clearInterval(cleanup);
-    for(const r of rooms.values()) clear(r);
+    for(const r of rooms.values()){clear(r);clearRoundClock(r);}
     rooms.clear();
   });
 }
