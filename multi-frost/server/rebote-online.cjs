@@ -4,13 +4,14 @@ const {randomInt,randomUUID}=require('node:crypto');
 module.exports=function attachRebote(wss,opts={}){
  const roundMs=opts.roundMs??30_000, between=opts.between??4000, reconnectMs=opts.reconnectMs??35_000;
  const goldenMs=opts.goldenMs??12_000, tieMs=opts.tieMs??400, leadMs=opts.leadMs??650;
+ const winsToChampion=3;
  const capacity=opts.capacity??16, rooms=new Map(), clients=new Set();
  const emit=(ws,message)=>{if(ws?.readyState!==1)return;if(ws.bufferedAmount>64_000){ws.terminate();return;}ws.send(JSON.stringify(message));};
  const error=(ws,code,message)=>emit(ws,{t:'error',code,message});
  function publish(room){
   for(const p of room.players){
    if(!p.ws)continue;
-   emit(p.ws,{t:'state',room:{code:room.code,phase:room.phase,kind:room.kind,max:room.max,obstacles:room.obstacles,round:room.round,roundId:room.roundId,startAt:room.startAt,finishAt:room.finishAt,nextAt:room.nextAt,golden:room.golden,eligible:room.eligible,goldenAttempt:room.goldenAttempt,decision:room.decision,serverNow:Date.now(),selfId:p.id,hostId:room.hostId,winnerId:room.winnerId,roundWinnerId:room.roundWinnerId,players:room.players.map(x=>({id:x.id,index:x.index,score:x.score,scoreAt:x.scoreAt,wins:x.wins,connected:!!x.ws}))}});
+   emit(p.ws,{t:'state',room:{code:room.code,phase:room.phase,kind:room.kind,max:room.max,obstacles:room.obstacles,winsToChampion,round:room.round,roundId:room.roundId,startAt:room.startAt,finishAt:room.finishAt,nextAt:room.nextAt,golden:room.golden,eligible:room.eligible,goldenAttempt:room.goldenAttempt,decision:room.decision,serverNow:Date.now(),selfId:p.id,hostId:room.hostId,winnerId:room.winnerId,roundWinnerId:room.roundWinnerId,players:room.players.map(x=>({id:x.id,index:x.index,score:x.score,scoreAt:x.scoreAt,wins:x.wins,connected:!!x.ws}))}});
   }
  }
  function distribute(room,ms,callback){
@@ -87,9 +88,9 @@ module.exports=function attachRebote(wss,opts={}){
   if(room.phase!=='playing')return;
   clearTimeout(room.timer);
   if(winner)winner.wins++;
-  const champion=room.players.find(p=>p.wins>=2);
+  const champion=room.players.find(p=>p.wins>=winsToChampion);
   room.decision=decision;room.roundWinnerId=winner?.id??null;room.nextAt=null;room.touched=Date.now();
-  if(champion||room.round>=3){room.phase='finished';room.winnerId=champion?.id??null;}
+  if(champion){room.phase='finished';room.winnerId=champion.id;}
   else{room.phase='round';room.winnerId=room.roundWinnerId;room.nextAt=Date.now()+between;distribute(room,between,startRound);}
   publish(room);
  }
