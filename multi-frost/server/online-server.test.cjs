@@ -162,3 +162,48 @@ test('starts with three cards by default and supports 3, 6 and 12',async t=>{
     a.ws.terminate();b.ws.terminate();
   }
 });
+
+test('first to three permits four earlier rematches, then locks the final podium',async t=>{
+  const {connect}=await kit(t,{react:125,feedback:25});
+  const a=await connect(), b=await connect(), guest=await connect();
+  a.send({type:'create',name:'Ana',options:{series:'three',draw:'manual',hand:3}});
+  const lobby=(await a.get(state('lobby'))).room;
+  b.send({type:'join',name:'Biel',code:lobby.code});
+  const joined=(await b.get(state('lobby'))).room;
+  await a.get(state('lobby',r=>r.players.length===2));
+  assert.equal(lobby.options.series,'three');assert.equal(lobby.seriesTarget,3);
+  assert.equal(lobby.seriesChampion,null);
+  const clients=new Map([[lobby.you,a],[joined.you,b]]);
+  let lastRound=0;
+  let wins=[0,0];
+  const order=[lobby.you,joined.you,lobby.you,joined.you,lobby.you];
+  for(let game=0;game<order.length;game++){
+    const expected=order[game];
+    a.send({type:'start'});
+    for(let i=0;i<9;i++){
+      const ready=(await a.get(state('ready',r=>r.round>lastRound))).room;
+      lastRound=ready.round;
+      if(i===0) assert.deepEqual(ready.players.map(p=>p.wins),wins);
+      clients.get(ready.turn).send({type:'press',round:lastRound});
+      const card=(await a.get(m=>m.type==='state'&&m.room.round===lastRound&&['react','end'].includes(m.room.phase))).room;
+      if(card.phase==='end'){
+        assert.equal(card.winner,expected);
+        wins=expected===lobby.you?[wins[0]+1,wins[1]]:[wins[0],wins[1]+1];
+        assert.deepEqual(card.players.map(p=>p.wins),wins);
+        assert.equal(card.seriesChampion,game===4?expected:null);
+        break;
+      }
+      assert.ok(i<8,'expected a winner before nine cards');
+      if(card.card.a*card.card.b===card.card.rhs) clients.get(expected).send({type:'press',round:lastRound});
+      await a.get(state('feedback',r=>r.round===lastRound));
+    }
+    if(game===0){
+      guest.send({type:'join',name:'Tarde',code:lobby.code});
+      await guest.get(codeIs('in_progress'));
+    }
+  }
+  assert.deepEqual(wins,[3,2]);
+  a.send({type:'start'});await a.get(codeIs('series_complete'));
+  guest.send({type:'join',name:'Tarde',code:lobby.code});
+  await guest.get(codeIs('series_complete'));
+});
