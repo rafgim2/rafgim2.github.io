@@ -5,14 +5,14 @@ const {randomInt} = require('node:crypto');
 const DEFAULTS = {
   mode: 'tables', musicMode: 'reading', clef: 'treble', level: 'octave',
   notation: 'latin', staff: 'name', tables: 'all', limit: '20',
-  draw: 'auto', hand: '3', pace: 'normal', series: 'one'
+  draw: 'auto', hand: '3', pace: 'normal', series: 'three'
 };
 const CHOICES = {
   mode: ['tables','arithmetic','music'], musicMode: ['reading','ear'],
   clef: ['treble','bass'], level: ['natural','octave','chromatic'],
   notation: ['latin','american'], staff: ['name','only'], tables: ['all','low','high'],
-  limit: ['20','40','60','100'], draw: ['manual','auto'], hand: ['3','6','12'],
-  pace: ['easy','normal','fast'], series: ['one','three']
+  limit: ['20','40','60','100'], draw: ['manual','auto'],
+  pace: ['easy','normal','fast']
 };
 const DEFAULT_PITCHES = {treble: ['do','re','mi','fa','sol'], bass: ['bdo3','bre3','bmi3','bfa3','bsol3']};
 const windows = {easy:2550, normal:1750, fast:1250};
@@ -42,14 +42,14 @@ function attachMazo(wss, config = {}) {
     const p = room.players.find(p => p.id===id);
     return {
       code:room.code,host:room.host,you:id,phase:room.phase,options:room.options,
-      players:room.players.map(({id,name,hand,ok,wrong,late,wins,out})=>({id,name,hand,ok,wrong,late,wins,out})),
+      players:room.players.map(({id,hand,ok,wrong,late,wins,out},i)=>({id,name:'Jugador '+(i+1),hand,ok,wrong,late,wins,out})),
       turn:room.turn,dealer:room.dealer,pile:room.pile,card,
       responders:[...room.responders],verdicts:room.verdicts,first:room.first,
       penalties:room.penalties,collected:room.collected,winner:room.winner,
       seriesTarget:room.seriesTarget,seriesChampion:room.seriesChampion,
       round:room.round,deadline:room.deadline,serverNow:Date.now(),
       windowMs:reactionWindow(room),roundEndsAt:room.roundEndsAt||0,elimination:!!room.elimination,
-      knockout:!!room.knockout,outThisCard:room.outThisCard??null,outTied:!!room.outTied,
+      knockout:!!room.knockout,outThisCardIds:room.outThisCardIds,
       inputs:Boolean(p && !p.out && ((room.phase==='ready'&&!room.elimination&&room.options.draw==='manual'&&room.turn===id)
         || (room.phase==='react'&&!room.responders.includes(id)&&Date.now()<room.deadline)))
     };
@@ -67,8 +67,8 @@ function attachMazo(wss, config = {}) {
   }
   function finish(room,p){
     clear(room);clearRoundClock(room);
-    room.phase='end';room.winner=p.id;p.wins++;
-    if(room.seriesTarget>1&&p.wins>=room.seriesTarget)room.seriesChampion=p.id;
+    room.phase='end';room.winner=p?.id??null;
+    if(p){p.wins++;if(p.wins>=room.seriesTarget)room.seriesChampion=p.id;}
     publish(room);
   }
   function schedule(room,ms,fn) {
@@ -82,7 +82,7 @@ function attachMazo(wss, config = {}) {
   function resetRound(room) {
     room.card=null; room.responders=[]; room.verdicts={}; room.first=null;
     room.penalties=[]; room.collected=0; room.deadline=0;
-    room.knockout=false;room.outThisCard=null;room.outTied=false;
+    room.knockout=false;room.outThisCardIds=[];
   }
   function reactionWindow(room) { return times.react ?? windows[room.options.pace]; }
   function shuffle(a) {
@@ -139,14 +139,16 @@ function attachMazo(wss, config = {}) {
         for(const p of eligible)if(room.responders.includes(p.id))p.ok++;
         const slow=eligible.filter(p=>!room.responders.includes(p.id));
         if(slow.length){
-          const out=slow[randomInt(slow.length)];out.out=true;out.late++;
-          room.outThisCard=out.id;room.outTied=slow.length>1;
-          if(room.turn===out.id)room.turn=eligible[(eligible.indexOf(out)+1)%eligible.length].id;
-          const remaining=active(room);if(remaining.length===1)winner=remaining[0];
+          for(const p of slow){p.out=true;p.late++;}
+          room.outThisCardIds=slow.map(p=>p.id);
+          const remaining=active(room);
+          if(remaining.length<=1)winner=remaining[0]??null;
+          const start=eligible.findIndex(p=>p.id===room.turn);
+          if(remaining.length&&eligible[start]?.out)room.turn=eligible.slice(start).concat(eligible).find(p=>!p.out).id;
         }
       }else for(const p of eligible)if(room.responders.includes(p.id))p.wrong++;
       if(publishNow)publish(room);
-      schedule(room,times.feedback??1250,winner?()=>finish(room,winner):()=>ready(room));
+      schedule(room,times.feedback??1250,winner===undefined?()=>ready(room):()=>finish(room,winner));
       return;
     }
     const indices=room.responders.map(id=>room.players.findIndex(p=>p.id===id));
@@ -237,12 +239,9 @@ function attachMazo(wss, config = {}) {
     }
     return null;
   }
-  function addPlayer(room,ws,raw) {
+  function addPlayer(room,ws) {
     const id=room.nextId++;
-    const name=typeof raw==='string'
-      ? Array.from(raw.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'').trim().replace(/\s+/gu,' ')).slice(0,18).join('')
-      : '';
-    room.players.push({id,ws,name:name || 'Jugador '+id,hand:0,ok:0,wrong:0,late:0,wins:0});
+    room.players.push({id,ws,hand:0,ok:0,wrong:0,late:0,wins:0});
     ws.mazo={room,id};
     if(room.host===null) room.host=id;
     room.lastAt=Date.now(); publish(room);
@@ -259,17 +258,16 @@ function attachMazo(wss, config = {}) {
         const options=cleanOptions(m.options,notes);
         room={code,options,rules:shared,players:[],nextId:1,host:null,
           phase:'lobby',turn:null,dealer:null,pile:0,round:0,winner:null,
-          seriesTarget:options.series==='three'?3:1,seriesChampion:null,lastAt:Date.now(),timer:null};
+          seriesTarget:3,seriesChampion:null,lastAt:Date.now(),timer:null};
         resetRound(room);rooms.set(code,room);
       } else {
         const code=typeof m.code==='string'?m.code.trim():String(m.code??'');
         if(!/^\d{6}$/.test(code)||!(room=rooms.get(code))) return error(ws,'room_missing','No encuentro esa sala.');
         if(room.seriesChampion!==null) return error(ws,'series_complete','La serie ha terminado. Cread una sala nueva para otra.');
-        if(room.phase!=='lobby'&&(room.seriesTarget>1||room.phase!=='end')) return error(ws,'in_progress','La partida o la serie ya ha empezado.');
+        if(room.phase!=='lobby') return error(ws,'in_progress','La partida o la serie ya ha empezado.');
         if(room.players.length>=8) return error(ws,'room_full','La sala está llena.');
-        if(room.phase==='end') {room.phase='lobby';room.elimination=false;room.roundEndsAt=0;room.winner=null;room.turn=null;room.dealer=null;room.pile=0;resetRound(room);}
       }
-      addPlayer(room,ws,m.name);
+      addPlayer(room,ws);
       return;
     }
     if(m.type==='leave') return depart(ws,true);
