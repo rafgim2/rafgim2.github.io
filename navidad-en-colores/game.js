@@ -7,35 +7,6 @@ const STORAGE='navidad-en-colores-v1-';
 let current=-1,selected='#e63c47',chosenName='Rojo',labels=null,shades=null,imageData=null,paletteData=new Map(),undo=[],redo=[],loading=false,token=0,sparkTimer;
 const images=window.COLOR_ART||[];
 const records=new Map();
-// The music starts on a real user gesture, as required by mobile browsers.
-const music=$('backgroundMusic'),musicButton=$('music'),musicKey='navidad-en-colores-music-enabled';
-let musicEnabled=true,musicStarted=false;
-try{musicEnabled=localStorage.getItem(musicKey)!=='off'}catch{}
-music.volume=.7;
-function renderMusicButton(){
- const label=musicEnabled?'Silenciar música':'Activar música';
- musicButton.textContent=musicEnabled?'♫':'🔇';
- musicButton.setAttribute('aria-pressed',String(musicEnabled));
- musicButton.setAttribute('aria-label',label);
- musicButton.title=label;
-}
-function startMusic(){
- if(!musicEnabled||document.hidden)return;
- musicStarted=true;
- if(music.paused){const p=music.play();if(p&&typeof p.catch==='function')p.catch(()=>{})}
-}
-musicButton.addEventListener('click',()=>{
- musicEnabled=!musicEnabled;
- try{localStorage.setItem(musicKey,musicEnabled?'on':'off')}catch{}
- if(musicEnabled)startMusic();else music.pause();
- renderMusicButton();
-});
-document.addEventListener('visibilitychange',()=>{
- if(document.hidden)music.pause();else if(musicStarted)startMusic();
-});
-window.addEventListener('pagehide',()=>music.pause());
-renderMusicButton();
-
 function readRecord(id){if(records.has(id))return records.get(id);let saved={};try{const x=JSON.parse(localStorage.getItem(STORAGE+id));if(x&&typeof x==='object'&&!Array.isArray(x))saved=x}catch{}records.set(id,saved);return saved}
 function persist(){if(current<0)return;const data=Object.fromEntries(paletteData);records.set(current,data);try{localStorage.setItem(STORAGE+current,JSON.stringify(data))}catch{}}
 function gallery(){
@@ -81,7 +52,6 @@ function segment(data,w,h){
 function loadImage(src){return new Promise((resolve,reject)=>{const a=new Image();a.onload=()=>resolve(a);a.onerror=reject;a.src=src})}
 async function openScene(id){
  if(!images[id]){$('status').textContent='Este dibujo no está disponible.';return}
- startMusic();
  const request=++token;current=id;labels=null;shades=null;imageData=null;undo=[];redo=[];paletteData=new Map();loading=true;
  $('galleryView').hidden=true;$('editorView').hidden=false;$('sceneNumber').textContent='DIBUJO '+(id+1)+' DE '+titles.length;$('sceneTitle').textContent=titles[id];
  $('loading').hidden=false;updateButtons();window.scrollTo({top:0,behavior:'instant'});$('status').textContent='Preparando el dibujo…';
