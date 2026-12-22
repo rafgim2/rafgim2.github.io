@@ -3,7 +3,7 @@ const {$,ns}={ $:s=>document.querySelector(s),ns:"http://www.w3.org/2000/svg"};
 const {W,H,INSET,LAUNCH_Y,MIN_Y,MAX_Y,TARGET_RADIUS,clamp,incomingX,drawBounds,obstacleLayout,launchPath,layoutPath,positionAt}=Rebound;
 const opts=$("#options"), welcome=$("#welcome"), match=$("#match"), mount=$("#lanes"), clock=$("#clock");
 const results=$("#results"), roundCallout=$("#round-callout"), roundCalloutText=$("#round-callout span"), firstInstruction="Mira la flecha y dibuja una rampa para desviar la bola.";
-const FLIGHT_SPEED=.730, ROUND_MS=45_000, ROUND_BREAK_MS=3_000, WINS_TO_CHAMPION=1, ROUND_INTRO_MS=550, FINAL_MS=4000;
+const FLIGHT_SPEED=.730, ROUND_MS=45_000, ROUND_BREAK_MS=3_000, WINS_TO_CHAMPION=1, ROUND_INTRO_MS=550, FINAL_MS=5000;
 const DRAW_INSET=36, TIE_MS=400, GOLDEN_MS=12000, GOLDEN_WINDOW=400;
 let golden=null;
 const scoredAt=row=>typeof row.scoreAt==="number"&&Number.isFinite(row.scoreAt);

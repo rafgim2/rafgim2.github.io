@@ -44,3 +44,28 @@ body[data-screen=home] :is(#nav,#rqJourneyTrail,.rq-subjects){display:none}
 .rq-name-step label{display:block;font-size:clamp(1.65rem,6vw,2.4rem);font-weight:900;letter-spacing:-.03em}
 .rq-name-step .rq-name{width:100%;min-height:49px}
 .rq-name-step .primary{min-height:49px}
+
+/* Biblioteca: acceso directo y fichas de estudio por asignatura. */
+.rq-menu-actions{gap:10px;flex-wrap:wrap;align-items:stretch}
+.rq-menu-actions .rq-library-button{min-width:min(100%,240px);min-height:51px;font-size:1.04rem;background:#22234a;color:#c2faff;border-color:#76dadd;font-weight:850}
+.rq-library-button:hover{background:#304568}
+.rq-menu-actions #rqResetProgress{flex-basis:auto;align-self:center}
+body[data-screen=learn] #rqJourneyTrail{display:none}
+.rq-library-head{margin-bottom:20px}.rq-library-kicker{font-size:.77rem;letter-spacing:.13em;color:var(--accent);font-weight:850}
+.rq-library h2{margin:.25em 0;font-size:clamp(1.45rem,3.8vw,2.4rem)}
+.rq-library h3{margin:1rem 0 .45rem;font-size:1rem;color:var(--accent)}
+.rq-library-head p,.rq-study-body p{line-height:1.55}
+.rq-study-topics{display:grid;gap:10px;margin-bottom:20px}
+.rq-study-topic{margin:0;border:1px solid #65648b;border-radius:16px;background:#1a203a;overflow:hidden}
+.rq-study-topic summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;min-height:52px;padding:14px 17px;color:#f4f1ff;font-size:clamp(1rem,2.2vw,1.15rem);font-weight:850;list-style:none}
+.rq-study-topic summary::-webkit-details-marker{display:none}
+.rq-study-topic summary::after{content:"＋";color:var(--accent);font-size:1.15rem;flex:none}
+.rq-study-topic[open]{border-color:var(--accent)}
+.rq-study-topic[open] summary{background:#2b3153;border-bottom:1px solid #5b6280}
+.rq-study-topic[open] summary::after{content:"−"}
+.rq-study-body{padding:0 16px 16px;color:#e5e9fb}
+.rq-study-example{border-radius:11px;background:#10172b;border:1px solid #414b65;padding:10px 12px;margin:9px 0}
+.rq-study-example strong{font-size:.98rem}.rq-study-example p{margin:5px 0 0;color:#d4dced;font-size:.94rem}
+.rq-study-answer{color:#a7f8d1;font-weight:850}
+#rqLibraryBack{width:100%;margin-top:5px}
+@media(max-width:720px){.rq-menu-actions .primary,.rq-menu-actions .rq-library-button{flex:1 1 43%;min-width:0;width:auto}.rq-menu-actions #rqResetProgress{flex-basis:100%}.rq-study-topic summary{padding:12px}.rq-study-body{padding:0 12px 12px}}
