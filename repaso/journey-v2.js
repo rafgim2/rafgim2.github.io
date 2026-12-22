@@ -1,9 +1,12 @@
-/* Four anonymous subject challenges; progress lives only in this browser tab. */
-const RQ_ROUTE=['es','va','math','medi'],RQ_PASS=7,RQ_SESSION_KEY='repasoQuest_journey_v2';
+/* Four anonymous subject challenges; progress stays on this device until reset. */
+const RQ_ROUTE=['es','va','math','medi'],RQ_PASS=6,RQ_SESSION_KEY='repasoQuest_journey_v2';
 const rqNewProgress=()=>({seen:{},passing:{}});
 function rqReadSession(){
  try{
-  const x=JSON.parse(sessionStorage.getItem(RQ_SESSION_KEY)), clean=rqNewProgress();
+  let raw=null;
+  try{raw=localStorage.getItem(RQ_SESSION_KEY)}catch{}
+  if(raw===null)raw=sessionStorage.getItem(RQ_SESSION_KEY);
+  const x=JSON.parse(raw), clean=rqNewProgress();
   for(const key of RQ_ROUTE){
    if(Array.isArray(x?.seen?.[key]))clean.seen[key]=x.seen[key].filter(id=>typeof id==='string');
    if(Number.isInteger(x?.passing?.[key])&&x.passing[key]>=RQ_PASS&&x.passing[key]<=10)clean.passing[key]=x.passing[key];
@@ -12,9 +15,14 @@ function rqReadSession(){
  }catch{return rqNewProgress()}
 }
 let rqProgress=rqReadSession();
+rqSaveSession();
 try{sessionStorage.removeItem('repasoQuest_journey_v1')}catch{}
 try{for(const key of Object.keys(localStorage))if(key.startsWith('rqCompetition_rank_'))localStorage.removeItem(key)}catch{}
-function rqSaveSession(){try{sessionStorage.setItem(RQ_SESSION_KEY,JSON.stringify(rqProgress))}catch{}}
+function rqSaveSession(){
+ const data=JSON.stringify(rqProgress);
+ try{localStorage.setItem(RQ_SESSION_KEY,data);try{sessionStorage.removeItem(RQ_SESSION_KEY)}catch{}}
+ catch{try{sessionStorage.setItem(RQ_SESSION_KEY,data)}catch{}}
+}
 function rqResetSession(){rqProgress=rqNewProgress();rqSaveSession()}
 function rqAsked(){return new Set(rqProgress.seen[subject]??[])}
 function rqNoteQuestion(q){
@@ -33,8 +41,20 @@ function rqTrail(){
    const badge=document.createElement('span');badge.className='rq-pass-badge';badge.textContent='✓ Superada';b.append(badge);
   }
  });
- const count=RQ_ROUTE.filter(l=>(rqProgress.passing[l]??0)>=RQ_PASS).length;
- document.querySelector('#rqJourneyTrail').textContent=rqLabel('Bota de Oro: '+count+'/4 asignaturas superadas · Consigue al menos 7 de 10 en cada una.','Bota d’Or: '+count+'/4 assignatures superades · Aconseguix almenys 7 de 10 en cada una.');
+ const earned=RQ_ROUTE.filter(l=>(rqProgress.passing[l]??0)>=RQ_PASS);
+ const count=earned.length;
+ const strip=document.querySelector('#rqEarned');
+ if(strip){
+ strip.replaceChildren();
+ for(const l of earned){
+  const badge=document.createElement('span');
+  badge.className='rq-earned-badge';
+  badge.textContent='✓ '+subjects[l].name+' · Superada';
+  strip.append(badge);
+ }
+ strip.hidden=!count;
+ }
+ document.querySelector('#rqJourneyTrail').textContent=rqLabel('Bota de Oro: '+count+'/4 asignaturas superadas · Consigue al menos 6 de 10 en cada una.','Bota d’Or: '+count+'/4 assignatures superades · Aconseguix almenys 6 de 10 en cada una.');
 }
 function rqMix(pool,n){
  const grouped=new Map();
@@ -67,7 +87,7 @@ function rqStageResult(){
  const passed=(p.passing[subject]??0)>=RQ_PASS;
  if(hits>=RQ_PASS)panel.textContent=rqLabel('¡Asignatura superada!','Assignatura superada!');
  else if(passed)panel.textContent=rqLabel('Conservas tu mejor nota: '+p.passing[subject]+'/10.','Conserves la teua millor nota: '+p.passing[subject]+'/10.');
- else panel.textContent=rqLabel('Necesitas 7 aciertos de 10. Puedes repetir con preguntas nuevas.','Necessites 7 encerts de 10. Pots repetir amb preguntes noves.');
+ else panel.textContent=rqLabel('Necesitas 6 aciertos de 10. Puedes repetir con preguntas nuevas.','Necessites 6 encerts de 10. Pots repetir amb preguntes noves.');
  const again=document.createElement('button');again.id='rqReplayStage';again.type='button';again.textContent=passed?rqLabel('Repetir para mejorar','Repetir per millorar'):rqLabel('Volver a intentar','Tornar a intentar-ho');
  again.onclick=rqStartStage;actions.prepend(again);
  if(next&&passed){
