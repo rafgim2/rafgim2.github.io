@@ -3,6 +3,7 @@ const {randomInt,randomUUID}=require('node:crypto');
 
 module.exports=function attachRebote(wss,opts={}){
  const roundMs=opts.roundMs??30_000, between=opts.between??3000, reconnectMs=opts.reconnectMs??35_000;
+ const singleMs=opts.singleMs??45_000;
  const goldenMs=opts.goldenMs??12_000, tieMs=opts.tieMs??400, leadMs=opts.leadMs??650;
  const winsToChampion=3;
  const capacity=opts.capacity??16, rooms=new Map(), clients=new Set();
@@ -11,7 +12,7 @@ module.exports=function attachRebote(wss,opts={}){
  function publish(room){
   for(const p of room.players){
    if(!p.ws)continue;
-   emit(p.ws,{t:'state',room:{code:room.code,phase:room.phase,kind:room.kind,max:room.max,obstacles:room.obstacles,winsToChampion,round:room.round,roundId:room.roundId,startAt:room.startAt,finishAt:room.finishAt,nextAt:room.nextAt,golden:room.golden,eligible:room.eligible,goldenAttempt:room.goldenAttempt,decision:room.decision,serverNow:Date.now(),selfId:p.id,hostId:room.hostId,winnerId:room.winnerId,roundWinnerId:room.roundWinnerId,players:room.players.map(x=>({id:x.id,index:x.index,score:x.score,scoreAt:x.scoreAt,wins:x.wins,connected:!!x.ws}))}});
+   emit(p.ws,{t:'state',room:{code:room.code,phase:room.phase,kind:room.kind,max:room.max,obstacles:room.obstacles,single:room.single,winsToChampion:room.single?1:winsToChampion,round:room.round,roundId:room.roundId,startAt:room.startAt,finishAt:room.finishAt,nextAt:room.nextAt,golden:room.golden,eligible:room.eligible,goldenAttempt:room.goldenAttempt,decision:room.decision,serverNow:Date.now(),selfId:p.id,hostId:room.hostId,winnerId:room.winnerId,roundWinnerId:room.roundWinnerId,players:room.players.map(x=>({id:x.id,index:x.index,score:x.score,scoreAt:x.scoreAt,wins:x.wins,connected:!!x.ws}))}});
   }
  }
  function distribute(room,ms,callback){
@@ -53,11 +54,11 @@ module.exports=function attachRebote(wss,opts={}){
  }
  function startRound(room){
   if(room.players.length<2)return;
-  room.phase='playing';room.round++;room.roundId=randomUUID();room.startAt=Date.now()+leadMs;room.finishAt=room.startAt+roundMs;room.nextAt=null;room.winnerId=null;room.roundWinnerId=null;
+  room.phase='playing';room.round++;room.roundId=randomUUID();room.startAt=Date.now()+leadMs;room.finishAt=room.startAt+(room.single?singleMs:roundMs);room.nextAt=null;room.winnerId=null;room.roundWinnerId=null;
   room.golden=false;room.eligible=[];room.goldenAttempt=0;room.decision=null;
   room.goldenHits=null;room.goldenCutoff=null;
   for(const p of room.players){p.score=0;p.scoreAt=null;}
-  room.touched=Date.now();publish(room);distribute(room,leadMs+roundMs,finishOnPoints);
+  room.touched=Date.now();publish(room);distribute(room,leadMs+(room.single?singleMs:roundMs),finishOnPoints);
  }
  function finishOnPoints(room){
   if(room.phase!=='playing'||room.golden)return;
@@ -68,8 +69,10 @@ module.exports=function attachRebote(wss,opts={}){
    const earliest=Math.min(...leaders.map(p=>p.scoreAt));
    const closeLeaders=leaders.filter(p=>p.scoreAt-earliest<=tieMs);
    if(closeLeaders.length===1){awardRound(room,closeLeaders[0],'speed');return;}
+   if(room.single){awardRound(room,null,'tie');return;}
    startGolden(room,closeLeaders.map(p=>p.id),1);return;
   }
+  if(room.single){awardRound(room,null,'tie');return;}
   startGolden(room,leaders.map(p=>p.id),1);
  }
  function startGolden(room,eligible,attempt){
@@ -90,7 +93,8 @@ module.exports=function attachRebote(wss,opts={}){
   if(winner)winner.wins++;
   const champion=room.players.find(p=>p.wins>=winsToChampion);
   room.decision=decision;room.roundWinnerId=winner?.id??null;room.nextAt=null;room.touched=Date.now();
-  if(champion){room.phase='finished';room.winnerId=champion.id;}
+  if(room.single){room.phase='finished';room.winnerId=winner?.id??null;}
+  else if(champion){room.phase='finished';room.winnerId=champion.id;}
   else{room.phase='round';room.winnerId=room.roundWinnerId;room.nextAt=Date.now()+between;distribute(room,between,startRound);}
   publish(room);
  }
@@ -101,7 +105,7 @@ module.exports=function attachRebote(wss,opts={}){
    if(m.t==='create'){
     if(rooms.size>=capacity)return error(ws,'capacity','No hay sitio para más salas ahora mismo.');
     const code=allocate();if(!code)return error(ws,'capacity','No se pudo reservar un código.');
-    const room={code,players:[],phase:'lobby',round:0,roundId:null,startAt:null,finishAt:null,nextAt:null,winnerId:null,roundWinnerId:null,golden:false,eligible:[],goldenAttempt:0,decision:null,touched:now,kind:['times','mixed','notes'].includes(m.kind)?m.kind:'times',max:[20,40,60,100].includes(m.max)?m.max:20,obstacles:m.obstacles===true};
+    const room={code,players:[],phase:'lobby',round:0,roundId:null,startAt:null,finishAt:null,nextAt:null,winnerId:null,roundWinnerId:null,golden:false,eligible:[],goldenAttempt:0,decision:null,touched:now,kind:['times','mixed','notes'].includes(m.kind)?m.kind:'times',max:[20,40,60,100].includes(m.max)?m.max:20,obstacles:m.obstacles===true,single:m.single===true};
     rooms.set(code,room);room.hostId=null;enter(ws,room);return;
    }
    if((m.t==='join'||m.t==='resume')&&typeof m.code==='string'&&/^\d{6}$/.test(m.code)){
@@ -112,7 +116,8 @@ module.exports=function attachRebote(wss,opts={}){
      if(p.ws&&p.ws!==ws){const old=p.ws;old.member=null;old.close(1000);}
      bind(ws,room,p);return;
     }
-    if(room.phase!=='lobby')return error(ws,'started','Esta serie ya ha empezado.');
+    if(room.single!==(m.single===true))return error(ws,'version','Esta sala usa otra versión de Rebote Flip. Actualizad la página o cread otra sala.');
+    if(room.phase!=='lobby')return error(ws,'started','Esta partida ya ha empezado.');
     if(room.players.length>=4)return error(ws,'full','La sala ya tiene cuatro jugadores.');
     enter(ws,room);return;
    }
