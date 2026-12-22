@@ -601,25 +601,27 @@ function roundConfetti(active,ink){
   }
 }
 function resultView(stage,rows,winner,opts={}){
-  const final=stage==="series", individual=!final&&Boolean(winner);
+  const final=stage==="series", individual=Boolean(winner);
   ReboundAudio.setMusic(final?"finished":"result");
   results.dataset.stage=stage;results.dataset.victory=String(Boolean(winner));
   results.dataset.individual=String(individual);roundConfetti(individual,individual?inks[winner.i]:null);
-  $("#result-kind").textContent=final?"FIN DE LA SERIE":individual?"VICTORIA · RONDA "+opts.round:"RONDA "+opts.round+" TERMINADA";
+  $("#result-kind").textContent=final?(winner?"GANADOR DE LA SERIE":"FIN DE LA SERIE"):individual?"VICTORIA · RONDA "+opts.round:"RONDA "+opts.round+" TERMINADA";
   const winnerName=winner?playerLabel(winner.i):"";
-  $("#winner").textContent=winner?(isCpu(winner.i)?"¡Gana "+winnerName+"!":(final?"¡Gana el jugador ":"¡Gana el Jugador ")+(winner.i+1)+"!"):final?"Serie sin ganador":"¡Empate en la ronda!";
+  $("#winner").textContent=winner?(final?winnerName:isCpu(winner.i)?"¡Gana "+winnerName+"!":"¡Gana el "+winnerName+"!"):final?"Serie sin ganador":"¡Empate en la ronda!";
   $("#result-note").textContent=winner?(final?victoryCount(winner.wins)+" en la serie.":points(winner.value)+" · "+victoryCount(winner.wins)+" en la serie."):
       final?"La serie terminó sin ganador.":"El empate no suma victorias.";
   if(!final&&opts.decision){
     const reason={points:"Más aciertos en la ronda.",speed:winner?"Llegó antes a "+(winner.value===1?"1 punto":winner.value+" puntos")+".":"",golden:"Acertó primero en la Bola de oro.",tie:"La Bola de oro no decidió la ronda. El empate no suma victorias."}[opts.decision];
     if(reason)$("#result-note").textContent=winner?reason+" "+points(winner.value)+" · "+victoryCount(winner.wins)+" en la serie.":reason;
   }
-  const sorted=[...rows].sort((a,b)=>final?(b.wins-a.wins||b.total-a.total):(b.value-a.value));
-  const list=$("#standings");list.replaceChildren();
+  $("#result-note").hidden=final&&Boolean(winner);
+  if(final&&winner)$("#result-note").textContent="";
+  const list=$("#standings");list.replaceChildren();list.hidden=final;
+  const sorted=final?[]:[...rows].sort((a,b)=>b.value-a.value);
   for(const row of sorted){
     const item=el("li",{class:row.i===winner?.i?"is-winner":""},list);item.style.setProperty("--ink",inks[row.i]);
     el("span",{text:playerLabel(row.i)+(row.self?" · Tú":"")},item);
-    el("strong",{text:final?victoryCount(row.wins):points(row.value)+" · "+victoryCount(row.wins)},item);
+    el("strong",{text:points(row.value)+" · "+victoryCount(row.wins)},item);
   }
   $("#again").hidden=!final||Boolean(onlineRound);
   $("#menu").hidden=!final;

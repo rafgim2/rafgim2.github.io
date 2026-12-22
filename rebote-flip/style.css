@@ -275,3 +275,11 @@ footer{color:#cdbddc;text-align:center;font-size:.75rem;line-height:1.1;margin-t
 @media(prefers-reduced-motion:reduce){
   .match[data-intro-pulse="1"]::before{opacity:.26}
 }
+
+/* The series champion owns the entire final celebration. */
+.results[data-stage=series][data-victory=true]{background:#110d25;}
+.results[data-stage=series][data-victory=true] .resultbox{border-color:#ffdc91;box-shadow:0 0 2.8rem #ffce7766;}
+.results[data-stage=series][data-victory=true] .eyebrow{color:#ffe0a0;}
+.results[data-stage=series][data-victory=true] h2{color:#fff3c9;font-size:clamp(2rem,12vmin,8rem);text-shadow:0 .065em #5a351d,0 0 .45em #ffc8759c;margin:.22em auto .4em;}
+.results[data-stage=series][data-victory=true] #result-note,.results[data-stage=series] #standings{display:none!important;}
+@media (max-height:370px){.results[data-stage=series][data-victory=true] h2{font-size:clamp(1.7rem,11vmin,3rem);}}
