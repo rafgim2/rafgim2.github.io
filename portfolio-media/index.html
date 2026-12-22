@@ -17,8 +17,38 @@ main{position:relative;z-index:1}
 @keyframes aurora{0%{transform:translate(-3%,-3%) scale(.98);opacity:.6}100%{transform:translate(5%,3%) scale(1.13);opacity:1}}
 @keyframes drift{0%{transform:translate(0,12px) scale(.7);opacity:0}18%{opacity:var(--o)}65%{opacity:calc(var(--o) * .75)}100%{transform:translate(var(--dx),-72px) scale(.9);opacity:0}}
 @keyframes artlight{0%,21%{background-position:112% 0;opacity:0}40%{opacity:.9}62%,100%{background-position:-25% 0;opacity:0}}
-@media(max-width:700px){.spark:nth-child(n+15){display:none}}
+@media(max-width:700px){.spark:nth-child(n+30){display:none}}
 @media(prefers-reduced-motion:reduce){#magic,.thread .flow,.art:after{display:none!important}}
+
+/* Motifs enter as phrases, with an unhurried fade and gentle movement. */
+@keyframes phrase-in{from{opacity:0;transform:translateY(15px);filter:blur(3px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes art-in{from{opacity:0;transform:translateY(15px) scale(.983)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes trace-in{from{opacity:0;transform:scaleX(.975)}to{opacity:1;transform:scaleX(1)}}
+.mast{animation:phrase-in .95s cubic-bezier(.16,.8,.25,1) both}
+.hero .title{animation:phrase-in 1.15s .09s cubic-bezier(.16,.8,.25,1) both}
+.hero .release{animation:phrase-in 1.1s .25s cubic-bezier(.16,.8,.25,1) both}
+.thread{animation:trace-in 1.2s .27s ease both;transform-origin:left center}
+.intro{animation:phrase-in 1.05s .35s cubic-bezier(.16,.8,.25,1) both}
+.nav{animation:phrase-in 1.05s .44s cubic-bezier(.16,.8,.25,1) both}
+.nav button{transition:color .35s,background .35s}
+.nav button:after{transition:background .3s,opacity .3s}
+.panel{animation:none}
+.panel:not([hidden]) .feature .art,.panel:not([hidden]) .feature .bioart{animation:art-in .94s .08s cubic-bezier(.16,.8,.25,1) both}
+.panel:not([hidden]) .feature>div:not(.art):not(.bioart){animation:phrase-in .95s .22s cubic-bezier(.16,.8,.25,1) both}
+.panel:not([hidden]) .chapter{animation:phrase-in .82s .32s ease both}
+.panel:not([hidden]) .card,.panel:not([hidden]) .moment{animation:phrase-in .76s calc(.35s + var(--stagger,0s)) cubic-bezier(.16,.8,.25,1) both}
+.panel:not([hidden]) .card:nth-child(2n),.panel:not([hidden]) .moment:nth-child(2){--stagger:.07s}
+.panel:not([hidden]) .card:nth-child(3n),.panel:not([hidden]) .moment:nth-child(3){--stagger:.14s}
+.panel:not([hidden]) .card:nth-child(n+4){--stagger:.20s}
+.panel:not([hidden]) .card:nth-child(n+7){--stagger:.29s}
+.panel:not([hidden]) .card:nth-child(n+10){--stagger:.36s}
+footer{animation:phrase-in .9s .65s ease both}
+.card{transition:background .25s,border-color .25s}
+.card:hover{border-color:var(--gold);background:#d8b98b07}
+.cta{transition:background .25s,color .25s,box-shadow .3s,transform .25s}
+.cta:hover{transform:translateY(-2px);box-shadow:0 6px 20px #d8b98b25}
+.spark:nth-child(7n){background:#b4efee;box-shadow:0 0 7px 1px #8cd8d7a0,0 0 18px #65b2b355}
+@media(prefers-reduced-motion:reduce){.mast,.hero .title,.hero .release,.thread,.intro,.nav,.panel:not([hidden]) .feature .art,.panel:not([hidden]) .feature .bioart,.panel:not([hidden]) .feature>div,.panel:not([hidden]) .chapter,.panel:not([hidden]) .card,.panel:not([hidden]) .moment,footer{animation:none!important;transform:none!important;opacity:1!important;filter:none!important}.cta:hover{transform:none}}
 </style></head>
 <body><div id="magic" aria-hidden="true"></div><main><div class="mast"><div class="brand">Rafael Gimeno<small><span class="es">Pianista · Compositor · Creador</span><span class="en">Pianist · Composer · Creator</span></small></div><div class="lang" aria-label="Idioma / Language"><button id="es" aria-pressed="true">ES</button><button id="en" aria-pressed="false">EN</button></div></div>
 <div class="hero"><h1 class="title"><span class="es">Música que <i>cobra vida.</i></span><span class="en">Music that <i>comes alive.</i></span></h1><a class="release" href="https://open.spotify.com/track/4CJoh6ZQ12GJtIz2XqXwNc" target="_blank" rel="noopener"><img src="https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/0e/1b/0d/0e1b0d24-d3f6-0ae5-ce3c-bdd26188d322/artwork.jpg/600x600bb.jpg" alt="Last note"><div><span class="eyebrow">07 · 12 · 2026</span><strong>Last note</strong><small><span class="es">Último lanzamiento ↗</span><span class="en">Latest release ↗</span></small></div></a></div>
@@ -34,7 +64,7 @@ main{position:relative;z-index:1}
 const data={
 music:[
 ['Last note','https://open.spotify.com/track/4CJoh6ZQ12GJtIz2XqXwNc','Piano solo · 2026','Solo piano · 2026'],
-['Dream nº 3','https://open.spotify.com/track/0Y0JrwPEMDUaGK0DkUbALm','De Dreams for Piano Solo','From Dreams for Piano Solo'],
+['Fading Lights','https://www.youtube.com/watch?v=vgjlVgUQy2U','Composición original · 2024','Original composition · 2024'],
 ['Broken Note','https://music.apple.com/es/album/broken-note/1793253250','Piano íntimo y melódico','Intimate, melodic piano'],
 ['If you stay with me','https://open.spotify.com/track/48gKilGBvt9evrTlTa4EZy','Canción y colaboración vocal','Song and vocal collaboration'],
 ['La noche de San Juan','https://music.apple.com/es/album/la-noche-de-san-juan-feat-megumi-tang/6807936847','Con Francisco Jorge Mora y Megumi Tang','With Francisco Jorge Mora and Megumi Tang'],
@@ -68,5 +98,5 @@ const tabs=[...document.querySelectorAll('[role=tab]')];function show(i){tabs.fo
 function language(l){document.documentElement.lang=l;document.getElementById('es').setAttribute('aria-pressed',String(l==='es'));document.getElementById('en').setAttribute('aria-pressed',String(l==='en'));try{localStorage.setItem('rafa-web-language',l)}catch{}}document.getElementById('es').onclick=()=>language('es');document.getElementById('en').onclick=()=>language('en');try{let l=localStorage.getItem('rafa-web-language');if(l==='en')language(l)}catch{}
 
 const magic=document.getElementById('magic');
-for(let i=0;i<30;i++){const dot=document.createElement('span');dot.className='spark';const x=(i*37.31+7)%100,y=(i*23.79+13)%102;dot.style.setProperty('--x',x.toFixed(2)+'%');dot.style.setProperty('--y',y.toFixed(2)+'%');dot.style.setProperty('--size',(1.1+(i%5)*.49)+'px');dot.style.setProperty('--duration',(12+(i%7)*2.3)+'s');dot.style.setProperty('--delay',(-i*1.73)+'s');dot.style.setProperty('--dx',((i%2?1:-1)*(12+i%7*7))+'px');dot.style.setProperty('--o',(.23+(i%5)*.095).toFixed(2));magic.append(dot)}
+for(let i=0;i<64;i++){const dot=document.createElement('span');dot.className='spark';const x=(i*37.31+7)%100,y=(i*23.79+13)%102;dot.style.setProperty('--x',x.toFixed(2)+'%');dot.style.setProperty('--y',y.toFixed(2)+'%');dot.style.setProperty('--size',(1.35+(i%6)*.55)+'px');dot.style.setProperty('--duration',(12+(i%7)*2.3)+'s');dot.style.setProperty('--delay',(-i*1.73)+'s');dot.style.setProperty('--dx',((i%2?1:-1)*(12+i%7*7))+'px');dot.style.setProperty('--o',(.33+(i%5)*.105).toFixed(2));magic.append(dot)}
 </script></body></html>
