@@ -3,7 +3,7 @@ const {$,ns}={ $:s=>document.querySelector(s),ns:"http://www.w3.org/2000/svg"};
 const {W,H,INSET,LAUNCH_Y,MIN_Y,MAX_Y,TARGET_RADIUS,clamp,incomingX,drawBounds,obstacleLayout,launchPath,layoutPath,positionAt}=Rebound;
 const opts=$("#options"), welcome=$("#welcome"), match=$("#match"), mount=$("#lanes"), clock=$("#clock");
 const results=$("#results"), roundCallout=$("#round-callout"), roundCalloutText=$("#round-callout span"), firstInstruction="Mira la flecha y dibuja una rampa para desviar la bola.";
-const FLIGHT_SPEED=.730, ROUND_MS=45_000, ROUND_BREAK_MS=3_000, WINS_TO_CHAMPION=1, ROUND_INTRO_MS=550;
+const FLIGHT_SPEED=.730, ROUND_MS=45_000, ROUND_BREAK_MS=3_000, WINS_TO_CHAMPION=1, ROUND_INTRO_MS=550, FINAL_MS=4000;
 const DRAW_INSET=36, TIE_MS=400, GOLDEN_MS=12000, GOLDEN_WINDOW=400;
 let golden=null;
 const scoredAt=row=>typeof row.scoreAt==="number"&&Number.isFinite(row.scoreAt);
@@ -617,12 +617,11 @@ function resultView(stage,rows,winner,opts={}){
     el("span",{text:playerLabel(row.i)+(row.self?" · Tú":"")},item);
     el("strong",{text:points(row.value)+" · "+victoryCount(row.wins)},item);
   }
-  $("#again").hidden=!final||Boolean(onlineRound);
-  $("#menu").hidden=!final;
   $("#back").hidden=true;
   results.hidden=false;
   $("#winner").focus({preventScroll:true});
-  if(winner)ReboundAudio.play(final?"series":"round");
+  if(winner)ReboundAudio.play(final?"series":"round",final?FINAL_MS/1000:undefined);
+  if(final){clearTimeout(afterResult);afterResult=setTimeout(()=>showMenu(),FINAL_MS);}
 }
 function endLocalRound(){
   if(!series)return;
@@ -719,10 +718,10 @@ opts.addEventListener("submit",e=>{e.preventDefault();enter();});
 for(const id of ["#players","#difficulty","#kind","#max","#obstacles","#guide"])$(id).addEventListener("change",()=>syncSettings(true));
 $("#local").addEventListener("click",enter);$("#config").addEventListener("click",openConfig);
 $("#config-done").addEventListener("click",()=>showMenu());$("#online").addEventListener("click",openOnline);
-$("#back").addEventListener("click",()=>showMenu());$("#menu").addEventListener("click",()=>showMenu());$("#again").addEventListener("click",enter);
+$("#back").addEventListener("click",()=>showMenu());
 document.addEventListener("rebote-online-state",onlineState);
 document.addEventListener("rebote-online-connection",e=>{if(e.detail?.connected)sendPendingScore();});
-document.addEventListener("rebote-online-ended",e=>{showMenu(false);$("#menu-state").textContent=e.detail?.message||"La sala se ha cerrado.";});
+document.addEventListener("rebote-online-ended",e=>{if(!results.hidden&&results.dataset.stage==="series")return;showMenu(false);$("#menu-state").textContent=e.detail?.message||"La sala se ha cerrado.";});
 window.addEventListener("pointermove",movePointer,{capture:true,passive:false});
 window.addEventListener("pointerup",e=>releasePointer(e),true);
 window.addEventListener("pointercancel",e=>releasePointer(e,true),true);

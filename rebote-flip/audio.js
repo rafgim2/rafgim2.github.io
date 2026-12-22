@@ -96,7 +96,7 @@ const ReboundAudio=(()=>{
     wave.connect(gain);gain.connect(output);wave.start(t);wave.stop(t+.30);
     wave.onended=()=>{wave.disconnect();gain.disconnect();};
   }
-  function play(event){
+  function play(event,maxSeconds){
     if(muted||!context||context.state!=="running"||!output)return;
     if(event==="countdown"){tick();return;}
     const isBounce=["wall","ramp","spring","obstacle"].includes(event);
@@ -112,8 +112,9 @@ const ReboundAudio=(()=>{
     cue.buffer=buffer;
     gain.gain.value=big?.66:event==="wall"?.23:isBounce?.32:name==="launch"?.40:name==="good"?.48:.31;
     cue.playbackRate.value=event==="wall"?1.13:event==="spring"?.92:1;
-    if(name==="round"){
-      const end=t+buffer.duration, fade=Math.min(.60,buffer.duration/3);
+    const duration=Number.isFinite(maxSeconds)?Math.min(buffer.duration,maxSeconds):buffer.duration;
+    if(name==="round"||(name==="series"&&Number.isFinite(maxSeconds))){
+      const end=t+duration, fade=Math.min(.60,duration/3);
       gain.gain.setValueAtTime(gain.gain.value,end-fade);
       gain.gain.linearRampToValueAtTime(0,end);
     }
@@ -121,6 +122,7 @@ const ReboundAudio=(()=>{
     if(big)victory=cue;
     cue.onended=()=>{if(victory===cue)victory=null;cue.disconnect();gain.disconnect();};
     cue.start(t);
+    if(duration<buffer.duration)cue.stop(t+duration);
     if(!silent()&&(big||name==="good"||name==="miss")&&bedGain&&(big||t>=duckUntil)){
       duckUntil=t+(big?Math.max(.4,buffer.duration-.22):.46);
       bedGain.gain.cancelScheduledValues(t);
