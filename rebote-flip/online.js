@@ -121,9 +121,9 @@
   status('');paint();
   $('[data-create]').focus();
  }
- $('[data-create]').onclick=()=>request({t:'create',kind:settings.kind,max:Number(settings.max),obstacles:settings.obstacles===true});
+ $('[data-create]').onclick=()=>request({t:'create',kind:settings.kind,max:Number(settings.max),obstacles:settings.obstacles===true,single:true});
  $('[data-join] input').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);});
- $('[data-join]').addEventListener('submit',e=>{e.preventDefault();const n=$('[data-join] input').value;if(/^\d{6}$/.test(n))request({t:'join',code:n});});
+ $('[data-join]').addEventListener('submit',e=>{e.preventDefault();const n=$('[data-join] input').value;if(/^\d{6}$/.test(n))request({t:'join',code:n,single:true});});
  $('[data-start]').onclick=()=>{if(ready())send({t:'start'});};
  $('[data-close]').onclick=leave;
  $('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(code);status('Código copiado.');}catch{status('Comparte este código: '+code);}};

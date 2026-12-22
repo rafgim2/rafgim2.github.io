@@ -3,7 +3,7 @@ const {$,ns}={ $:s=>document.querySelector(s),ns:"http://www.w3.org/2000/svg"};
 const {W,H,INSET,LAUNCH_Y,MIN_Y,MAX_Y,TARGET_RADIUS,clamp,incomingX,drawBounds,obstacleLayout,launchPath,layoutPath,positionAt}=Rebound;
 const opts=$("#options"), welcome=$("#welcome"), match=$("#match"), mount=$("#lanes"), clock=$("#clock");
 const results=$("#results"), roundCallout=$("#round-callout"), roundCalloutText=$("#round-callout span"), firstInstruction="Mira la flecha y dibuja una rampa para desviar la bola.";
-const FLIGHT_SPEED=.730, ROUND_MS=30_000, ROUND_BREAK_MS=3_000, WINS_TO_CHAMPION=3, ROUND_INTRO_MS=2400;
+const FLIGHT_SPEED=.730, ROUND_MS=45_000, ROUND_BREAK_MS=3_000, WINS_TO_CHAMPION=1, ROUND_INTRO_MS=550;
 const DRAW_INSET=36, TIE_MS=400, GOLDEN_MS=12000, GOLDEN_WINDOW=400;
 let golden=null;
 const scoredAt=row=>typeof row.scoreAt==="number"&&Number.isFinite(row.scoreAt);
@@ -409,7 +409,7 @@ const formatTime=sec=>Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
 const victoryCount=n=>n+(n===1?" victoria":" victorias");
 function updateRoundCallout(now){
   const show=!golden&&now>=startsAt&&now<roundIntroUntil;
-  if(roundCallout.hidden===show)roundCallout.hidden=!show;
+  roundCallout.hidden=true;
   const age=now-startsAt, flashing=show&&age<550;
   const pulse=flashing?"1":"";
   if(match.dataset.introPulse!==pulse)match.dataset.introPulse=pulse;
@@ -516,11 +516,11 @@ function startBoard(indices,round,deadline,start=performance.now(),seed=null,ext
   mount.dataset.players=String(indices.length);
   for(const i of indices)lanes.push(makeLane(i));
   if(golden&&!indices.length)el("p",{class:"golden-spectator",text:"Los jugadores empatados están resolviendo la Bola de oro.",role:"status"},mount);
-  $("#round-no").textContent=golden?"BOLA DE ORO · "+(golden.attempt===2?"Último intento":"Desempate"):"Ronda "+round;
+  $("#round-no").hidden=true;$("#round-no").textContent="";
   $("#instruction").textContent=golden?goldenInstruction():firstInstruction;
   finishAt=deadline;startsAt=start;
   roundIntroUntil=golden?0:Math.min(deadline,start+ROUND_INTRO_MS);roundIntroPlayed=false;
-  roundCalloutText.textContent=golden?"":"Ronda "+round;
+  roundCalloutText.textContent="";
   updateRoundCallout(performance.now());
   stopped=false;closing=false;lanes.forEach(l=>{resizeObserver?.observe(l.s);updateControls(l);});resizeTracks();
   ReboundAudio.setMusic("game");
@@ -565,16 +565,10 @@ function paintBoard(rows){
       const hidden=String(!first.has(row.i));
       if(l.speedBadge.getAttribute("aria-hidden")!==hidden)l.speedBadge.setAttribute("aria-hidden",hidden);
     }
-    if(l&&rows.length>1){
-      l.winMeter.hidden=false;
-      l.winValue.textContent=row.wins+"/"+winsToChampion();
-      l.winMeter.setAttribute("aria-label",victoryCount(row.wins)+" de "+winsToChampion()+" para ganar la serie");
-      l.winMeter.setAttribute("title",victoryCount(row.wins)+" en la serie");
-    }
+    if(l)l.winMeter.hidden=true;
     if(l||!hasRemote)continue;
     const pill=el("div",{class:first.has(row.i)?"series-pill is-first":"series-pill"},bar);pill.style.setProperty("--ink",inks[row.i]);
     el("strong",{text:playerLabel(row.i)+(row.self?" · Tú":"")},pill);
-    el("span",{text:victoryCount(row.wins)},pill);
     const pointGroup=el("div",{class:"series-points"},pill);
     el("b",{text:points(row.value)},pointGroup);
     if(rows.length>1){
@@ -605,11 +599,11 @@ function resultView(stage,rows,winner,opts={}){
   ReboundAudio.setMusic(final?"finished":"result");
   results.dataset.stage=stage;results.dataset.victory=String(Boolean(winner));
   results.dataset.individual=String(individual);roundConfetti(individual,individual?inks[winner.i]:null);
-  $("#result-kind").textContent=final?(winner?"GANADOR DE LA SERIE":"FIN DE LA SERIE"):individual?"VICTORIA · RONDA "+opts.round:"RONDA "+opts.round+" TERMINADA";
+  $("#result-kind").textContent=final?(winner?"GANADOR":"FIN DE LA PARTIDA"):individual?"VICTORIA · RONDA "+opts.round:"RONDA "+opts.round+" TERMINADA";
   const winnerName=winner?playerLabel(winner.i):"";
-  $("#winner").textContent=winner?(final?winnerName:isCpu(winner.i)?"¡Gana "+winnerName+"!":"¡Gana el "+winnerName+"!"):final?"Serie sin ganador":"¡Empate en la ronda!";
+  $("#winner").textContent=winner?(final?winnerName:isCpu(winner.i)?"¡Gana "+winnerName+"!":"¡Gana el "+winnerName+"!"):final?"¡Empate!":"¡Empate en la ronda!";
   $("#result-note").textContent=winner?(final?victoryCount(winner.wins)+" en la serie.":points(winner.value)+" · "+victoryCount(winner.wins)+" en la serie."):
-      final?"La serie terminó sin ganador.":"El empate no suma victorias.";
+      final?"Ningún jugador ganó esta partida.":"El empate no suma victorias.";
   if(!final&&opts.decision){
     const reason={points:"Más aciertos en la ronda.",speed:winner?"Llegó antes a "+(winner.value===1?"1 punto":winner.value+" puntos")+".":"",golden:"Acertó primero en la Bola de oro.",tie:"La Bola de oro no decidió la ronda. El empate no suma victorias."}[opts.decision];
     if(reason)$("#result-note").textContent=winner?reason+" "+points(winner.value)+" · "+victoryCount(winner.wins)+" en la serie.":reason;
@@ -634,8 +628,7 @@ function endLocalRound(){
   if(!series)return;
   const rows=localRows();
   const {winner,decision,top}=roundDecision(rows);
-  if(winner){commitLocalRound(rows,winner,decision);return;}
-  startLocalGolden(rows,top.map(r=>r.i),1);
+  commitLocalRound(rows,winner??null,decision??"tie");
 }
 function startLocalGolden(rows,eligible,attempt){
   const now=performance.now(),seed=series.seed+":"+series.round+":gold:"+attempt;
@@ -663,14 +656,7 @@ function commitLocalRound(rows,localWinner,decision){
   if(localWinner){series.wins[localWinner.i]++;localWinner.wins=series.wins[localWinner.i];}
   for(const r of rows){series.totals[r.i]+=r.value;r.total=series.totals[r.i];}
   paintBoard(rows);
-  resultView("round",rows,localWinner,{round:series.round,decision});
-  const cycle=series, champion=rows.find(r=>r.wins>=WINS_TO_CHAMPION)||null;
-  afterResult=setTimeout(()=>{
-    if(series!==cycle)return;
-    if(champion){
-      resultView("series",rows,champion);
-    }else{series.round++;startLocalRound();}
-  },ROUND_BREAK_MS);
+  resultView("series",rows,localWinner,{decision});
 }
 function networkRows(state){
   return (state.players||[]).filter(p=>Number.isInteger(p.index)&&p.index>=0&&p.index<4).map(p=>({
@@ -707,7 +693,7 @@ function onlineState({detail:state}){
     }
     lastNetState=state;paintBoard(networkRows(state));
     lastOnlinePhase="playing:"+state.roundId;
-  }else if(state.phase==="round"||state.phase==="finished"){
+  }else if(state.phase==="finished"){
     if(!onlineRound&&match.hidden)return;
     const signature=state.phase+":"+state.roundId;
     if(signature===lastOnlinePhase)return;

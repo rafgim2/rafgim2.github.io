@@ -283,3 +283,6 @@ footer{color:#cdbddc;text-align:center;font-size:.75rem;line-height:1.1;margin-t
 .results[data-stage=series][data-victory=true] h2{color:#fff3c9;font-size:clamp(2rem,12vmin,8rem);text-shadow:0 .065em #5a351d,0 0 .45em #ffc8759c;margin:.22em auto .4em;}
 .results[data-stage=series][data-victory=true] #result-note,.results[data-stage=series] #standings{display:none!important;}
 @media (max-height:370px){.results[data-stage=series][data-victory=true] h2{font-size:clamp(1.7rem,11vmin,3rem);}}
+
+/* One 45-second game: no round announcement or series counters. */
+#round-no,#round-callout,.lane-wins{display:none!important;}

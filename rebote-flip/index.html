@@ -5,9 +5,9 @@
 <title>Rebote Flip · Pinball de cálculo</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23291548'/%3E%3Cpath d='M42 13L20 41l33-6' fill='none' stroke='%237fffd9' stroke-width='5'/%3E%3Ccircle cx='45' cy='12' r='8' fill='%23ffcb65'/%3E%3C/svg%3E">
 <link rel="preload" href="./art/hero.webp" as="image">
-<link rel="stylesheet" href="./style.css?v=ganador-final1">
+<link rel="stylesheet" href="./style.css?v=partida45">
 <link rel="stylesheet" href="./online.css?v=series1">
-<script defer src="./physics.js?v=bola-oro1"></script><script defer src="./audio.js?v=fanfarria-fade1"></script><script defer src="./online.js?v=rebote-flip1"></script><script defer src="./game.js?v=ganador-final1"></script></head>
+<script defer src="./physics.js?v=bola-oro1"></script><script defer src="./audio.js?v=fanfarria-fade1"></script><script defer src="./online.js?v=partida45"></script><script defer src="./game.js?v=partida45"></script></head>
 <body><main id="app" data-active="false">
 <header><div class="brand"><span class="brand-icon" aria-hidden="true">↯</span><div><span class="eyebrow">PINBALL DE CÁLCULO</span><h1>Rebote <em>Flip</em></h1></div></div><div class="actions"><button id="back" class="secondary" type="button" hidden>Menú</button><button id="sound" class="icon" type="button" aria-label="Sonido" aria-pressed="true" title="Silenciar sonido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="audio-waves" d="M16 8a6 6 0 0 1 0 8m2-11a10 10 0 0 1 0 14"/><path class="audio-off" d="m16 9 6 6m0-6-6 6"/></svg></button><button id="full" class="icon" type="button" title="Pantalla completa" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button></div></header>
 <section class="welcome" id="welcome" aria-label="Menú inicial">
@@ -37,14 +37,14 @@
         <label class="obstacle-toggle"><input id="guide" type="checkbox" checked aria-describedby="guide-help"><span><strong>Guía de rebote</strong><small id="guide-help">Muestra la trayectoria mientras dibujas la raya.</small></span></label>
         <label class="obstacle-toggle"><input id="obstacles" type="checkbox" aria-describedby="obstacle-help"><span><strong>Obstáculos</strong><small id="obstacle-help">Dos obstáculos que desvían la bola.</small></span></label>
       </div>
-      <p class="config-note">30 segundos por ronda · Gana quien llegue primero a 3 victorias.</p>
+      <p class="config-note">45 segundos · Gana quien consiga más puntos. En caso de empate, quien llegó antes.</p>
       <div class="menu-actions"><button type="submit" class="primary">Jugar local</button><button type="button" id="config-done" class="secondary">Guardar y volver</button></div>
     </form>
   </div>
 </section>
 <section class="match" id="match" aria-label="Partida" hidden>
-  <div class="matchbar"><div class="match-copy"><b id="round-no">Ronda 1</b><p id="instruction">Dibuja una raya que cruce la trayectoria de caída.</p></div><div id="clock" role="timer" aria-label="Tiempo restante">0:30</div></div>
-  <div id="series-board" class="series-board" aria-label="Marcador de la serie"></div>
+  <div class="matchbar"><div class="match-copy"><b id="round-no" hidden></b><p id="instruction">Dibuja una raya que cruce la trayectoria de caída.</p></div><div id="clock" role="timer" aria-label="Tiempo restante">0:45</div></div>
+  <div id="series-board" class="series-board" aria-label="Puntos de los rivales"></div>
   <div id="lanes" class="lanes"></div>
   <div id="round-callout" aria-hidden="true" hidden><span></span></div>
   <div class="results" id="results" role="region" aria-labelledby="winner" hidden>
@@ -54,7 +54,7 @@
       <div class="result-content">
         <span class="eyebrow" id="result-kind"></span><h2 id="winner" tabindex="-1"></h2>
         <p id="result-note"></p><ol id="standings"></ol>
-        <div class="result-actions"><button class="primary" id="again" type="button">Jugar otra serie</button><button class="secondary" id="menu" type="button" hidden>Ir al menú</button></div>
+        <div class="result-actions"><button class="primary" id="again" type="button">Volver a jugar</button><button class="secondary" id="menu" type="button" hidden>Ir al menú</button></div>
       </div>
     </div>
   </div>
