@@ -286,3 +286,9 @@ footer{color:#cdbddc;text-align:center;font-size:.75rem;line-height:1.1;margin-t
 
 /* One 45-second game: no round announcement or series counters. */
 #round-no,#round-callout,.lane-wins{display:none!important;}
+
+/* Keep the winner, title and motto centered as a single celebration. */
+#champion-motto{display:none;}
+.results[data-stage=series][data-victory=true] .result-content{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(.4rem,1.8vmin,1.35rem);}
+.results[data-stage=series][data-victory=true] h2{margin:0 auto;}
+.results[data-stage=series][data-victory=true] #champion-motto{display:block;color:#ffdc91;font-weight:900;font-size:clamp(1.05rem,4.2vmin,2.8rem);line-height:1.16;max-width:95%;margin:0 auto;text-wrap:balance;text-shadow:0 .09em .2em #21122d,0 0 .45em #ffbf6a7a;}
