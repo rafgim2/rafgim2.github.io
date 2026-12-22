@@ -39,7 +39,7 @@ function goldenPuzzle(seed){
   wrong.splice(pick(3),0,answer);
   return {q:{answer,label,note,choices:wrong},row:62+pick(3)*3,origin:144+pick(13),drop:(pick(2)?1:-1)*(10+pick(7))};
 }
-const DEFAULT_KIND="notes";
+const DEFAULT_KIND="times";
 const NOTES=["Do grave","Re","Mi","Fa","Sol","La","Si","Do agudo"];
 const CPU_LEVELS=new Map([
   ["easy",{name:"Fácil",think:3100,jitter:1550,accuracy:.65}],
@@ -474,7 +474,7 @@ function syncSettings(save=false){
   $("#difficulty-wrap").hidden=cfg.count!==1;
   const label=cfg.kind==="times"?"Multiplicaciones":cfg.kind==="notes"?"Notas musicales":"Sumas y restas hasta "+cfg.max;
   $("#menu-state").textContent=(cfg.count===1?"Contra el ordenador · "+CPU_LEVELS.get(cfg.difficulty).name:cfg.count+" jugadores")+" · "+label+(cfg.obstacles?" · Con obstáculos":"");
-  if(save)try{localStorage.setItem("rebote-flash-config",JSON.stringify(cfg));}catch(_){}
+  if(save)try{localStorage.setItem("rebote-flash-config",JSON.stringify({...cfg,defaultRevision:2}));}catch(_){}
   return cfg;
 }
 function restoreSettings(){
@@ -483,7 +483,10 @@ function restoreSettings(){
     if(cfg){
       if(CPU_LEVELS.has(cfg.difficulty))$("#difficulty").value=cfg.difficulty;
       if([1,2,3,4].includes(cfg.count))$("#players").value=String(cfg.count);
-      if(["times","mixed","notes"].includes(cfg.kind))$("#kind").value=cfg.kind;
+      // Old untouched defaults were persisted even when the player never opened settings.
+      const legacyDefault=cfg.defaultRevision!==2&&cfg.kind==="notes"&&cfg.count===1&&cfg.difficulty==="normal"&&cfg.max===100&&cfg.obstacles===false&&cfg.guide===true;
+      if(["times","mixed","notes"].includes(cfg.kind)&&!legacyDefault)$("#kind").value=cfg.kind;
+      if(legacyDefault){cfg.kind=DEFAULT_KIND;cfg.defaultRevision=2;try{localStorage.setItem("rebote-flash-config",JSON.stringify(cfg));}catch(_){}}
       if(allowedMax.includes(cfg.max))$("#max").value=String(cfg.max);
       $("#obstacles").checked=cfg.obstacles===true;
       $("#guide").checked=cfg.guide!==false;
