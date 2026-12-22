@@ -9,10 +9,11 @@ function rqMeter(label, value, id=''){
 }
 function rqRoundMarks(){
  return '<div class="rq-hud">'+rqMeter(rqLabel('Pregunta','Pregunta'),(i+1)+' / '+round.length)+
- rqMeter(t().points,rqScore(hits,rqAnswerMs),'stats')+rqMeter(t().streak,'🔥 '+streak,'rqCombo')+rqMeter(rqLabel('Tiempo','Temps'),rqTime(rqAnswerMs),'rqClock')+'</div>';
+ '<span id="rqHitsMeter" class="rq-meter rq-hits'+(hits>=RQ_PASS?' rq-hits-passed':'')+'"><small>'+t().master+'</small><strong id="rqHits" aria-live="polite" aria-atomic="true">'+hits+' / '+round.length+'</strong></span>'+rqMeter(t().streak,'🔥 '+streak,'rqCombo')+rqMeter(rqLabel('Tiempo','Temps'),rqTime(rqAnswerMs),'rqClock')+'</div>';
 }
 function rqUpdateMeters(){
- document.querySelector('#stats').textContent=rqScore(hits,rqAnswerMs);
+ document.querySelector('#rqHits').textContent=hits+' / '+round.length;
+ document.querySelector('#rqHitsMeter').classList.toggle('rq-hits-passed',hits>=RQ_PASS);
  const combo=document.querySelector('#rqCombo');
  combo.textContent='🔥 '+streak;
  if(streak>=3)combo.classList.add('rq-streak');
