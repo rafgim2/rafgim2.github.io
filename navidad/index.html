@@ -24,7 +24,7 @@ body:not(.playing) .app-shell{
 body:not(.playing) .mast,body:not(.playing) .footer{flex:none}
 body:not(.playing) .home{
  min-height:0;margin:0 auto;align-content:center;
- gap:clamp(6px,1.6dvh,18px);
+ gap:clamp(6px,1.6dvh,18px);align-content:safe center;
 }
 body:not(.playing) .hero{
  min-height:0;padding:clamp(14px,3.8dvh,42px) clamp(18px,4vw,48px);
@@ -109,9 +109,26 @@ function urlFicha(i){try{const url=new URL(location.href);if(i==null)url.searchP
 function enterFull(){if(!document.fullscreenElement&&document.documentElement.requestFullscreen){try{Promise.resolve(document.documentElement.requestFullscreen()).catch(()=>{})}catch{}}}
 $('full').onclick=()=>{if(document.fullscreenElement){try{Promise.resolve(document.exitFullscreen()).catch(()=>{})}catch{}}else enterFull()};
 document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'⤢':'⛶';$('full').setAttribute('aria-label',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa')});
+// Solo en el menú: si una ventana excepcionalmente corta no cabe con los
+// tamaños adaptativos, reducir uniformemente los elementos que aún sobran.
+function fitHome(){
+ const h=$('home'); if(h.hidden)return;
+ h.style.zoom='1';
+ if(!CSS.supports('zoom','1'))return;
+ let factor=1;
+ for(let i=0;i<4;i++){
+   const needed=h.scrollHeight, available=h.clientHeight;
+   if(available<=0||needed<=available+1)break;
+   factor*=Math.min(.98,available/(needed+3));
+   h.style.zoom=String(factor);
+ }
+}
+window.addEventListener('resize',()=>requestAnimationFrame(fitHome),{passive:true});
+document.addEventListener('fullscreenchange',()=>requestAnimationFrame(fitHome));
 function renderHome(){
  mode='menu';summary=false;document.body.classList.remove('playing');$('home').hidden=false;$('stage').hidden=true;$('actions').hidden=true;$('menu').hidden=true;$('map').hidden=true;
  $('sheets').replaceChildren(...SHEETS.map((s,i)=>{const c=count(i);const b=button('',()=>start(i,true),'sheet');b.style.setProperty('--tile',TILES[i]);b.append(el('span',s.emoji,'sheet-emoji'),el('span','Ficha '+(i+1),'sheet-kicker'),el('span',s.title,'sheet-title'),el('span',c.answered?c.answered+' de 20 corregidas · '+c.correct+' aciertos':'20 preguntas · 4 asignaturas','sheet-progress'),el('span',(c.answered===20?'Ver resultado':c.answered?'Continuar':'Empezar')+' →','sheet-cta'));return b}));
+ requestAnimationFrame(fitHome);
 }
 function start(i,full=false){n=i;urlFicha(i);mode='play';summary=false;p=list().findIndex((_,j)=>!Object.hasOwn(state(),j));if(p<0){p=0;summary=true}if(full)enterFull();render(true)}
 function jump(i){p=Math.max(0,Math.min(list().length-1,i));summary=false;render(true)}
