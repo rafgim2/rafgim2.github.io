@@ -1,0 +1,20 @@
+# Rafael Gimeno · Music, education & technology
+
+**Pianista, compositor y maestro de primaria · Pianist, composer and primary school teacher**
+
+Desde Valencia (España), Rafael Gimeno desarrolla aplicaciones web que conectan la música, el aprendizaje y la tecnología: piano interactivo, MIDI, realidad aumentada, juegos educativos y herramientas para el aula. Compuso e interpretó las veinte piezas de piano solo de *Dreams* (edición original de 2004; disponible en streaming desde 2019).
+
+Based in Valencia, Spain, Rafael Gimeno creates interactive web applications at the intersection of music, learning and technology, including MIDI piano tools, augmented reality and educational games. He composed and performed the twenty solo piano pieces of *Dreams* (original release 2004; streaming release 2019).
+
+## Proyectos públicos / Selected public projects
+
+- [Piano Dreams Web Apps](https://rafgim2.github.io/DREAMWEBAPPS/) — Colección de aplicaciones de piano y MIDI / Collection of piano and MIDI applications.
+- [DreamTouch](https://rafgim2.github.io/dreamtouch/) — Interpretación musical interactiva / Interactive music performance.
+- [Dream IT](https://rafgim.github.io/) — Interpretación nota a nota / Note-by-note piano performance.
+- [DreamSync](https://rafgim2.github.io/DreamSync/) — Práctica de la simultaneidad de acordes MIDI / MIDI chord timing practice.
+- [Multi-Fast](https://rafgim2.github.io/multi-fast/) y [Rebote Flip](https://rafgim2.github.io/rebote-flip/) — Juegos de cálculo y reconocimiento musical / Maths and music learning games.
+- [ClassTrivial](https://classtrivial.web.app/) — Concursos interactivos para el aula con generación de preguntas mediante IA / Interactive classroom quizzes with AI-assisted question generation.
+
+## Más información / Find me
+
+[Web oficial / Official website](https://www.rafaelgimeno.com/) · [Perfil profesional (ES)](https://rafgim2.github.io/portfolio-media/perfil/) · [Professional profile (EN)](https://rafgim2.github.io/portfolio-media/perfil/en.html) · [YouTube](https://www.youtube.com/@rafgim) · [Spotify](https://open.spotify.com/artist/4adnwjVkjl32HzzCO4eS1n) · [Apple Music](https://music.apple.com/es/artist/rafael-gimeno/1449815118)
