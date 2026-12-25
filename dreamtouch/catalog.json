@@ -942,5 +942,20 @@
       "en": "The complete English horn solo and its answer, without the introductory chords.",
       "zh": "從英國管的完整獨奏開始，保留應答樂句，略過和弦前奏。"
     }
+  },
+  {
+    "id": "the-last-note",
+    "title": "The Last Note",
+    "titleEn": "The Last Note",
+    "titleZh": "最後一個音符",
+    "composer": "Rafael Gimeno",
+    "category": "original",
+    "theme": "moon",
+    "image": "../the-last-note/cover.avif",
+    "desc": {
+      "es": "Una reflexión sobre el final y el comienzo.",
+      "en": "A reflection on endings and beginnings.",
+      "zh": "關於終點與起點的思索。"
+    }
   }
 ]
