@@ -7,3 +7,31 @@
 body[data-screen=play] #app{height:100dvh;min-height:0}body[data-screen=play] header,body[data-screen=play] footer{flex-shrink:0}.play .targets{grid-auto-rows:minmax(0,1fr);align-content:stretch}.target{min-height:0}.target .card{min-height:0;flex:1;aspect-ratio:auto;max-height:none}.target .card svg{max-height:100%}.target-label{flex-shrink:0}.launch{flex-shrink:0}.flight,.progress,.hud{flex-shrink:0}.source .card{height:clamp(78px,11vh,118px);aspect-ratio:auto;min-height:0}.play .launch{min-height:0}.target .card .name b{font-size:clamp(26px,5vw,54px)}
 @media(max-height:500px) and (orientation:landscape){.source .card{height:65px}.target .card .name b{font-size:26px}.target .card .name strong{font-size:13px}.target .card .register{font-size:8px}.target .card svg{max-height:100%}.play .launch{min-height:0}}
 @media(max-width:550px) and (orientation:portrait){.targets{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.targets[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}.target .card .name b{font-size:clamp(28px,10vw,44px)}.target .card svg{max-height:100%}.target-label{font-size:9px}.target{border-radius:16px;padding:5px 5px 8px}}
+/* v2: the draggable tile is a larger, fully visible playing piece. */
+.language{border:1px solid #6fe8fd69;background:#203956;color:#b9ffeb;border-radius:12px;padding:8px 11px;font-size:13px;font-weight:800;white-space:nowrap;min-height:40px}
+:lang(zh-TW){font-family:Inter,"Noto Sans TC","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",system-ui,sans-serif}
+html[lang="zh-TW"] .choice strong{font-family:Inter,Music,"Noto Sans TC","PingFang TC","Microsoft JhengHei","Noto Sans CJK TC",sans-serif}
+html[lang="zh-TW"] .eyebrow{letter-spacing:1px}
+html[lang="zh-TW"] .target-label{letter-spacing:.3px}
+html[lang="zh-TW"] .intro h1{letter-spacing:-.02em}
+.launch{grid-template-columns:1fr minmax(168px,268px) 1fr}
+.source{display:flex;align-items:center;justify-content:center;min-width:0;overflow:visible}
+.source .card{width:100%;height:clamp(115px,17vh,155px);min-height:0;max-height:none;aspect-ratio:auto}
+.source .card svg{max-height:100%;width:100%;height:100%;object-fit:contain;overflow:visible}
+.source .name b{font-size:clamp(40px,7vw,68px)}
+.source .name strong{font-size:clamp(20px,3vw,30px)}
+.source .register{font-size:12px}
+.dragGhost{transform:translate(-50%,-50%);box-sizing:border-box;overflow:visible}
+.dragGhost .card{height:100%;max-height:100%;min-height:0}
+.dragGhost .card svg{max-height:100%;height:100%}
+@media(max-width:700px){.language{font-size:11px;padding:7px;min-height:34px}.launch{grid-template-columns:minmax(0,1fr) minmax(158px,185px) minmax(0,1fr);gap:6px;padding:7px}.source .card{height:clamp(110px,15vh,135px)}.source .name b{font-size:43px}.source .name strong{font-size:21px}.source .register{font-size:10px}}
+@media(max-width:350px){.brand{font-size:13px;gap:4px}.brand svg{width:24px}.headerBtns{gap:3px}.language{padding:5px;font-size:10px}.icon{width:29px;height:31px}.launch{grid-template-columns:minmax(0,1fr) minmax(140px,155px) minmax(0,1fr)}.listen{font-size:9px;padding:6px 4px}}
+@media(max-height:500px) and (orientation:landscape){.language{min-height:29px;padding:4px 8px;font-size:11px}.launch{grid-template-columns:1fr 188px 1fr;padding:5px 12px}.source .card{height:clamp(85px,23vh,106px);max-height:none}.source .name b{font-size:35px}.source .name strong{font-size:17px}.source .register{font-size:10px}}
+/* Compact name cards without cutting off the pitch or register in short viewports. */
+@media(max-height:500px) and (orientation:landscape),(max-height:650px) and (orientation:portrait){
+  .target .card .name{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:center;gap:5px;width:100%;padding:0 3px;white-space:nowrap;line-height:1}
+  .target .card .name b{font-size:clamp(16px,3vw,24px)}
+  .target .card .name strong{font-size:clamp(10px,1.8vw,15px)}
+  .target .card .register{font-size:8px;margin:0}
+}
+@media(max-width:350px) and (orientation:portrait){.target .card .name b{font-size:20px}.target .card .name strong{font-size:12px}.target .card .register{font-size:8px}}
