@@ -373,3 +373,22 @@ body.classic .memory-arc:not(.no-colors) .memory-key.lit .memory-face::before{bo
 }
 #result .resultbox.failed #resultScore{color:#ff8793;text-shadow:0 0 18px #ff425b66}
 #result .resultbox.failed #resultKicker{color:#ffb1b9}
+
+/* A single public alias chosen before play, retained between challenges. */
+.select-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:100%;margin-bottom:4px}
+.select-toolbar .player-chip{min-width:0;max-width:68%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(10px,1.35vw,15px);padding:6px 10px}
+#playerDialog{z-index:32}
+#playerDialog .player-form{width:min(92vw,460px);max-height:92dvh;overflow:auto;padding:clamp(13px,3vh,28px);display:flex;flex-direction:column;align-items:stretch;gap:7px}
+.player-form h2{margin:0}.player-form .eyebrow{justify-content:center}
+.player-form label{text-align:left;font-size:13px;font-weight:700;color:var(--pale)}
+#startAlias{width:100%;min-height:44px;background:#091b2b;border:1px solid #78d7ff88;color:white;border-radius:8px;padding:10px 12px;font-size:16px}
+.player-form .player-consent{font-size:clamp(11px,1.5vw,13px);line-height:1.35}
+#playerError{color:#ff8491;font-size:12px;min-height:0}
+#playerError:empty{display:none}
+.player-form .result-actions{margin-top:4px}
+.profile-setting{flex-wrap:wrap}
+.player-disclosure{width:100%;font-size:11px;color:#a6c5dc;line-height:1.35}
+.result-player{font-size:clamp(11px,1.6vw,15px)!important;font-weight:700;color:#c5dbe8!important}
+body.classic #playerDialog #startAlias{background:#281c13;border-color:#bc955e}
+body.classic .player-form label{color:#ffdfaa}
+body.classic .select-toolbar{max-width:100%}
