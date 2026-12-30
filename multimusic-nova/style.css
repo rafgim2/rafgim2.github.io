@@ -392,3 +392,6 @@ body.classic .memory-arc:not(.no-colors) .memory-key.lit .memory-face::before{bo
 body.classic #playerDialog #startAlias{background:#281c13;border-color:#bc955e}
 body.classic .player-form label{color:#ffdfaa}
 body.classic .select-toolbar{max-width:100%}
+
+#result .resultbox.failed #resultTitle{color:#ff8793;text-shadow:0 2px 6px #0009,0 0 16px #ff435744}
+#result .resultbox.failed #resultBadge{color:#ffc1c8;background:#6c182e;border-color:#ff5968;box-shadow:0 0 18px #ff435777}
