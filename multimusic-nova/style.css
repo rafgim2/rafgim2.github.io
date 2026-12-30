@@ -102,3 +102,27 @@ body.classic[data-classic-assets=original] .vignette{background:linear-gradient(
 .classic .mode.original-number,.classic .level .original-number{font-size:0;width:clamp(16px,5vw,47px);height:clamp(24px,6vh,42px);background-size:contain;background-position:left center;background-repeat:no-repeat;display:block}
 body.freeplay .meter{display:none}
 @media(orientation:portrait){.classic .modes{grid-template-columns:1fr}.classic[data-classic-assets=original] #home .mode{min-height:45px;padding:6px 12px}.classic .homeleft{padding-bottom:22px}}
+
+/* Authentic 2018 animated character and wooden answer plates, retained only in Classic. */
+#classic-avatar,#classic-result-avatar{display:none;pointer-events:none;object-fit:contain}
+body.classic #classic-avatar[src]{display:block;position:absolute;z-index:2;right:5%;top:14%;width:43vw;height:58vh;object-position:center bottom;filter:drop-shadow(0 6px 6px #130a03bb)}
+body.classic[data-screen=home] #classic-avatar[src]{right:4%;top:16%;width:42vw;height:66vh}
+body.classic[data-screen=select] #classic-avatar[src]{right:0%;top:9%;width:34vw;height:55vh}
+body.classic[data-screen=rank] #classic-avatar,body.classic[data-screen=settings] #classic-avatar{display:none}
+body.classic.playing #classic-avatar[src]{right:3.5%;top:10%;width:26vw;height:39vh;filter:drop-shadow(0 3px 4px #130a03bb)}
+body.classic .resultbox #classic-result-avatar[src]{display:block;width:clamp(64px,18vh,130px);height:clamp(60px,17vh,126px);margin:-8px auto -10px}
+body.classic .answer,body.classic .answers.arc .answer{background:transparent url('classic-art/answer-board.png') center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;border-radius:4px;padding-top:0;color:#fff4dc;text-shadow:0 2px 3px #241103,1px 1px 3px #241103;overflow:visible}
+body.classic .answer::before{display:none}
+body.classic .answer.lit{background:transparent url('classic-art/answer-board.png') center/100% 100% no-repeat!important;filter:brightness(1.5) drop-shadow(0 0 9px var(--tone,#fce59f));box-shadow:none!important}
+body.classic .answer.correct-green{background:transparent url('classic-art/answer-board.png') center/100% 100% no-repeat!important;color:#9dff90!important;filter:brightness(1.35) drop-shadow(0 0 8px #80ff9e);box-shadow:none!important}
+body.classic .answer.wrong{background:transparent url('classic-art/answer-board.png') center/100% 100% no-repeat!important;color:#ff7f77!important;filter:drop-shadow(0 0 9px #ff4455);box-shadow:none!important}
+body.classic[data-screen=home] .hero-tag{display:none}
+body.classic .level{background:linear-gradient(90deg,#2c1a0c99,#2c1a0c80),url('classic-art/answer-board.png') center/100% 100% no-repeat;box-shadow:0 3px 7px #16090377}
+@media(orientation:portrait){body.classic[data-screen=home] #classic-avatar[src]{right:7%;top:9%;width:86%;height:43vh}body.classic[data-screen=select] #classic-avatar[src]{right:0;top:7%;width:55%;height:25vh;opacity:.72}body.classic.playing #classic-avatar[src]{right:16%;top:31%;width:68vw;height:31vh}body.classic .answers.arc .answer{font-size:clamp(14px,4.5vw,25px)}body.classic .resultbox #classic-result-avatar[src]{height:60px;width:65px;margin:-4px auto -5px}}
+
+body.classic #question.original-multiplication{margin:4px auto;aspect-ratio:3;width:clamp(175px,35vw,285px);font-size:0;background:url('classic-art/multiplication-original.webp') var(--original-question-x) var(--original-question-y)/1000% 1000% no-repeat;filter:drop-shadow(0 3px 4px #130a03aa)}
+body.classic .answer.original-answer-number{color:transparent!important;text-shadow:none!important}
+body.classic .answer.original-answer-number::after{content:'';position:absolute;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%);width:82%;height:auto;aspect-ratio:1;background:url('classic-art/number-original.webp') var(--original-number-x) var(--original-number-y)/1000% 1000% no-repeat;filter:drop-shadow(0 2px 2px #1c0c04)}
+body.classic .answer.original-answer-number.correct-green::after{filter:brightness(.7) sepia(1) saturate(3) hue-rotate(70deg) drop-shadow(0 0 4px #7fff80)}
+body.classic .answer.original-answer-number.wrong::after{filter:brightness(.65) sepia(1) saturate(6) hue-rotate(320deg) drop-shadow(0 0 4px #ff5b50)}
+@media(orientation:portrait){body.classic #question.original-multiplication{width:53vw}body.classic[data-classic-assets=original] #home .mode .modeicon{width:100%;height:28px;max-width:38px}}
