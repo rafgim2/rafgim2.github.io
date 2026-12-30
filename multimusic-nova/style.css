@@ -355,7 +355,7 @@ body.classic .memory-arc:not(.no-colors) .memory-key.lit .memory-label{color:#ff
 body.classic .memory-arc:not(.no-colors) .memory-key.lit .memory-face::before{border-top-color:#fff9;border-bottom-color:#fff6}
 
 /* Only the actual success state earns the luminous victory frame.
-   The normal brown / blue frame is kept for attempts outside the goal. */
+   A bright red frame identifies an unmet challenge goal. */
 #result .resultbox.win{
  border:2px solid #79ff9f;
  outline:1px solid #caffd8;
@@ -364,3 +364,12 @@ body.classic .memory-arc:not(.no-colors) .memory-key.lit .memory-face::before{bo
 }
 #result .resultbox.win #resultScore{color:#94ffad;text-shadow:0 0 18px #42ff7c66}
 #result .resultbox.win #resultKicker{color:#abffc1}
+
+#result .resultbox.failed{
+ border:2px solid #ff5968;
+ outline:1px solid #ffb9be;
+ outline-offset:1px;
+ box-shadow:0 0 7px #ffbcc1,0 0 24px #ff435799,0 0 52px #e8244066,inset 0 0 0 2px #ffb4bc44,inset 0 0 20px #fd395540;
+}
+#result .resultbox.failed #resultScore{color:#ff8793;text-shadow:0 0 18px #ff425b66}
+#result .resultbox.failed #resultKicker{color:#ffb1b9}
