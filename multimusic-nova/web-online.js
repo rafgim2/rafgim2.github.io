@@ -2,6 +2,7 @@
    This public Firebase client identifier grants no administrative permissions. */
 (()=>{
 'use strict';
+if(new URLSearchParams(location.search).get('school')==='1')return;
 const base='https://multimusic-2-leaderboards-default-rtdb.europe-west1.firebasedatabase.app',boards=new Set(['table_2','table22','table3','table4','table5','table6','table7','table8','table9','table10','tableemn','tableet','simon4','simon6','simon8','simon10']);
 let apiPromise=null,chain=Promise.resolve();const sessions=new Map();
 const keyOf=name=>String(name||'visitante').replace(/[^A-Za-z0-9]/g,'').slice(0,20).toLowerCase()||'visitante';
