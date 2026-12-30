@@ -195,3 +195,62 @@ body.classic:has(#classic-attack.show) #laser.fire{z-index:15;animation:classic-
 @keyframes classic-shot{0%{opacity:0}12%{opacity:1}65%{opacity:1}100%{opacity:0}}
 body.classic:has(#classic-attack.show) #hint{display:none}
 body.classic:has(#classic-attack.show) #laser.fire{z-index:15}
+
+/* Original settings: real in-place rolling targets, gradual learn hints and
+   Simon's per-note colour materials. The invisible outer button stays tappable. */
+.answer.rotating,body.classic .answers.arc .answer.rotating{background:none!important;border:0!important;box-shadow:none!important;overflow:visible}
+.answer.rotating::before,.answer.rotating.original-answer-number::after{display:none!important}
+.answer.rotating .spin-face{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;border:1px solid #6cdaf878;border-radius:12px;background:linear-gradient(160deg,#19374eea,#092032ee);box-shadow:inset 0 0 20px #51c7ff15,0 6px 18px #0005;text-shadow:0 2px 6px #000;animation:original-spin var(--spin-duration,1.8s) linear infinite;animation-direction:var(--spin-direction,normal)}
+@keyframes original-spin{from{transform:rotate(0deg) scale(.91)}to{transform:rotate(360deg) scale(.91)}}
+body.classic .answer.rotating .spin-face{border:0;border-radius:4px;background:transparent url('classic-art/answer-board.png') center/100% 100% no-repeat;box-shadow:none}
+body.classic .answer.rotating.original-answer-number .spin-face::after{content:'';position:absolute;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:82%;aspect-ratio:1;background:url('classic-art/number-original.webp') var(--original-number-x) var(--original-number-y)/1000% 1000% no-repeat;filter:drop-shadow(0 2px 2px #1c0c04)}
+.answer.rotating.correct-green .spin-face{background:radial-gradient(ellipse at 42% 25%,#43ea8a,#137b48 63%,#0a472e);box-shadow:0 0 16px #62ff9f}
+body.classic .answer.rotating.correct-green .spin-face{background:transparent url('classic-art/answer-board.png') center/100% 100% no-repeat;filter:brightness(1.35) drop-shadow(0 0 8px #80ff9e)}
+body.classic .answer.rotating.original-answer-number.correct-green .spin-face::after{filter:brightness(.7) sepia(1) saturate(3) hue-rotate(70deg) drop-shadow(0 0 4px #7fff80)}
+.answer.rotating.wrong .spin-face{background:#853446;border-color:#ffc1bf}
+body.classic .answer.rotating.wrong .spin-face{background:transparent url('classic-art/answer-board.png') center/100% 100% no-repeat;filter:drop-shadow(0 0 9px #ff4455)}
+body.classic .answer.rotating.original-answer-number.wrong .spin-face::after{filter:brightness(.65) sepia(1) saturate(6) hue-rotate(320deg) drop-shadow(0 0 4px #ff5b50)}
+.answer.learn-hint{outline:3px solid #ffdf51!important;outline-offset:3px;filter:brightness(1.5) drop-shadow(0 0 10px #ffe259)!important}
+body.classic .answer.original-answer-number.learn-hint::after,body.classic .answer.rotating.original-answer-number.learn-hint .spin-face::after{filter:sepia(1) saturate(3) drop-shadow(0 0 3px #ffe259)}
+.answer.rotating.learn-hint{outline:none!important;filter:none!important}
+.answer.rotating.learn-hint .spin-face{outline:3px solid #ffdf51;outline-offset:2px;filter:brightness(1.5) drop-shadow(0 0 10px #ffe259)}
+.answer .memory-label{display:block;position:relative;z-index:2;margin:0;color:inherit;font-weight:inherit;font-size:inherit;letter-spacing:inherit;text-shadow:inherit}
+.memory-arc .answer:disabled:not(.lit){opacity:.9}
+body.classic .memory-arc .answer.lit{filter:brightness(1.1) drop-shadow(0 0 11px var(--tone))!important}
+body.classic .memory-arc .answer.lit::before{display:block;content:'';position:absolute;inset:0;background:var(--tone);height:100%;width:100%;opacity:.94;mask:url('classic-art/answer-board.png') center/100% 100%;-webkit-mask:url('classic-art/answer-board.png') center/100% 100%;mix-blend-mode:color;z-index:1;box-shadow:none}
+.memory-arc.no-colors .answer::before{display:none}
+.memory-arc.no-colors .answer:active{filter:none}
+
+#classic-dance.diploma{aspect-ratio:416/280;width:auto;max-width:100%;object-fit:contain}
+
+/* Permanent progress is shared between the two editions, never between players' rankings. */
+.level.done,body.classic .level.done{border-color:#69fb9e!important;box-shadow:0 0 15px #48f79260,inset 0 0 12px #63e99b26!important;background:linear-gradient(145deg,#244f36,#142a1d)!important}
+.level.done b,.level.done strong,.level.done .mark{color:#8cffac!important}
+body.classic .level.done .original-number{filter:brightness(.85) sepia(1) saturate(4) hue-rotate(70deg) drop-shadow(0 0 4px #80ff9e)}
+.level.not-earned,body.classic .level.not-earned{border-color:#ff6b73!important;box-shadow:0 0 14px #ef455948,inset 0 0 12px #ff575722!important;background:linear-gradient(145deg,#592a30,#321619)!important}
+.level.not-earned b,.level.not-earned strong,.level.not-earned .mark{color:#ff858d!important}
+body.classic .level.not-earned .original-number{filter:brightness(.8) sepia(1) saturate(6) hue-rotate(318deg) drop-shadow(0 0 4px #ff5b50)}
+.legend-earned{color:#8cffac}.legend-failed{color:#ff858d}.legend{gap:clamp(7px,2vw,20px)}
+.mode.group-done{border-color:#69fb9e!important;box-shadow:0 0 15px #48f79260!important}
+.mode.group-attempted{border-color:#ff6b73!important}
+.mode.group-done small{color:#8cffac!important}.mode.group-attempted small{color:#ff858d!important}
+.medals.all-completed{color:#fbe58a;filter:drop-shadow(0 0 8px #f7d96c)}
+body:not(.classic) #resultBadge.earned{color:#c3ffe0;background:radial-gradient(circle,#26864b,#133e31);border-color:#7bffc2;animation:nova-earned-spin 2.4s linear infinite;box-shadow:0 0 24px #65ff9a90}
+@keyframes nova-earned-spin{to{transform:rotateY(360deg)}}
+#graduation{z-index:90;backdrop-filter:blur(8px);background:#05121ae8;padding:12px;overflow:auto}
+.graduation-card{width:min(92vw,780px);margin:auto;text-align:center;padding:clamp(14px,4vw,36px);border:1px solid #6affc7;border-radius:22px;background:radial-gradient(ellipse at top,#23445b,#091928 75%);box-shadow:0 0 48px #69e9ff44;color:#eafdff}
+body.classic #graduation{background:#21150bf0}
+body.classic .graduation-card{background:radial-gradient(ellipse at top,#78532c,#332010 80%);border-color:#efcf82;color:#ffe9b8;box-shadow:0 0 55px #ecbf5344}
+.graduation-star{font-size:clamp(26px,7vh,65px);color:#ffe28d;line-height:1;text-shadow:0 0 25px #ffe38a;animation:nova-earned-spin 3s linear infinite}
+.graduation-card h2{margin:8px 0;font-size:clamp(21px,4vw,40px);line-height:1.05}.graduation-card p{margin:8px 0 14px;font-size:clamp(11px,1.8vw,16px)}
+.classic-congratulations{display:none;width:min(78%,460px);margin:7px auto;object-fit:contain;max-height:12vh}
+body.classic .classic-congratulations{display:block}
+.graduation-degrees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.graduation-degrees>div{display:grid;gap:4px;justify-items:center;align-content:center;min-height:clamp(42px,10vh,90px);padding:8px 4px;border:1px solid #7af7ba88;border-radius:12px;background:#1a493344;color:#b9ffcf}
+body.classic .graduation-degrees>div{border-color:#e1c776;background:#48341c;color:#ffdd97}
+.graduation-degrees img{display:none;max-width:95%;max-height:6vh;object-fit:contain}
+body.classic .graduation-degrees img{display:block}
+body.classic .graduation-degrees b{display:none}.graduation-degrees small{font-weight:bold;font-size:clamp(13px,3vw,26px)}
+
+body.classic .level.done .original-number,body.classic .level.not-earned .original-number{background-image:none!important;mask:var(--level-icon) left center/contain no-repeat;-webkit-mask:var(--level-icon) left center/contain no-repeat;filter:none;background-color:#82ffa8}
+body.classic .level.not-earned .original-number{background-color:#ff5964}
