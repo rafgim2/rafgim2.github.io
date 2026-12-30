@@ -425,3 +425,11 @@ body.classic .setting-heading{color:#eac48b}
 .setting-control .toggle[aria-checked=true]{background:#228d6e}
 body.classic .setting-control .toggle[aria-checked=true]{background:#427c45}
 @media (max-width:430px){.select-tools{justify-content:flex-end}.select-tools .player-chip{max-width:49%}.select-tools .quick-chip{max-width:57%}}
+
+/* Larger, uncluttered multiplication prompt only in Nova. */
+body:not(.classic) #question.nova-multiplication{
+ font-size:clamp(52px,min(17vw,22vh),176px);
+ font-weight:900;letter-spacing:-.035em;font-variant-numeric:tabular-nums;
+ line-height:1.04;white-space:nowrap;margin:5px auto;
+ text-shadow:0 4px 18px #000b,0 0 24px #65d8ff2b;
+}
