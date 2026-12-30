@@ -84,3 +84,4 @@ body.classic{--ink:#22160f;--pale:#fff1cf;--muted:#d0b38b;--cyan:#eac67e;--gold:
 #home footer{z-index:5;pointer-events:none}#home footer button{pointer-events:auto}
 
 @media(orientation:portrait){.classic #editionLabel{letter-spacing:.13em;white-space:nowrap;font-size:9px}.classic .hero-tag{bottom:14%;right:4%}}
+@media(orientation:portrait){.classic .hero-tag{display:none}.classic .heroaux{top:7%;font-size:9px}}
