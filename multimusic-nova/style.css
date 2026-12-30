@@ -185,3 +185,13 @@ body.classic:has(#classic-attack.show) #classic-avatar-dock{visibility:hidden}
 body.classic:has(#classic-attack.show) #questionBox{opacity:.42}
 body.classic:has(#classic-attack.show) #laser{z-index:15}
 @media(orientation:portrait){#classic-attack{width:min(94vw,72vh);height:min(94vw,72vh);top:47%}}
+
+/* Size the attack to the actual gap between question and answer tiles.
+   Keep the question and all the numbers prominent while lightning runs behind them. */
+body.classic #classic-attack.show{width:var(--attack-size,20vh);height:var(--attack-size,20vh);left:var(--attack-x,50%);top:var(--attack-top,35%);transform:translateX(-50%)}
+body.classic:has(#classic-attack.show) #questionBox{opacity:1;z-index:16}
+body.classic:has(#classic-attack.show) #answers{z-index:16}
+body.classic:has(#classic-attack.show) #laser.fire{z-index:15;animation:classic-shot .72s linear both}
+@keyframes classic-shot{0%{opacity:0}12%{opacity:1}65%{opacity:1}100%{opacity:0}}
+body.classic:has(#classic-attack.show) #hint{display:none}
+body.classic:has(#classic-attack.show) #laser.fire{z-index:13}
