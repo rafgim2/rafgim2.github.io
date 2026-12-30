@@ -472,3 +472,13 @@ body.classic.playing:not([data-hud-flags=original]) #exitRound::before,body.clas
 body.classic.playing:not([data-hud-flags=original]) #hudScore::before{transform:scaleX(-1)}
 body.classic.playing #play.deadline-warning #hudMetric,body.classic.playing #play.deadline-over #hudMetric{color:#ffc1ca}
 @media(orientation:portrait){body.classic.playing .play-hud{grid-template-columns:28% 37% 28%;left:0;right:0}body.classic.playing .play-hud>*{height:clamp(48px,8.5vh,72px)}body.classic.playing #exitRound{padding:0 12% 0 3%;font-size:13px}body.classic.playing #hudScore{padding:0 3% 0 12%}body.classic.playing #timer{font-size:clamp(20px,6.5vw,33px)}body.classic.playing #hudMetric{font-size:clamp(8px,2.2vw,11px)}body.classic.playing .hud-center b{font-size:clamp(13px,3.8vw,22px)}body.classic.playing .hud-center span{font-size:9px}}
+
+/* Simon: the goal stays visibly earned while the player continues. */
+#play.memory-earned #deadlineFrame{opacity:1;border-color:#76ff9e;box-shadow:inset 0 0 15px #8dffab,inset 0 0 37px #42f88d99}
+#play.memory-earned #timer{color:#99ffb3;text-shadow:0 0 15px #5aff85aa}
+#play.memory-earned #hudMetric{color:#b4ffca}
+#play.memory-earned #goal{background:#124a2de8;color:#d4ffe3;border:1px solid #80ffa4;border-radius:6px;padding:3px 7px;font-weight:800;box-shadow:0 0 12px #61ff8b55;white-space:nowrap}
+#play.memory-earned #meterFill{background:linear-gradient(90deg,#35da71,#acffc0);box-shadow:0 0 13px #66ff9d}
+body.classic.playing #play.memory-earned #hudMetric{color:#b4ffca}
+.memory-degree-art{display:block;color:#ffedc5;font-weight:900;font-size:clamp(10px,1.8vw,20px);line-height:1.04;text-shadow:0 2px 3px #0007}
+body:not(.classic) .memory-degree-art{display:none}
