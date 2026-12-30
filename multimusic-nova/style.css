@@ -341,3 +341,15 @@ body.classic .quiz-solid.original-answer-number.wrong .quiz-face::after{filter:b
 .quiz-solid.rotating:is(.correct-green,.wrong,.learn-hint) .quiz-block{animation:none;transform:rotateX(10deg) rotateY(-8deg)}
 .quiz-solid.lit .quiz-face{filter:none}
 @media(orientation:portrait){.answers.arc .answer.quiz-solid{--depth:clamp(9px,2.4vw,16px)}}
+
+/* Bright, distinctive Simon signals: light every surface while the 3D
+   block is turning, not just its front. No-colours mode stays neutral. */
+.memory-arc:not(.no-colors) .answer.memory-key.lit{opacity:1!important;z-index:9}
+.memory-arc:not(.no-colors) .memory-key.lit .memory-face,
+body.classic .memory-arc:not(.no-colors) .memory-key.lit .memory-face{background:radial-gradient(ellipse at 42% 24%,color-mix(in srgb,var(--tone) 75%,#fff),var(--tone) 48%,color-mix(in srgb,var(--tone) 74%,#210c25) 100%);border:2px solid color-mix(in srgb,var(--tone) 40%,#fff);box-shadow:0 0 9px #fff9,0 0 24px var(--tone),0 0 39px var(--tone),inset 0 0 0 3px #ffffff60,inset 0 0 15px #ffffff75;filter:none}
+.memory-arc:not(.no-colors) .memory-key.lit .memory-side,
+body.classic .memory-arc:not(.no-colors) .memory-key.lit .memory-side{background:linear-gradient(140deg,color-mix(in srgb,var(--tone) 68%,#fff),var(--tone) 53%,color-mix(in srgb,var(--tone) 72%,#151324));border-color:color-mix(in srgb,var(--tone) 35%,#fff);box-shadow:0 0 14px var(--tone),inset 0 0 0 2px #ffffff55}
+.memory-arc:not(.no-colors) .memory-key.lit .memory-label,
+body.classic .memory-arc:not(.no-colors) .memory-key.lit .memory-label{color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000,0 2px 6px #000;font-weight:900}
+.memory-arc:not(.no-colors) .memory-key.lit .memory-note-symbol{color:white;text-shadow:0 1px 3px #000}
+body.classic .memory-arc:not(.no-colors) .memory-key.lit .memory-face::before{border-top-color:#fff9;border-bottom-color:#fff6}
