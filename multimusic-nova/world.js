@@ -4,6 +4,7 @@ const T=THREE,canvas=document.querySelector('#scene'),renderer=new T.WebGLRender
 const scene=new T.Scene();scene.fog=new T.FogExp2(0x071325,.034);
 const camera=new T.PerspectiveCamera(42,1,.1,120);camera.position.set(0,5.6,13.8);camera.lookAt(0,1.6,0);
 const ambient=new T.HemisphereLight(0xbdeeff,0x243451,3.0);scene.add(ambient);const sun=new T.DirectionalLight(0x9fe5ff,4.0);sun.position.set(6,7,8);scene.add(sun);const rim=new T.PointLight(0x9d74ff,24,28,2);rim.position.set(-5,3,-4);scene.add(rim);
+let hudFlags=[];
 let edition='nova',mode='home',effects=true,prev=0,sceneGroup,hero,mini=[],rings=[],particles=[],pulseEnd=0,burstEnd=0,attackBot=null,attackUntil=0,bolt=null,vanishes=[];
 const mat=(color,metalness=.6,roughness=.28,emissive=0x000000,intensity=0)=>new T.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:intensity});
 const white=mat(0xc8e7f2,.65,.25),dark=mat(0x15273b,.6,.35),black=mat(0x071421,.35,.3),chrome=mat(0x80a1b7,.9,.16),vio=mat(0xb0a0ff,.45,.28,0x8959ff,1.25);
@@ -34,7 +35,17 @@ function bookPile(template,x,y,z,yaw,scale=1){if(!template)return;const book=tem
 const first=stacks[0],last=stacks.at(-1);
 if(name==='room-menu'){bookPile(first,.45,1.4,7.58,.26,1);bookPile(last,4.35,0,6.12,-.15,1.18)}
 else if(name==='room-memory'){bookPile(first,-4.75,1.324,15.38,.2,1)}
-else{bookPile(first,-5.2,1.698,15.34,.2,1.25)}sceneGroup.add(room);const warm=new T.PointLight(0xffcb83,27,19,2);warm.position.set(-4,4,5);sceneGroup.add(warm);const fill=new T.PointLight(0xffd5ab,18,16,2);fill.position.set(4,4,8);sceneGroup.add(fill);return true}
+else{bookPile(first,-5.2,1.698,15.34,.2,1.25)}sceneGroup.add(room);
+if(gameplay){
+ const pair=({"room-game":[1680,1681],"room-notes":[1767,1768],"room-memory":[1960,1961]})[name];
+ hudFlags=(pair||[]).map((id,i)=>{
+  const source=room.getObjectByName('SM_Prop_Banner_Small_01_'+id);if(!source)return null;
+  const flag=source.clone(true);flag.matrixAutoUpdate=true;flag.position.set(0,0,0);flag.rotation.set(0,0,i===0?Math.PI/2:-Math.PI/2);flag.scale.set(1,1,1);flag.updateMatrix();
+  const group=new T.Group();group.add(flag);group.visible=false;sceneGroup.add(group);
+  return {source,flag,group,i};
+ }).filter(Boolean);
+}
+const warm=new T.PointLight(0xffcb83,27,19,2);warm.position.set(-4,4,5);sceneGroup.add(warm);const fill=new T.PointLight(0xffd5ab,18,16,2);fill.position.set(4,4,8);sceneGroup.add(fill);return true}
 // Classic web adaptation, based on the medieval room and skeleton mage of the original project.
 const ivory=mat(0xe4d6aa,.02,.85),boneDark=mat(0xbcb08a,.05,.79),socket=mat(0x30291f,.02,.92),wood=mat(0x553218,.06,.85),woodLight=mat(0x87613a,.03,.87),stone=mat(0x676056,.03,.95),iron=mat(0x574b39,.45,.65);
 const skullGeo=new T.IcosahedronGeometry(1,1),boneGeo=new T.CylinderGeometry(1,1,1,7),crystalGeo=new T.OctahedronGeometry(.2),flameGeo=new T.ConeGeometry(.15,.55,7);
@@ -74,7 +85,7 @@ const stars=new T.BufferGeometry(),starArray=new Float32Array(400*3);let seed=12
 const colors={home:0x5de9ff,math:0xffbd63,notes:0x57e9ff,memory:0xbd84ff,settings:0x6da6e8,rank:0x72f4ba};
 function ring(parent,r,pos,material,rx=Math.PI/2){let g=mesh(parent,geo.torus,material,...pos,r,r,r);g.rotation.x=rx;return g}
 function clean(g){if(!g)return;g.traverse(o=>{if(o.isMesh&&o.geometry&&!o.userData.classicOriginal&&![...Object.values(geo),skullGeo,boneGeo,crystalGeo,flameGeo].includes(o.geometry))o.geometry.dispose()});scene.remove(g)}
-function build(m){clean(sceneGroup);sceneGroup=new T.Group();scene.add(sceneGroup);rings=[];mini=[];hero=null;attackBot=null;attackUntil=0;bolt=null;vanishes=[];const col=colors[m]||colors.home,glow=new T.MeshBasicMaterial({color:col,toneMapped:false}),floor=mat(0x1d3852,.82,.39),floor2=mat(0x0d1f39,.55,.45);let gameplay=['math','notes','memory'].includes(m);
+function build(m){hudFlags=[];delete document.body.dataset.hudFlags;clean(sceneGroup);sceneGroup=new T.Group();scene.add(sceneGroup);rings=[];mini=[];hero=null;attackBot=null;attackUntil=0;bolt=null;vanishes=[];const col=colors[m]||colors.home,glow=new T.MeshBasicMaterial({color:col,toneMapped:false}),floor=mat(0x1d3852,.82,.39),floor2=mat(0x0d1f39,.55,.45);let gameplay=['math','notes','memory'].includes(m);
  classicRoomReady=false;if(edition==='classic'){classicRoomReady=originalRoom(m,gameplay);if(!classicRoomReady)medievalRoom(m,gameplay,col)}else{
  // Central metallic stage, segmented landing markings and suspended energy rings
  mesh(sceneGroup,geo.cylinder,floor2,0,-.55,0,7.4,.74,7.4);mesh(sceneGroup,geo.cylinder,floor,0,-.19,0,6.8,.22,6.8);
@@ -90,10 +101,32 @@ function build(m){clean(sceneGroup);sceneGroup=new T.Group();scene.add(sceneGrou
  }
  if(gameplay){hero=robot(sceneGroup,col,.85);hero.group.position.set(0,.1,-.7);hero.baseY=.1;hero.group.visible=edition==='classic'?false:m==='memory';attackBot=robot(sceneGroup,0xff556e,1.3);attackBot.group.position.set(0,.1,.15);attackBot.baseY=.1;attackBot.group.visible=false;attackBot.head.rotation.x=.07;for(let k=0;k<10;k++){let a=(k-4.5)*.28;let b=robot(sceneGroup,[0x62e6ff,0xd398ff,0xffd47e,0x73edb6,0xff91b7][k%5],.39);b.group.position.set((k-4.5)*1.27,.04,2.0+Math.abs(a)*.38);b.baseY=.04;b.group.visible=edition!=='classic';if(edition!=='classic'&&m==="memory"){let gem=mesh(b.group,new T.OctahedronGeometry(.23),b.glow,0,2.9,0,1,1.5,1);gem.rotation.z=.2}else if(edition!=='classic'&&m==="notes"){let orb=ring(b.group,.42,[0,1.3,0],b.glow);orb.rotation.y=.4}mini.push(b)}}
  else{hero=robot(sceneGroup,0x73e9ff,1.67);hero.group.position.set(3.55,.08,.25);hero.baseY=.08;hero.group.visible=edition!=='classic';if(edition!=='classic')rings.push(ring(sceneGroup,1.75,[3.55,.05,.25],glow))}
- camera.fov=edition==='classic'&&classicRoomReady?53:42;camera.updateProjectionMatrix();camera.position.set(0,gameplay?5.4:5.7,gameplay?13:14);camera.lookAt(gameplay?0:0.4,gameplay?1.6:1.8,0);if(edition==='classic'&&classicRoomReady){camera.position.set(0,gameplay?4.7:4,13);camera.lookAt(0,gameplay?2.3:3.85,0);if(!gameplay){hero.group.position.set(-2.2,.02,4.7);hero.baseY=.02;hero.group.scale.setScalar(1.43);hero.group.visible=false}else{hero.group.visible=false;attackBot.group.position.set(0,1.5,3);attackBot.baseY=1.5;mini.forEach(b=>b.group.visible=false)}}fitClassicHome();
+ camera.fov=edition==='classic'&&classicRoomReady?53:42;camera.updateProjectionMatrix();camera.position.set(0,gameplay?5.4:5.7,gameplay?13:14);camera.lookAt(gameplay?0:0.4,gameplay?1.6:1.8,0);if(edition==='classic'&&classicRoomReady){camera.position.set(0,gameplay?4.7:4,13);camera.lookAt(0,gameplay?2.3:3.85,0);if(!gameplay){hero.group.position.set(-2.2,.02,4.7);hero.baseY=.02;hero.group.scale.setScalar(1.43);hero.group.visible=false}else{hero.group.visible=false;attackBot.group.position.set(0,1.5,3);attackBot.baseY=1.5;mini.forEach(b=>b.group.visible=false)}}fitClassicHome();layoutClassicHUD();
 }
 function fitClassicHome(){if(edition!=='classic'||mode!=='home'||!hero)return;const portrait=innerHeight>innerWidth;if(classicRoomReady){hero.group.position.x=portrait?-1.4:-2.2;camera.lookAt(portrait?.4:0,portrait?2.5:3.85,0)}else{hero.group.position.x=portrait?.8:3.55;camera.lookAt(portrait?.8:.4,portrait?.35:1.8,0)}}
-function resize(){let w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fitClassicHome()}addEventListener('resize',resize);resize();build('home');
+// Fit the two original mesh banners to the live HUD, in screen space, while
+// retaining the actual model and material. Responsive even when the room is cropped.
+function layoutClassicHUD(){
+ const active=edition==='classic'&&document.body.classList.contains('playing')&&hudFlags.length===2;
+ if(!active){delete document.body.dataset.hudFlags;hudFlags.forEach(({source,group})=>{source.visible=true;group.visible=false});return;}
+ camera.updateMatrixWorld(true);
+ const d=8,half=d*Math.tan(T.MathUtils.degToRad(camera.fov/2));
+ let ready=true;hudFlags.forEach(({source,flag,group,i})=>{
+  const rect=document.querySelector(i===0?'#exitRound':'#hudScore').getBoundingClientRect();
+  if(rect.width<30||rect.height<20){ready=false;return;}
+  const width=rect.width/innerWidth*2*half*camera.aspect,height=rect.height/innerHeight*2*half;
+  flag.scale.set(height/1.459029,width/3.845728,1);
+  // Center the mesh about its local bounding box, including its original pivot.
+  flag.position.copy(new T.Vector3(.0010705*flag.scale.x,1.90569575*flag.scale.y,.04031935).applyQuaternion(flag.quaternion).multiplyScalar(-1));
+  group.quaternion.copy(camera.quaternion);
+  group.position.copy(camera.localToWorld(new T.Vector3(((rect.left+rect.width/2)/innerWidth*2-1)*half*camera.aspect,(1-(rect.top+rect.height/2)/innerHeight*2)*half,-d)));
+  source.visible=false;group.visible=true;
+ });
+ if(ready)document.body.dataset.hudFlags='original';
+ else{delete document.body.dataset.hudFlags;hudFlags.forEach(({source,group})=>{source.visible=true;group.visible=false})}
+}
+world.layoutHUD=layoutClassicHUD;
+function resize(){let w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fitClassicHome();layoutClassicHUD()}addEventListener('resize',resize);resize();build('home');
 const pGeo=new T.BufferGeometry(),pArray=new Float32Array(160*3),pVel=new Float32Array(160*3);pGeo.setAttribute('position',new T.BufferAttribute(pArray,3));const pMat=new T.PointsMaterial({size:.13,vertexColors:true,transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending});const pColors=new Float32Array(160*3);pGeo.setAttribute('color',new T.BufferAttribute(pColors,3));const pSystem=new T.Points(pGeo,pMat);pSystem.visible=false;scene.add(pSystem);
 function burst(color,count=160,at=null){const col=new T.Color(color);for(let i=0;i<160;i++){pArray[i*3]=at?at.x:hero?hero.group.position.x:0;pArray[i*3+1]=at?at.y:1.7;pArray[i*3+2]=at?at.z:0;pVel[i*3]=(rnd()-.5)*8;pVel[i*3+1]=rnd()*6+1;pVel[i*3+2]=(rnd()-.5)*5;let cc=i%3===0?new T.Color(0xffda7a):i%3===1?col.clone():new T.Color(0xd3a8ff);pColors[i*3]=cc.r;pColors[i*3+1]=cc.g;pColors[i*3+2]=cc.b}pGeo.attributes.color.needsUpdate=true;pGeo.attributes.position.needsUpdate=true;pSystem.visible=true;pMat.opacity=1;burstEnd=performance.now()+2400}
 const baseScale=.39,ray=new T.Raycaster(),floorPlane=new T.Plane(new T.Vector3(0,1,0),-.04);
