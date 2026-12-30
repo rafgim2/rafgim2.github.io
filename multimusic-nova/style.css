@@ -316,3 +316,28 @@ body.classic:has(#classic-attack.show) #questionBox{z-index:18}
 
 .memory-arc:has(.memory-key:nth-child(8)) .memory-label{font-size:clamp(11px,2.4vw,27px)}
 @media(orientation:portrait){.memory-arc:has(.memory-key:nth-child(8)) .memory-label{font-size:clamp(9px,2.6vw,16px)}.memory-arc:has(.memory-key:nth-child(8)) .memory-note-symbol{font-size:10px}}
+
+/* One shared six-sided construction for every target, not only Simon.
+   The original numbers remain on the front face; the back is deliberately
+   unlettered, preserving the difficulty of the rotation option. */
+.answers.arc .answer.quiz-solid,body.classic .answers.arc .answer.quiz-solid{perspective:520px;isolation:auto;--depth:clamp(9px,1.9vw,24px);--half-depth:calc(var(--depth)/2);background:none!important;border:0!important;box-shadow:none!important;overflow:visible;filter:none!important}
+.answers.arc .answer.quiz-solid::before,.answers.arc .answer.quiz-solid::after{display:none!important}
+.quiz-solid .quiz-block{inset:4% 5%;transform:rotateX(10deg) rotateY(-18deg)}
+.quiz-solid.rotating .quiz-block{animation:quiz-solid-spin var(--spin-duration,1.8s) linear infinite;animation-direction:var(--spin-direction,normal);will-change:transform}
+@keyframes quiz-solid-spin{from{transform:rotateX(10deg) rotateY(-18deg)}to{transform:rotateX(10deg) rotateY(342deg)}}
+.quiz-solid .quiz-label{position:relative;display:block;margin:0;font:inherit;font-weight:900;color:#effcff;letter-spacing:0;line-height:1;text-shadow:0 2px 3px #040f1c}
+body.classic .quiz-solid .quiz-label{color:#fff3dc;text-shadow:0 2px 3px #3b220e;font-family:Georgia,serif}
+body.classic .quiz-solid.original-answer-number .quiz-label{color:transparent!important;text-shadow:none!important}
+body.classic .quiz-solid.original-answer-number .quiz-face::after{content:'';position:absolute;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%);width:84%;aspect-ratio:1;background:url('classic-art/number-original.webp') var(--original-number-x) var(--original-number-y)/1000% 1000% no-repeat;filter:drop-shadow(0 2px 2px #1c0c04)}
+.quiz-solid.correct-green .quiz-face{background:radial-gradient(ellipse at 42% 25%,#43ea8a,#137b48 63%,#0a472e);border-color:#abffb6;box-shadow:0 0 18px #62ff9f,inset 0 0 0 3px #77de9b; color:#eaffee}
+.quiz-solid.correct-green .quiz-label{color:#adffbe}
+body.classic .quiz-solid.correct-green .quiz-face{background:linear-gradient(125deg,#b9db83,#537d32);box-shadow:0 0 14px #83ff9e,inset 0 0 0 4px #a5e0a1;border-color:#95d57e}
+body.classic .quiz-solid.original-answer-number.correct-green .quiz-face::after{filter:brightness(.7) sepia(1) saturate(3) hue-rotate(70deg) drop-shadow(0 0 4px #7fff80)}
+body.classic .quiz-solid.correct-green .quiz-label{color:#bdffad}
+.quiz-solid.wrong .quiz-face{background:linear-gradient(150deg,#f37879,#683443);border-color:#ffc1bf;box-shadow:0 0 14px #ff4455,inset 0 0 0 3px #ad6065}
+body.classic .quiz-solid.original-answer-number.wrong .quiz-face::after{filter:brightness(.65) sepia(1) saturate(6) hue-rotate(320deg) drop-shadow(0 0 4px #ff5b50)}
+.quiz-solid.wrong .quiz-label{color:#ffe0db}
+.quiz-solid.learn-hint .quiz-face{outline:2px solid #ffdf51;outline-offset:2px;box-shadow:0 0 16px #ffe259}
+.quiz-solid.rotating:is(.correct-green,.wrong,.learn-hint) .quiz-block{animation:none;transform:rotateX(10deg) rotateY(-8deg)}
+.quiz-solid.lit .quiz-face{filter:none}
+@media(orientation:portrait){.answers.arc .answer.quiz-solid{--depth:clamp(9px,2.4vw,16px)}}
