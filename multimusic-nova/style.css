@@ -353,3 +353,14 @@ body.classic .memory-arc:not(.no-colors) .memory-key.lit .memory-side{background
 body.classic .memory-arc:not(.no-colors) .memory-key.lit .memory-label{color:#fff;text-shadow:0 1px 2px #000,0 0 4px #000,0 2px 6px #000;font-weight:900}
 .memory-arc:not(.no-colors) .memory-key.lit .memory-note-symbol{color:white;text-shadow:0 1px 3px #000}
 body.classic .memory-arc:not(.no-colors) .memory-key.lit .memory-face::before{border-top-color:#fff9;border-bottom-color:#fff6}
+
+/* Only the actual success state earns the luminous victory frame.
+   The normal brown / blue frame is kept for attempts outside the goal. */
+#result .resultbox.win{
+ border:2px solid #79ff9f;
+ outline:1px solid #caffd8;
+ outline-offset:1px;
+ box-shadow:0 0 7px #caffda,0 0 24px #48ff8299,0 0 52px #22e86d66,inset 0 0 0 2px #b4ffbd44,inset 0 0 20px #39fd7440;
+}
+#result .resultbox.win #resultScore{color:#94ffad;text-shadow:0 0 18px #42ff7c66}
+#result .resultbox.win #resultKicker{color:#abffc1}
