@@ -16,11 +16,11 @@ const staticTranslations=new Map();
 for(const el of $$('.intro p,.setup-title .eyebrow,.setup-title h2,label,.choice strong,.choice small,select option,#start,.tiny,#back,.hud .stat:first-of-type span,.stat span,.launch-left strong,.launch-left small,#listen,#hint,.resultstats span,#retryMissed,#again,#homeBtn'))staticTranslations.set(el,el.textContent.trim());
 const transAttrs=new Map();
 for(const el of $$('[aria-label],[title]')){if(['language','source'].includes(el.id))continue;const attrs={};for(const k of ['aria-label','title'])if(el.hasAttribute(k)&&zh[el.getAttribute(k)])attrs[k]=el.getAttribute(k);if(Object.keys(attrs).length)transAttrs.set(el,attrs)}
-function applyLanguage(){document.documentElement.lang=lang;document.title=lang==='zh-TW'?'Nota Portal 音符傳送門 · 音樂冒險':'Nota Portal · La aventura de las notas';
+function applyLanguage(){document.documentElement.lang=lang;document.title=lang==='zh-TW'?'Note Link · 音符連連看' :'Note Link · La aventura de las notas';$('#brandName').innerHTML='NOTE <span>LINK</span>';
 for(const [el,es] of staticTranslations)el.textContent=tr(es);
 for(const [el,attrs] of transAttrs)for(const [k,es] of Object.entries(attrs))el.setAttribute(k,tr(es));
 $('.intro .eyebrow').innerHTML='<span class="dot"></span> '+tr('ACADEMIA MUSICAL INTERGALÁCTICA');
-$('.intro h1').innerHTML=lang==='zh-TW'?'開啟<span>音樂傳送門</span><br>展開冒險！':'Abre los <span>portales</span><br> de la música.';
+$('.intro h1').innerHTML=lang==='zh-TW'?'<span>音符連連看</span><br>展開音樂冒險！':'Abre los <span>portales</span><br> de la música.';
 $('footer').innerHTML=lang==='zh-TW'?'© Rafael Gimeno · 在遊戲中學音樂 <span>✦</span>':'© By Rafael Gimeno · Aprender música jugando <span>✦</span>';
 $('#language').textContent=lang==='zh-TW'?'Español':'中文';$('#language').setAttribute('aria-label',lang==='zh-TW'?'切換為西班牙語':'Cambiar idioma a chino tradicional');$('#language').title=lang==='zh-TW'?'Español':'繁體中文';settings()}
 $('#language').onclick=()=>{lang=lang==='zh-TW'?'es':'zh-TW';applyLanguage();store()};
