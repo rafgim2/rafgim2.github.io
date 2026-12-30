@@ -1,15 +1,15 @@
 /* Original procedural geometry, no external art assets. */
-(()=>{'use strict';let world={setMode(){},pulse(){},fireworks(){},setEffects(){},setCount(){},hideSlot(){},vanish(){},alignTargets(){},attack(){},clearAttack(){},dispose(){}};window.NovaWorld=world;if(!window.THREE)return;try{
+(()=>{'use strict';let world={setMode(){},setEdition(){},pulse(){},fireworks(){},setEffects(){},setCount(){},hideSlot(){},vanish(){},alignTargets(){},attack(){},clearAttack(){},dispose(){}};window.NovaWorld=world;if(!window.THREE)return;try{
 const T=THREE,canvas=document.querySelector('#scene'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.65));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 const scene=new T.Scene();scene.fog=new T.FogExp2(0x071325,.034);
 const camera=new T.PerspectiveCamera(42,1,.1,120);camera.position.set(0,5.6,13.8);camera.lookAt(0,1.6,0);
-scene.add(new T.HemisphereLight(0xbdeeff,0x243451,3.0));const sun=new T.DirectionalLight(0x9fe5ff,4.0);sun.position.set(6,7,8);scene.add(sun);const rim=new T.PointLight(0x9d74ff,24,28,2);rim.position.set(-5,3,-4);scene.add(rim);
-let mode='home',effects=true,prev=0,sceneGroup,hero,mini=[],rings=[],particles=[],pulseEnd=0,burstEnd=0,attackBot=null,attackUntil=0,bolt=null,vanishes=[];
+const ambient=new T.HemisphereLight(0xbdeeff,0x243451,3.0);scene.add(ambient);const sun=new T.DirectionalLight(0x9fe5ff,4.0);sun.position.set(6,7,8);scene.add(sun);const rim=new T.PointLight(0x9d74ff,24,28,2);rim.position.set(-5,3,-4);scene.add(rim);
+let edition='nova',mode='home',effects=true,prev=0,sceneGroup,hero,mini=[],rings=[],particles=[],pulseEnd=0,burstEnd=0,attackBot=null,attackUntil=0,bolt=null,vanishes=[];
 const mat=(color,metalness=.6,roughness=.28,emissive=0x000000,intensity=0)=>new T.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:intensity});
 const white=mat(0xc8e7f2,.65,.25),dark=mat(0x15273b,.6,.35),black=mat(0x071421,.35,.3),chrome=mat(0x80a1b7,.9,.16),vio=mat(0xb0a0ff,.45,.28,0x8959ff,1.25);
 const geo={sphere:new T.SphereGeometry(1,28,20),box:new T.BoxGeometry(1,1,1),cylinder:new T.CylinderGeometry(1,1,1,24),caps:new T.CapsuleGeometry(.5,.8,4,12),torus:new T.TorusGeometry(1,.018,8,80)};
 function mesh(parent,geometry,material,x,y,z,sx=1,sy=sx,sz=sx){const m=new T.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;}
-function robot(parent,color,scale=1){const group=new T.Group();group.scale.setScalar(scale);parent.add(group);const glow=new T.MeshBasicMaterial({color,toneMapped:false}),body=mat(0x98b7d0,.75,.22);let r={group,glow,arms:[],eyes:[],baseY:0};
+function robot(parent,color,scale=1){if(edition==='classic')return skeleton(parent,color,scale);const group=new T.Group();group.scale.setScalar(scale);parent.add(group);const glow=new T.MeshBasicMaterial({color,toneMapped:false}),body=mat(0x98b7d0,.75,.22);let r={group,glow,arms:[],eyes:[],baseY:0};
  // rounded armored torso, floating head, visor and luminous chest
  mesh(group,geo.sphere,body,0,1.23,0,.68,.76,.44);mesh(group,geo.sphere,dark,0,1.18,.27,.54,.56,.27);
  const core=mesh(group,new T.IcosahedronGeometry(.27,1),glow,0,1.27,.53,.76,.76,.76);r.core=core;
@@ -21,11 +21,47 @@ function robot(parent,color,scale=1){const group=new T.Group();group.scale.setSc
  for(let k of [-1,1]){const arm=new T.Group();arm.position.set(k*.60,1.45,0);arm.rotation.z=k*.25;group.add(arm);r.arms.push(arm);mesh(arm,geo.sphere,chrome,0,0,0,.20,.23,.20);mesh(arm,geo.cylinder,white,0,-.28,0,.15,.44,.15);mesh(arm,geo.torus,glow,0,-.34,0,.15,.15,.15).rotation.x=Math.PI/2;mesh(arm,geo.sphere,dark,0,-.57,.01,.17,.19,.15)}
  for(let k of [-1,1]){mesh(group,geo.cylinder,chrome,k*.25,.36,0,.13,.42,.13);mesh(group,geo.sphere,white,k*.25,.15,.11,.21,.14,.27);mesh(group,geo.sphere,glow,k*.25,.13,.30,.11,.048,.045)}
  return r}
-const stars=new T.BufferGeometry(),starArray=new Float32Array(400*3);let seed=123456;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}for(let i=0;i<400;i++){starArray[i*3]=(rnd()-.5)*95;starArray[i*3+1]=rnd()*42-5;starArray[i*3+2]=-12-rnd()*45}stars.setAttribute('position',new T.BufferAttribute(starArray,3));scene.add(new T.Points(stars,new T.PointsMaterial({color:0xc2ecff,size:.07,transparent:true,opacity:.8,sizeAttenuation:true})));
+// Classic web adaptation, based on the medieval room and skeleton mage of the original project.
+const ivory=mat(0xe4d6aa,.02,.85),boneDark=mat(0xbcb08a,.05,.79),socket=mat(0x30291f,.02,.92),wood=mat(0x553218,.06,.85),woodLight=mat(0x87613a,.03,.87),stone=mat(0x676056,.03,.95),iron=mat(0x574b39,.45,.65);
+const skullGeo=new T.IcosahedronGeometry(1,1),boneGeo=new T.CylinderGeometry(1,1,1,7),crystalGeo=new T.OctahedronGeometry(.2),flameGeo=new T.ConeGeometry(.15,.55,7);
+function skeleton(parent,color,scale){const group=new T.Group();group.scale.setScalar(scale);parent.add(group);const glow=new T.MeshBasicMaterial({color,toneMapped:false}),cloth=mat(color,.04,.89);const r={group,glow,arms:[],eyes:[],baseY:0};
+ // Spine, pelvis, ribs, and jointed limbs.
+ mesh(group,boneGeo,boneDark,0,1.15,0,.095,1.27,.09);
+ for(let i=0;i<5;i++){const y=1.16+i*.14,w=.40-i*.035;let a=mesh(group,geo.torus,ivory,0,y,0,w,w*.6,w);a.rotation.x=Math.PI/2}
+ mesh(group,skullGeo,boneDark,0,.76,0,.33,.23,.22);mesh(group,geo.box,ivory,0,1.58,.12,.17,.48,.12);
+ const head=new T.Group();head.position.y=2.14;group.add(head);r.head=head;
+ mesh(head,skullGeo,ivory,0,.04,0,.49,.50,.40);mesh(head,geo.box,ivory,0,-.31,.10,.53,.23,.43);
+ mesh(head,geo.box,socket,0,-.25,.331,.46,.085,.025);for(let z=-2;z<=2;z++)mesh(head,geo.box,ivory,z*.083,-.24,.354,.057,.12,.04);
+ mesh(head,skullGeo,socket,0,-.10,.358,.075,.11,.045);
+ for(let k of [-1,1]){mesh(head,skullGeo,socket,k*.19,.01,.30,.15,.15,.12);r.eyes.push(mesh(head,skullGeo,glow,k*.19,.01,.40,.047,.047,.018));
+ const a=new T.Group();a.position.set(k*.37,1.65,0);a.rotation.z=k*.25;group.add(a);r.arms.push(a);mesh(a,skullGeo,ivory,0,0,0,.13,.13,.13);mesh(a,boneGeo,ivory,0,-.22,0,.075,.45,.075);mesh(a,skullGeo,boneDark,0,-.46,0,.12,.12,.12);mesh(a,boneGeo,ivory,-.042,-.63,0,.048,.34,.045);mesh(a,boneGeo,ivory,.042,-.63,0,.048,.34,.045);mesh(a,skullGeo,ivory,0,-.83,0,.11,.15,.10);
+ mesh(group,boneGeo,ivory,k*.18,.49,0,.085,.50,.085);mesh(group,skullGeo,boneDark,k*.18,.31,0,.11,.11,.11);mesh(group,boneGeo,ivory,k*.18,.16,0,.07,.29,.07);mesh(group,geo.box,ivory,k*.18,.055,.12,.20,.11,.38)}
+ r.core=mesh(group,crystalGeo,glow,0,1.46,.26,.45,.45,.45);
+ if(scale>1){mesh(group,new T.ConeGeometry(.57,.74,7),cloth,0,2.77,0);mesh(group,geo.cylinder,cloth,0,2.43,0,.66,.08,.66);mesh(group,geo.box,cloth,0,1.04,-.24,.70,1.42,.09);mesh(group,geo.box,wood,.75,1.1,.12,.10,2.1,.10);mesh(group,crystalGeo,glow,.75,2.23,.12,1,1.5,1)}
+ return r}
+function medievalRoom(m,gameplay,col){const g=sceneGroup;const warm=new T.MeshBasicMaterial({color:0xffb74f,toneMapped:false}),red=mat(0x9b3440,.02,.94),blue=mat(0x354f83,.03,.92);
+ // Timber flooring, stone walls and ceiling beams.
+ for(let i=0;i<18;i++)mesh(g,geo.box,i%2?wood:woodLight,(i-8.5)*.88,-.14,-1,.86,.27,20);
+ mesh(g,geo.box,stone,0,3,-9.6,17,6,.45);
+ for(let i of [-1,1])mesh(g,geo.box,stone,i*8,3,-2,.45,6,16);
+ for(let y=.4;y<6;y+=.8){for(let x=-7.6;x<8;x+=1.51)mesh(g,geo.box,stone,x+(Math.round(y/.8)%2)*.4,y,-9.25,1.45,.75,.22)}
+ for(let i of [-1,1]){let x=i*6.9;mesh(g,geo.box,wood,x,2.9,-8.8,.33,5.8,.9);mesh(g,geo.box,wood,x,4.9,-5,.34,.33,8);
+ // Bookcases with multicoloured spines and shelves.
+ const bx=i*4.3;mesh(g,geo.box,wood,bx,1.65,-8.6,2.1,3.3,.73);for(let y=.45;y<3.25;y+=.81){mesh(g,geo.box,woodLight,bx,y,-8.12,2.14,.12,.75);for(let j=0;j<9;j++){let h=.34+(j%4)*.08;mesh(g,geo.box,[red,blue,woodLight,ivory][j%4],bx-.86+j*.21,y+.09+h/2,-7.95,.16,h,.30)}}
+ // Tall banners, brass sconces and candles.
+ mesh(g,geo.box,i<0?red:blue,i*2.7,3.75,-8.95,1.5,2.3,.12);mesh(g,geo.box,woodLight,i*2.7,4.98,-8.8,1.72,.10,.12);
+ for(let k=0;k<2;k++){const tx=i*(5.6+k*1.65),tz=-6.2+k*3.1;mesh(g,geo.box,wood,tx,1.4,tz,.13,2.8,.13);mesh(g,geo.cylinder,iron,tx,2.8,tz,.25,.14,.25);mesh(g,flameGeo,warm,tx,3.08,tz,1,1,1);const light=new T.PointLight(0xff9a35,17,9,2);light.position.set(tx,3.1,tz+.4);g.add(light)}
+ }
+ mesh(g,geo.box,red,0,-.004,1.2,5.6,.035,7.8);for(let i of [-1,1])mesh(g,geo.box,woodLight,i*2.7,.018,1.2,.08,.025,7.7);
+ for(let z=-8;z<3;z+=3)mesh(g,geo.box,wood,0,5.6,z,16.3,.35,.45);
+ if(m==='notes'){mesh(g,geo.box,wood,0,1,-7,3.3,1.8,.9);for(let k=0;k<12;k++)mesh(g,geo.box,k%5===1||k%5===3?socket:ivory,(k-5.5)*.24,.96,-6.49,.22,.11,.48)}
+}
+const stars=new T.BufferGeometry(),starArray=new Float32Array(400*3);let seed=123456;function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}for(let i=0;i<400;i++){starArray[i*3]=(rnd()-.5)*95;starArray[i*3+1]=rnd()*42-5;starArray[i*3+2]=-12-rnd()*45}stars.setAttribute('position',new T.BufferAttribute(starArray,3));const starfield=new T.Points(stars,new T.PointsMaterial({color:0xc2ecff,size:.07,transparent:true,opacity:.8,sizeAttenuation:true}));scene.add(starfield);
 const colors={home:0x5de9ff,math:0xffbd63,notes:0x57e9ff,memory:0xbd84ff,settings:0x6da6e8,rank:0x72f4ba};
 function ring(parent,r,pos,material,rx=Math.PI/2){let g=mesh(parent,geo.torus,material,...pos,r,r,r);g.rotation.x=rx;return g}
-function clean(g){if(!g)return;g.traverse(o=>{if(o.isMesh&&o.geometry&&!Object.values(geo).includes(o.geometry))o.geometry.dispose()});scene.remove(g)}
+function clean(g){if(!g)return;g.traverse(o=>{if(o.isMesh&&o.geometry&&![...Object.values(geo),skullGeo,boneGeo,crystalGeo,flameGeo].includes(o.geometry))o.geometry.dispose()});scene.remove(g)}
 function build(m){clean(sceneGroup);sceneGroup=new T.Group();scene.add(sceneGroup);rings=[];mini=[];hero=null;attackBot=null;attackUntil=0;bolt=null;vanishes=[];const col=colors[m]||colors.home,glow=new T.MeshBasicMaterial({color:col,toneMapped:false}),floor=mat(0x1d3852,.82,.39),floor2=mat(0x0d1f39,.55,.45);let gameplay=['math','notes','memory'].includes(m);
+ if(edition==='classic'){medievalRoom(m,gameplay,col)}else{
  // Central metallic stage, segmented landing markings and suspended energy rings
  mesh(sceneGroup,geo.cylinder,floor2,0,-.55,0,7.4,.74,7.4);mesh(sceneGroup,geo.cylinder,floor,0,-.19,0,6.8,.22,6.8);
  rings.push(ring(sceneGroup,6.5,[0,-.06,0],glow));rings.push(ring(sceneGroup,3.7,[0,-.04,0],glow));
@@ -37,8 +73,9 @@ function build(m){clean(sceneGroup);sceneGroup=new T.Group();scene.add(sceneGrou
  else {const planet=mesh(sceneGroup,new T.SphereGeometry(1,48,32),mat(0x375ca4,.16,.7,0x16416c,.3),6,5,-11,3.4,3.4,3.4);planet.rotation.y=.5;const orbit=ring(sceneGroup,4.7,[6,5,-11],mat(0x80a8da,.3,.55,0x223d78,.5),1.2);orbit.rotation.z=.35;for(let i=0;i<6;i++)ring(sceneGroup,2.8+i*.18,[6,5,-11],mat(0x5d91d0,.1,.7),Math.PI/2)}
  // Station pylons and holographic strips. Leave middle of gameplay uncluttered for question.
  for(let i of [-1,1]){mesh(sceneGroup,geo.box,floor2,i*6.2,1.10,-4.0,.48,2.6,.6);mesh(sceneGroup,geo.box,glow,i*6.2,1.1,-3.66,.08,2.05,.05);mesh(sceneGroup,geo.box,chrome,i*6.2,2.5,-4,.71,.22,.71)}
+ }
  if(gameplay){hero=robot(sceneGroup,col,.85);hero.group.position.set(0,.1,-.7);hero.baseY=.1;hero.group.visible=m==='memory';attackBot=robot(sceneGroup,0xff556e,1.3);attackBot.group.position.set(0,.1,.15);attackBot.baseY=.1;attackBot.group.visible=false;attackBot.head.rotation.x=.07;for(let k=0;k<10;k++){let a=(k-4.5)*.28;let b=robot(sceneGroup,[0x62e6ff,0xd398ff,0xffd47e,0x73edb6,0xff91b7][k%5],.39);b.group.position.set((k-4.5)*1.27,.04,2.0+Math.abs(a)*.38);b.baseY=.04;if(m==="memory"){let gem=mesh(b.group,new T.OctahedronGeometry(.23),b.glow,0,2.9,0,1,1.5,1);gem.rotation.z=.2}else if(m==="notes"){let orb=ring(b.group,.42,[0,1.3,0],b.glow);orb.rotation.y=.4}mini.push(b)}}
- else{hero=robot(sceneGroup,0x73e9ff,1.67);hero.group.position.set(3.55,.08,.25);hero.baseY=.08;rings.push(ring(sceneGroup,1.75,[3.55,.05,.25],glow))}
+ else{hero=robot(sceneGroup,0x73e9ff,1.67);hero.group.position.set(3.55,.08,.25);hero.baseY=.08;if(edition!=='classic')rings.push(ring(sceneGroup,1.75,[3.55,.05,.25],glow))}
  camera.position.set(gameplay?0:0,gameplay?5.4:5.7,gameplay?13:14);camera.lookAt(gameplay?0:0.4,gameplay?1.6:1.8,0);
 }
 function resize(){let w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();build('home');
@@ -47,6 +84,7 @@ function burst(color,count=160,at=null){const col=new T.Color(color);for(let i=0
 const baseScale=.39,ray=new T.Raycaster(),floorPlane=new T.Plane(new T.Vector3(0,1,0),-.04);
 function clearAttack(){if(attackBot)attackBot.group.visible=false;attackUntil=0;if(bolt){sceneGroup?.remove(bolt);bolt.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});bolt=null}}
 world.setMode=m=>{if(m!==mode){clearAttack();mode=m;build(m)}};
+world.setEdition=v=>{if(edition===v)return;clearAttack();edition=v;const c=v==='classic';starfield.visible=!c;scene.fog.color.setHex(c?0x49301e:0x071325);scene.fog.density=c?.024:.034;ambient.color.setHex(c?0xffdda2:0xbdeeff);ambient.groundColor.setHex(c?0x6a4626:0x243451);ambient.intensity=c?2.3:3;sun.color.setHex(c?0xffc778:0x9fe5ff);sun.intensity=c?2.7:4;rim.color.setHex(c?0xffa143:0x9d74ff);rim.intensity=c?16:24;build(mode)};
 world.setEffects=v=>{effects=v};world.clearAttack=clearAttack;
 world.setCount=n=>{mini.forEach((b,i)=>{b.group.visible=i<n;b.group.scale.setScalar(baseScale);b.group.userData.gone=false;if(i<n){b.group.position.x=(i-(n-1)/2)*(n>6?1.27:1.45);b.group.position.z=3.0-Math.abs(i-(n-1)/2)*.38}});vanishes=[]};
 world.alignTargets=targets=>{camera.updateMatrixWorld();targets.forEach(([x,y],i)=>{if(!mini[i])return;ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera);let p=new T.Vector3();if(ray.ray.intersectPlane(floorPlane,p)&&Math.abs(p.x)<14&&p.z<11&&p.z>-10){mini[i].group.position.x=p.x;mini[i].group.position.z=p.z}})};
