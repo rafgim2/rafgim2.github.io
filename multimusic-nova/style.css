@@ -153,3 +153,14 @@ body.classic #result.open .result-summary .badge{height:clamp(28px,6vh,52px);wid
 body.classic #result.open .result-summary #resultScore{margin:4px 0}
 body.classic #result.open .result-summary h2{margin:4px 0}
 body.classic #result.open .result-summary #onlineStatus:empty{min-height:0;margin:0}
+
+/* Classic result: the original dancing knight is the sole featured character.
+   Its enlarged animation replaces the redundant mission badge. */
+body.classic #classic-celebration-figures:not(:has(#classic-dance.show)){display:none}
+body.classic #classic-celebration-figures:has(#classic-dance.show){height:clamp(72px,26vh,220px);margin:0 auto 2px}
+body.classic #classic-celebration-figures:has(#classic-dance.show) + #resultBadge{display:none}
+body.classic:has(#result.open) #classic-avatar-dock{display:none}
+@media(orientation:portrait){
+ body.classic #classic-celebration-figures:has(#classic-dance.show){height:clamp(70px,16vh,138px)}
+ body.classic #result .result-final:has(#entry.show){grid-template-rows:minmax(0,44fr) minmax(0,56fr)}
+}
