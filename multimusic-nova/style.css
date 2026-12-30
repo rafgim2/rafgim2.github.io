@@ -80,3 +80,7 @@ body.classic{--ink:#22160f;--pale:#fff1cf;--muted:#d0b38b;--cyan:#eac67e;--gold:
 .classic .answer{color:#fff3ce}.classic .answer.correct-green{background:#236e40!important;border-color:#99ffb6!important}.classic .answer.wrong{background:#8c2830!important}.classic .answer.lit{background:radial-gradient(ellipse at top,var(--tone),#644927)!important}
 .classic .primary{background:linear-gradient(140deg,#ffe4a0,#c49c50);color:#32220e}.classic .heroaux{color:#e4c281}.classic #classic{color:#d7fbff;border-color:#6bd4ff;background:#18384b}.classic .result-rank{background:#281b11;border-color:#b9915066}.classic .ranktop select,.classic .seg{background:#332414;color:#ffe3a2}.classic .seg button.active{background:#72532c}
 @media(orientation:portrait){footer{letter-spacing:0;gap:4px}footer>span{font-size:8px}.edition-actions{gap:4px}#classic{padding:7px 8px;font-size:11px}}
+
+#home footer{z-index:5;pointer-events:none}#home footer button{pointer-events:auto}
+
+@media(orientation:portrait){.classic #editionLabel{letter-spacing:.13em;white-space:nowrap;font-size:9px}.classic .hero-tag{bottom:14%;right:4%}}
