@@ -61,3 +61,6 @@
 #playerName{border:1px solid #71cce759;border-radius:7px;background:#061424;color:white;padding:7px;font:inherit;width:100%}
 @media (orientation:portrait){#question .staff{width:min(74vw,288px);height:min(24vh,140px)}}
 #question .staff text{text-shadow:none!important}
+/* Simon uses the same ergonomic arc as multiplication and note reading. */
+.answers.arc.memory-arc .answer{width:var(--arc-width,9%);height:clamp(48px,15vh,112px)}
+@media(orientation:portrait){.answers.arc.memory-arc{display:block;height:100%;bottom:0;pointer-events:none}.answers.arc.memory-arc .answer{position:absolute;left:var(--arc-x);bottom:calc(10vh + var(--arc-rise)*.72);width:var(--arc-width,9%);height:clamp(45px,9vh,70px);transform:translateX(-50%);pointer-events:auto;font-size:clamp(10px,3vw,18px)}}
