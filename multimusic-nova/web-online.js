@@ -15,9 +15,38 @@ async function auth(alias){const profile=keyOf(alias);let session=sessions.get(p
  sessions.set(profile,session);localStorage.setItem('nova-web:identity:'+profile,JSON.stringify({uid:session.uid,refresh:session.refresh}));return session;
 }
 function url(path,session){return base+'/'+path+'.json?auth='+encodeURIComponent(session.token)}
-function merge(board,uid,legacy,scores,nova){const memory=board.startsWith('simon'),all=[],byUid=new Map();for(const [source,records] of [['legacy',legacy],['scores',scores],['nova',nova]]){for(const [id,x] of Object.entries(records||{})){const raw=Number(x?.score);if(!Number.isFinite(raw)||raw<=0||(memory&&source==='nova'))continue;const score=memory||source==='nova'?raw:raw*10;const row={name:x.username||'Jugador',score,country:x.country||'ZZ',own:source!=='legacy'&&id===uid,id:source+':'+id,priority:source==='scores'?2:source==='nova'?1:0};if(source==='legacy')all.push(row);else if(!byUid.has(id)||source==='scores')byUid.set(id,row)}}all.push(...byUid.values());const names=new Map();for(const x of all){const n=x.name.trim().toLowerCase(),prior=names.get(n);if(!prior||x.priority>prior.priority||(x.priority===prior.priority&&(memory?x.score>prior.score:x.score<prior.score)))names.set(n,x)}all.splice(0,all.length,...names.values());all.sort((a,b)=>(memory?b.score-a.score:a.score-b.score)||a.id.localeCompare(b.id));let rank=0,previous,own=null;for(let i=0;i<all.length;i++){const x=all[i];if(i===0||x.score!==previous)rank=i+1;x.rank=rank;previous=x.score;delete x.id;delete x.priority;if(x.own)own=x}let index=all.findIndex(x=>x.own);return {ok:true,scores:all,around:index<0?all.slice(0,17):all.slice(Math.max(0,index-8),index+9),total:all.length,own}}
-async function rows(board,alias,session){if(!boards.has(board))throw Error('board');const s=session||await auth(alias);let [l,c,n]=await Promise.all(['legacy','scores','nova'].map(p=>request(url(p+'/'+board,s))));return merge(board,s.uid,l,c,n)}
-async function save(board,alias,value){if(!boards.has(board))throw Error('board');let name=String(alias).replace(/[^A-Za-z0-9]/g,'').slice(0,20)||'Jugador';let score=Number(value);const memory=board.startsWith('simon');if(!Number.isFinite(score)||score<=0||score>(memory?100000000:36000000))throw Error('score');const s=await auth(name),path=url('scores/'+board+'/'+s.uid,s);const old=await request(path);if(old?.username)name=old.username;let country=(navigator.language.match(/-([A-Z]{2})(?:-|$)/i)||[])[1]?.toUpperCase()||'ZZ';await request(path,'PUT',{username:name,score:memory?score:score/10,country});return rows(board,alias,s)}
+function merge(board,uid,legacy,scores,nova){
+ const memory=board.startsWith('simon'),names=new Map(),byUid=new Map(),nameKey=x=>String(x.name).trim().toLowerCase(),better=(a,b)=>memory?a.score>b.score:a.score<b.score;
+ const serverTime=x=>{const t=x?.['.priority'];return typeof t==='number'&&Number.isFinite(t)&&t>=1577836800000&&t<=Date.now()+86400000?t:0};
+ for(const [source,records] of [['legacy',legacy],['nova',nova],['scores',scores]])for(const [id,x] of Object.entries(records||{})){
+  const raw=Number(x?.score);if(!Number.isFinite(raw)||raw<=0||(memory&&source==='nova'))continue;
+  const score=memory||source==='nova'?raw:Math.round(raw*10000)/1000;
+  const row={name:x.username||'Jugador',score,country:x.country||'ZZ',own:source!=='legacy'&&id===uid,id:source+':'+id,tier:source==='scores'?2:source==='nova'?1:0,updated:source==='scores'?serverTime(x):0};
+  if(source==='legacy'){const key=nameKey(row),prior=names.get(key);if(!prior||better(row,prior))names.set(key,row)}
+  else byUid.set(id,row);
+ }
+ // Store each player's own authenticated record; display exactly one row by
+ // case-insensitive alias, selecting the newest server-stamped score (even if
+ // slower). Never erase another UID's data or the immutable historical records.
+ // Pre-migration entries have no timestamp; show a player's own existing entry
+ // in their view rather than incorrectly hiding it behind a faster namesake.
+ function newer(a,b){if(a.tier!==b.tier)return a.tier>b.tier;if(a.updated!==b.updated)return a.updated>b.updated;if(!a.updated&&a.own!==b.own)return a.own;if(a.updated)return a.id>b.id;return better(a,b)||(a.score===b.score&&a.id>b.id)}
+ const ownRaw=byUid.get(uid),ownRecord=ownRaw?{name:ownRaw.name,score:ownRaw.score,country:ownRaw.country,updated:ownRaw.updated}:null;
+ for(const x of byUid.values()){const key=nameKey(x),prior=names.get(key);if(!prior||newer(x,prior))names.set(key,x)}
+ const all=[...names.values()];all.sort((a,b)=>(memory?b.score-a.score:a.score-b.score)||a.id.localeCompare(b.id));
+ let rank=0,previous,own=null;
+ for(let i=0;i<all.length;i++){const x=all[i];if(i===0||x.score!==previous)rank=i+1;x.rank=rank;previous=x.score;delete x.id;delete x.tier;delete x.updated;if(x.own)own=x}
+ const index=all.findIndex(x=>x.own);
+ return {ok:true,scores:all,around:index<0?all.slice(0,17):all.slice(Math.max(0,index-8),index+9),total:all.length,own,ownRecord}
+}
+async function rows(board,alias,session){if(!boards.has(board))throw Error('board');const s=session||await auth(alias);let [l,c,n]=await Promise.all(['legacy','scores','nova'].map(p=>request(url(p+'/'+board,s)+(p==='scores'?'&format=export':''))));return merge(board,s.uid,l,c,n)}
+async function save(board,alias,value){if(!boards.has(board))throw Error('board');let name=String(alias).replace(/[^A-Za-z0-9]/g,'').slice(0,20)||'Jugador';let score=Number(value);const memory=board.startsWith('simon');if(!Number.isFinite(score)||score<=0||score>(memory?100000000:36000000))throw Error('score');const s=await auth(name),path=url('scores/'+board+'/'+s.uid,s);const old=await request(path);if(old?.username)name=old.username;let country=(navigator.language.match(/-([A-Z]{2})(?:-|$)/i)||[])[1]?.toUpperCase()||'ZZ';
+ // Firebase's supported priority metadata stores the server's receipt time
+ // atomically with the score, with no change to the protected record fields
+ // or owner-only security rules.
+ await request(path,'PUT',{username:name,score:memory?score:score/10,country,'.priority':{'.sv':'timestamp'}});
+ const result=await rows(board,alias,s);if(!result.ownRecord||Math.abs(result.ownRecord.score-score)>.01)throw Error('La marca aún no se refleja en la clasificación');return {...result,savedScore:score}
+}
 function enqueue(id,job){chain=chain.catch(()=>{}).then(async()=>{let resp;try{resp=await job()}catch{resp={ok:false}}window.novaOnlineResponse?.(id,resp)})}
 window.NativeNova={onlineRankFor(board,alias,id){enqueue(id,()=>rows(board,alias))},onlineRank(board,id){let alias;try{alias=JSON.parse(localStorage.getItem('nova:alias')||'""')}catch{}enqueue(id,()=>rows(board,alias))},onlineSave(board,alias,score,id){enqueue(id,()=>save(board,alias,score))},classic(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{});window.novaResume?.()}catch{}}};
 })();

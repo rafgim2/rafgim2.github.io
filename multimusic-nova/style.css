@@ -448,3 +448,10 @@ body:not(.classic) #question.nova-multiplication{
 @keyframes deadlinePulse{0%,100%{opacity:1}50%{opacity:.27}}
 @keyframes deadlineTextPulse{0%,100%{color:#ff8290;text-shadow:0 0 19px #ff273ddd}50%{color:#ffbcc1;text-shadow:0 0 3px #ff273d66}}
 @media(prefers-reduced-motion:reduce){#play.deadline-warning #deadlineFrame,#play.deadline-warning #timer{animation:none}}
+/* The main leaderboard scrolls its rows independently, just like the result.
+   Keep the selector visible and center the player's green row reliably. */
+#rank .ranking{height:min(100%,780px);display:flex;flex-direction:column;overflow:hidden}
+#rank .ranking .ranktop,#rank .ranking .seg,#rankNote{flex-shrink:0}
+#rankBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-inline:1px}
+#rankBody .rankrow{grid-template-columns:clamp(28px,5vw,54px) minmax(0,1fr) max-content;gap:8px;min-height:34px}
+#rankBody .rankrow span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
