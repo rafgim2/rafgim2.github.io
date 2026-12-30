@@ -121,12 +121,15 @@ function fireLaser(){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 '+w+' '+h);
  const line=kind=>{const p=document.createElementNS(svg.namespaceURI,'polyline');p.setAttribute('class',kind);svg.append(p);return p};
  const main=[line('laser-aura'),line('laser-core'),line('laser-white')],branches=Array.from({length:4},()=>line('laser-branch'));
- const mage=$('#classic-attack.show'),mr=mage?.getBoundingClientRect(),lr=layer.getBoundingClientRect();const start=mr?[mr.left+mr.width*.32-lr.left,mr.top+mr.height*.57-lr.top]:[w*.5,h*.47],end=[w*.5,h*1.04];const begin=now();let last=0;
+ const mage=$('#classic-attack.show'),mr=mage?.getBoundingClientRect(),lr=layer.getBoundingClientRect();const fallback=mr?[mr.left+mr.width*.32-lr.left,mr.top+mr.height*.57-lr.top]:[w*.5,h*.47],end=[w*.5,h*1.04];const begin=now();let last=0,offsets=[],branchJitter=[];
  function draw(t){if(!layer.classList.contains('fire')||t-begin>720)return;
-   if(t-last>38||!last){last=t;const pts=[start];
-    for(let i=1;i<10;i++){let f=i/10;pts.push([start[0]+(end[0]-start[0])*f+(Math.random()-.5)*w*.15*Math.sin(Math.PI*f),start[1]+(end[1]-start[1])*f])}pts.push(end);
+   if(t-last>38||!last||mage){
+    if(t-last>38||!last){last=t;offsets=Array.from({length:9},()=>Math.random()-.5);branchJitter=Array.from({length:4},()=>({y:Math.random(),k:Array.from({length:4},()=>[Math.random()-.5,Math.random()-.5])}))}
+    const tip=mage?world.attackTip?.():null;const start=tip?[tip[0]-lr.left,tip[1]-lr.top]:fallback;
+    const pts=[start];
+    for(let i=1;i<10;i++){let f=i/10;pts.push([start[0]+(end[0]-start[0])*f+offsets[i-1]*w*.15*Math.sin(Math.PI*f),start[1]+(end[1]-start[1])*f])}pts.push(end);
     const points=pts.map(x=>x.join(',')).join(' ');main.forEach(p=>p.setAttribute('points',points));
-    branches.forEach((p,i)=>{const from=pts[2+i],to=[w*(i<2?.13+.15*i:.76+.11*(i-2)),h*(.75+Math.random()*.2)],branch=[from];for(let j=1;j<5;j++){let f=j/5;branch.push([from[0]+(to[0]-from[0])*f+(Math.random()-.5)*w*.075,from[1]+(to[1]-from[1])*f+(Math.random()-.5)*h*.05])}branch.push(to);p.setAttribute('points',branch.map(x=>x.join(',')).join(' '))})
+    branches.forEach((p,i)=>{const jtr=branchJitter[i],from=pts[2+i],to=[w*(i<2?.13+.15*i:.76+.11*(i-2)),h*(.75+jtr.y*.2)],branch=[from];for(let j=1;j<5;j++){let f=j/5;branch.push([from[0]+(to[0]-from[0])*f+jtr.k[j-1][0]*w*.075,from[1]+(to[1]-from[1])*f+jtr.k[j-1][1]*h*.05])}branch.push(to);p.setAttribute('points',branch.map(x=>x.join(',')).join(' '))})
    }laserRaf=requestAnimationFrame(draw)
  }
  layer.append(svg);layer.classList.remove('fire');void layer.offsetWidth;layer.classList.add('fire');draw(now());

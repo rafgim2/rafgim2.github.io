@@ -97,20 +97,40 @@ world.setCount=n=>{mini.forEach((b,i)=>{b.group.visible=edition!=='classic'&&i<n
 world.alignTargets=targets=>{camera.updateMatrixWorld();targets.forEach(([x,y],i)=>{if(!mini[i])return;ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera);let p=new T.Vector3();if(ray.ray.intersectPlane(floorPlane,p)&&Math.abs(p.x)<14&&p.z<11&&p.z>-10){mini[i].group.position.x=p.x;mini[i].group.position.z=p.z}})};
 world.hideSlot=i=>{const b=mini[i];if(b){b.group.userData.gone=true;b.group.visible=false}};
 world.vanish=i=>{const b=mini[i];if(!b||b.group.userData.gone)return;b.group.userData.gone=true;if(b.original)playOriginal(b,'grunt_die',true);if(!effects){b.group.visible=false;return}const pos=b.group.position.clone();pos.y+=.55;burst(0x9deaff,160,pos);vanishes.push({r:b,start:performance.now()})};
-let attackScene=null,attackRenderer=null,attackCamera=null,attackFigure=null;
-function stopClassicAttack(){const c=document.querySelector('#classic-attack');if(c)c.classList.remove('show');if(attackFigure)attackFigure.mixer?.stopAllAction();attackScene=null;attackFigure=null}
-function fitClassicAttack(){const c=document.querySelector('#classic-attack'),play=document.querySelector('#play'),q=document.querySelector('#questionBox');if(!c||!play||!q)return;const box=play.getBoundingClientRect(),question=q.getBoundingClientRect(),center=box.left+box.width*.5;const top=Math.max(box.top,question.bottom)+4;const pads=Array.from(document.querySelectorAll('#answers .answer')).map(b=>b.getBoundingClientRect()).filter(b=>b.width>0&&b.height>0);const max=Math.floor(Math.min(box.width*.93,box.height*.79));let size=0,end=box.bottom-8;
- // Maximise the central square without ever intersecting a question or any
- // answer tile, including the elevated edges of the landscape answer arc.
- for(let s=max;s>=12;s--){const left=center-s/2,right=center+s/2,nearest=pads.filter(p=>p.left<right+3&&p.right>left-3).reduce((y,p)=>Math.min(y,p.top-4),box.bottom-8);if(top+s<=nearest){size=s;end=nearest;break}}
- if(!size)size=Math.max(0,Math.floor(Math.min(max,end-top)));c.style.setProperty('--attack-size',size+'px');c.style.setProperty('--attack-top',Math.max(0,top-box.top+(end-top-size)/2)+'px');c.style.setProperty('--attack-x',center-box.left+'px');}
+let attackScene=null,attackRenderer=null,attackCamera=null,attackFigure=null,attackBounds=null,attackWand=null;
+const attackPoint=new T.Vector3(),attackScreen=new T.Vector3();
+function stopClassicAttack(){const c=document.querySelector('#classic-attack');if(c)c.classList.remove('show');if(attackFigure)attackFigure.mixer?.stopAllAction();attackScene=null;attackFigure=null;attackWand=null}
+function measureAttack(r){
+ // Measure the real skinned mesh across its attack animation, not an arbitrary square.
+ // The red crystal at the end of the original staff is vertex 735 in the mage cloth/staff mesh.
+ const meshes=[];r.model.traverse(o=>{if(o.isSkinnedMesh){meshes.push(o);if(o.geometry.attributes.position.count===803)attackWand=o}});
+ if(!attackBounds){
+   const bounds=new T.Box3(),v=new T.Vector3(),duration=Math.min(.72,r.actions.mage_attack_1.getClip().duration);
+   for(let i=0;i<=30;i++){
+     r.mixer.setTime(i/30*duration);r.group.updateMatrixWorld(true);
+     for(const m of meshes){m.skeleton.update();for(let j=0;j<m.geometry.attributes.position.count;j++){m.getVertexPosition(j,v);m.localToWorld(v);bounds.expandByPoint(v)}}
+   }
+   const margin=.045;
+   attackBounds={left:bounds.min.x-margin,right:bounds.max.x+margin,bottom:bounds.min.y-margin,top:bounds.max.y+margin};
+   r.mixer.setTime(0);playOriginal(r,'mage_attack_1',true);r.group.updateMatrixWorld(true);
+ }
+ return attackBounds
+}
+function fitClassicAttack(){const c=document.querySelector('#classic-attack'),play=document.querySelector('#play'),q=document.querySelector('#questionBox');if(!c||!play||!q||!attackBounds)return;const box=play.getBoundingClientRect(),question=q.getBoundingClientRect(),center=box.left+box.width*.5;const top=Math.max(box.top,question.bottom)+2;const pads=Array.from(document.querySelectorAll('#answers .answer')).filter(e=>getComputedStyle(e).visibility!=='hidden').map(b=>b.getBoundingClientRect()).filter(b=>b.width>0&&b.height>0);const ratio=(attackBounds.right-attackBounds.left)/(attackBounds.top-attackBounds.bottom);const max=Math.floor(Math.min(box.width*.97/ratio,box.height*.90));let height=0,end=box.bottom-3;
+ // A tight rectangular viewport fits the full animated silhouette into the
+ // central gap; only tiles intersecting its actual width limit its height.
+ for(let h=max;h>=10;h--){const left=center-h*ratio/2,right=center+h*ratio/2,nearest=pads.filter(p=>p.left<right+2&&p.right>left-2).reduce((y,p)=>Math.min(y,p.top-2),box.bottom-3);if(top+h<=nearest){height=h;end=nearest;break}}
+ if(!height)height=Math.max(0,Math.floor(Math.min(max,end-top)));const width=height*ratio;c.style.setProperty('--attack-width',width+'px');c.style.setProperty('--attack-height',height+'px');c.style.setProperty('--attack-top',Math.max(0,top-box.top+(end-top-height)/2)+'px');c.style.setProperty('--attack-x',center-box.left+'px');if(attackRenderer&&height)attackRenderer.setSize(Math.max(1,Math.round(width)),Math.max(1,Math.round(height)),false);
+}
+world.attackTip=()=>{const c=document.querySelector('#classic-attack.show');if(!c||!attackWand||!attackCamera)return null;attackWand.getVertexPosition(735,attackPoint);attackWand.localToWorld(attackPoint);attackScreen.copy(attackPoint).project(attackCamera);const r=c.getBoundingClientRect();return [r.left+(attackScreen.x+1)*r.width*.5,r.top+(1-attackScreen.y)*r.height*.5]};
 addEventListener('resize',()=>{if(document.querySelector('#classic-attack.show'))fitClassicAttack()});
 function startClassicAttack(){const c=document.querySelector('#classic-attack');if(!c||!classicModels.mage)return false;try{
  if(!attackRenderer){attackRenderer=new T.WebGLRenderer({canvas:c,alpha:true,antialias:true});attackRenderer.setPixelRatio(1.5);attackRenderer.setClearColor(0,0);attackRenderer.outputColorSpace=T.SRGBColorSpace;attackRenderer.toneMapping=T.ACESFilmicToneMapping;attackRenderer.toneMappingExposure=1.35;attackRenderer.setSize(300,300,false)}
  attackScene=new T.Scene();attackScene.add(new T.HemisphereLight(0xffefd9,0xa78365,3.8));const key=new T.DirectionalLight(0xffeddb,4.5);key.position.set(1,3,6);attackScene.add(key);const fill=new T.DirectionalLight(0xf9cd89,1.8);fill.position.set(-4,1,1);attackScene.add(fill);
- attackFigure=originalCharacter(attackScene,0xff556e,1.12,'mage');if(!attackFigure)return false;playOriginal(attackFigure,'mage_attack_1',true);attackCamera=new T.OrthographicCamera(-1.85,1.85,1.85,-1.85,.01,30);attackCamera.position.set(0,1.42,7);attackCamera.lookAt(0,1.42,0);attackCamera.zoom=1.12;attackCamera.updateProjectionMatrix();c.classList.add('show');fitClassicAttack();return true
+ attackFigure=originalCharacter(attackScene,0xff556e,1.12,'mage');if(!attackFigure)return false;playOriginal(attackFigure,'mage_attack_1',true);const b=measureAttack(attackFigure),cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;attackCamera=new T.OrthographicCamera(b.left-cx,b.right-cx,b.top-cy,b.bottom-cy,.01,30);attackCamera.position.set(cx,cy,7);attackCamera.lookAt(cx,cy,0);attackCamera.updateProjectionMatrix();attackCamera.updateMatrixWorld();c.classList.add('show');fitClassicAttack();return true
  }catch(e){console.warn('Foreground mage unavailable',e);stopClassicAttack();return false}}
 world.attack=()=>{clearAttack();if(!effects||!attackBot)return;const foreground=edition==='classic'&&startClassicAttack();attackBot.group.visible=!foreground;if(attackBot.original)playOriginal(attackBot,'mage_attack_1',true);attackUntil=performance.now()+720;attackBot.group.scale.setScalar(1.05);attackBot.arms.forEach((a,i)=>a.rotation.z=(i?1:-1)*.86);
+ if(foreground)return; // classic lightning is attached to the animated staff in screen space
  bolt=new T.Group();sceneGroup.add(bolt);let path=[new T.Vector3(0,1.7,.65)];const n=11;for(let i=1;i<=n;i++){let f=i/n;path.push(new T.Vector3((i===n?0:(rnd()-.5)*.8)*Math.sin(f*Math.PI),1.7+f*.9+(i===n?0:(rnd()-.5)*.62),.65+f*10.4))}
  const bright=new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.92}),outer=new T.LineBasicMaterial({color:0xff557e,transparent:true,opacity:.8});bolt.add(new T.Line(new T.BufferGeometry().setFromPoints(path),bright));
  for(let k=0;k<4;k++){let pts=path.map((p,i)=>new T.Vector3(p.x+(i===0?0:(rnd()-.5)*.22),p.y+(i===0?0:(rnd()-.5)*.28),p.z));bolt.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),outer.clone()))}
