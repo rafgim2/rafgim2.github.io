@@ -85,3 +85,20 @@ body.classic{--ink:#22160f;--pale:#fff1cf;--muted:#d0b38b;--cyan:#eac67e;--gold:
 
 @media(orientation:portrait){.classic #editionLabel{letter-spacing:.13em;white-space:nowrap;font-size:9px}.classic .hero-tag{bottom:14%;right:4%}}
 @media(orientation:portrait){.classic .hero-tag{display:none}.classic .heroaux{top:7%;font-size:9px}}
+/* Original classic title and menu artwork converted from the UE4 project. */
+body.classic[data-classic-assets=original] .homeleft h1{height:clamp(34px,10vh,90px);font-size:0;background:url(classic-art/logo.png) left center/contain no-repeat;max-width:96%;margin:1vh 0 2vh}
+body.classic[data-classic-assets=original] .homeleft h1 em{display:none}
+body.classic[data-classic-assets=original] #home .mode{min-height:clamp(75px,18vh,124px);background:#22160dba;border:1px solid #e8c97285}
+body.classic[data-classic-assets=original] #home .mode .modeicon{font-size:0;display:block;height:35px;background-position:center;background-repeat:no-repeat;background-size:contain;width:100%}
+body.classic[data-classic-assets=original] #home .mode.math .modeicon{background-image:url(classic-art/menu-math.png)}
+body.classic[data-classic-assets=original] #home .mode.notes .modeicon{background-image:url(classic-art/menu-notes.png)}
+body.classic[data-classic-assets=original] #home .mode.memory .modeicon{background-image:url(classic-art/menu-memory.png)}
+body.classic[data-classic-assets=original] .homeleft p{font-size:clamp(10px,1.3vw,16px)}
+body.classic[data-classic-assets=original] .vignette{background:linear-gradient(90deg,rgba(22,12,4,.72),rgba(22,12,4,.16) 65%,transparent),radial-gradient(ellipse at center,transparent 55%,#140b0870)}
+@media(orientation:portrait){body.classic[data-classic-assets=original] .homeleft h1{height:45px}body.classic[data-classic-assets=original] #home .mode{min-height:48px}body.classic[data-classic-assets=original] #home .mode .modeicon{width:28%;height:28px;flex-shrink:0}}
+#freeClassic{display:none}.classic #freeClassic{display:flex}
+.classic .modes{grid-template-columns:repeat(2,1fr)}
+.classic[data-classic-assets=original] #home .mode{min-height:clamp(54px,15vh,112px)}
+.classic .mode.original-number,.classic .level .original-number{font-size:0;width:clamp(16px,5vw,47px);height:clamp(24px,6vh,42px);background-size:contain;background-position:left center;background-repeat:no-repeat;display:block}
+body.freeplay .meter{display:none}
+@media(orientation:portrait){.classic .modes{grid-template-columns:1fr}.classic[data-classic-assets=original] #home .mode{min-height:45px;padding:6px 12px}.classic .homeleft{padding-bottom:22px}}
