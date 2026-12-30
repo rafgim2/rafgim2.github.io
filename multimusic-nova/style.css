@@ -164,3 +164,16 @@ body.classic:has(#result.open) #classic-avatar-dock{display:none}
  body.classic #classic-celebration-figures:has(#classic-dance.show){height:clamp(70px,16vh,138px)}
  body.classic #result .result-final:has(#entry.show){grid-template-rows:minmax(0,44fr) minmax(0,56fr)}
 }
+/* Always leave the replay/menu controls in view, even with first-time alias entry. */
+body.classic #result.open .result-summary .result-actions{position:sticky;bottom:0;z-index:2;background:#49311c;padding:3px 0;width:100%;margin-top:5px}
+@media(orientation:portrait){
+ body.classic #result .result-final:has(#entry.show){grid-template-rows:minmax(0,47fr) minmax(0,53fr)}
+}
+@media(orientation:landscape) and (max-height:500px){
+ body.classic #result.open .result-summary h2{font-size:clamp(17px,5.3vh,26px)}
+ body.classic #result.open .result-summary #resultScore{font-size:clamp(23px,8vh,40px);margin:2px 0}
+ body.classic #result.open .result-summary p{margin:2px 0;font-size:clamp(9px,2.7vh,13px)}
+ body.classic #result.open .result-summary #entry{gap:4px;margin:2px 0}
+ body.classic #result.open .result-summary #entry button,body.classic #result.open .result-summary .result-actions button{padding:7px 10px}
+ body.classic #result.open .result-summary .publish-note{font-size:9px}
+}
