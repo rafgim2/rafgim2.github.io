@@ -193,7 +193,17 @@ function answerQuiz(r,v,b){if(round!==r||!r.playing||r.lock||r.solved.has(v))ret
  later(r,()=>{b.classList.remove('disintegrate','correct-green');b.classList.add('vanished')},570);
  if(r.idx===10){r.end=now();r.lock=true;cancelAnimationFrame(r.raf);stopDeadlineAudio();$('#timer').textContent=((r.end-r.start)/1000).toFixed(2);stopClock();thinking?.pause();later(r,()=>finish(r,true),630)}else{nextQuestion(r)}
 }
-function memoryButtons(r,disabled){let max=r.level.number,palette=classicMode()?classicMemoryTones:novaMemoryTones;setAnswers(r,range(max).map(i=>({value:i,label:names[i],tone:r.noColors?'#8ebad7':palette[i]})),(v,b)=>memoryInput(r,v,b),disabled)}
+function memoryButtons(r,disabled){
+ // The same pads and robots live for the entire game. Only their input state
+ // changes between playback and the player's turn; never reset their positions.
+ const el=$('#answers'),max=r.level.number;
+ if(r.memoryPads===el&&el.children.length===max){for(const b of el.children)b.disabled=disabled;return}
+ const palette=classicMode()?classicMemoryTones:novaMemoryTones;
+ setAnswers(r,range(max).map(i=>({value:i,label:names[i],tone:r.noColors?'#8ebad7':palette[i]})),(v,b)=>memoryInput(r,v,b),disabled);
+ r.memoryPads=el;
+}
+let memoryResizeFrame;
+window.addEventListener('resize',()=>{cancelAnimationFrame(memoryResizeFrame);const r=round;if(screen!=='play'||!r?.playing||r.level.mode!=='memory'||!r.memoryPads)return;memoryResizeFrame=requestAnimationFrame(()=>{if(round!==r||!r.playing||screen!=='play')return;world.alignTargets?.([...r.memoryPads.children].map(x=>{const b=x.getBoundingClientRect();return[b.x+b.width/2,b.y-4]}));placeAvatar()})});
 function memoryNext(r){return Math.floor(Math.random()*r.level.number)}
 // Noticeable 16% shorter interval after every pair of completed sequences.
 function memoryInterval(completed){return Math.max(220,Math.round(650*Math.pow(.84,Math.floor(completed/2))))}
