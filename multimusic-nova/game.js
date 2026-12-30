@@ -13,11 +13,22 @@ let ctx,music,thinking,finalFanfare;function audioContext(){if(!ctx){try{ctx=new
 const classicMemoryTones=['#ff303f','#68b934','#5966dc','#dadd25','#bf91ff','#e38d8f','#ed4cd9','#51c2d1','#52872b','#e9e9dc'];
 const classicMode=()=>document.body.classList.contains('classic');
 const classicFile=n=>'classic-audio/'+n+'.mp3';
-let classicPitch=null,pitchTimer=null,classicSamples=[],classicBuffers={},classicLoading={};
-function stopClassicPitch(){clearTimeout(pitchTimer);pitchTimer=null;if(classicPitch){try{classicPitch.pause?.();classicPitch.stop?.()}catch{}classicPitch=null}}
+let classicPitch=null,classicSamples=[],classicBuffers={},classicLoading={};
+const classicVoices=new Set();
+function releaseClassicVoice(v,fade=.10){
+ if(!v||v.releasing)return;v.releasing=true;
+ if(v.src){const c=audioContext(),t=c?.currentTime||0;try{v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.linearRampToValueAtTime(0,t+fade);v.src.stop(t+fade+.015)}catch{}}
+ else if(v.media){const a=v.media,start=a.volume,steps=5;let i=0;v.fadeTimer=setInterval(()=>{i++;a.volume=Math.max(0,start*(1-i/steps));if(i>=steps){clearInterval(v.fadeTimer);a.pause();classicVoices.delete(v)}},fade*1000/steps)}
+}
+function stopClassicPitch(){for(const v of classicVoices)releaseClassicVoice(v,.08);classicPitch=null}
 function cacheClassicNote(i){if(classicBuffers[i]||classicLoading[i])return;const c=audioContext();if(!c)return;classicLoading[i]=fetch(classicFile('note-'+i)).then(r=>{if(!r.ok)throw Error('audio');return r.arrayBuffer()}).then(b=>c.decodeAudioData(b)).then(b=>classicBuffers[i]=b).catch(()=>{}).finally(()=>delete classicLoading[i])}
 function prepareClassicNotes(){for(let i=0;i<10;i++){if(!classicSamples[i]){classicSamples[i]=new Audio(classicFile('note-'+i));classicSamples[i].preload='auto'}cacheClassicNote(i)}}
-function originalPitch(hz,dur,vol){const i=freqs.indexOf(hz);if(i<0)return false;stopClassicPitch();const c=audio();if(c&&classicBuffers[i]){let b=c.createBufferSource(),g=c.createGain();b.buffer=classicBuffers[i];let t=c.currentTime;g.gain.setValueAtTime(Math.min(1,vol*1.6),t);g.gain.setValueAtTime(Math.min(1,vol*1.6),t+Math.max(.015,dur-.035));g.gain.linearRampToValueAtTime(0,t+dur);b.connect(g);g.connect(c.destination);b.start(t);b.stop(t+dur+.01);classicPitch=b;return true}const a=classicSamples[i]||new Audio(classicFile('note-'+i));a.currentTime=0;a.volume=Math.min(1,vol*1.5);a.play().catch(()=>{});classicPitch=a;pitchTimer=setTimeout(()=>{a.pause();a.currentTime=0},dur*1000);return true}
+// Play the recovered original two-second piano sample all the way through.
+// If another note is requested first, gently release the previous note instead
+// of chopping the sample at an arbitrary duration or obscuring the new pitch.
+function originalPitch(hz,dur,vol){const i=freqs.indexOf(hz);if(i<0)return false;releaseClassicVoice(classicPitch,.12);const c=audio();
+ if(c&&classicBuffers[i]){let src=c.createBufferSource(),g=c.createGain(),v={src,g};src.buffer=classicBuffers[i];g.gain.value=Math.min(1,vol*1.6);src.connect(g);g.connect(c.destination);classicVoices.add(v);classicPitch=v;src.onended=()=>{classicVoices.delete(v);if(classicPitch===v)classicPitch=null;src.disconnect();g.disconnect()};src.start();return true}
+ const a=(classicSamples[i]||new Audio(classicFile('note-'+i))).cloneNode();const v={media:a};a.volume=Math.min(1,vol*1.5);classicVoices.add(v);classicPitch=v;a.addEventListener('ended',()=>{clearInterval(v.fadeTimer);classicVoices.delete(v);if(classicPitch===v)classicPitch=null},{once:true});a.play().catch(()=>{classicVoices.delete(v);if(classicPitch===v)classicPitch=null});return true}
 let currentPitch=null;
 function playTone(hz,dur=.35,vol=.43,type='sine'){if(classicMode()&&originalPitch(hz,dur,vol))return;let c=audio();if(!c)return;let t=c.currentTime,o=c.createOscillator(),g=c.createGain();if(currentPitch){try{currentPitch.g.gain.cancelScheduledValues(t);currentPitch.g.gain.setTargetAtTime(.0001,t,.009);currentPitch.o.stop(t+.045)}catch{}}o.type=type;o.frequency.value=hz;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.014);g.gain.setValueAtTime(vol*.86,t+Math.max(.02,dur-.12));g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(c.destination);currentPitch={o,g};o.start();o.stop(t+dur+.02)}
 function stopPitch(){stopClassicPitch();if(!currentPitch||!ctx)return;let t=ctx.currentTime;try{currentPitch.g.gain.cancelScheduledValues(t);currentPitch.g.gain.setTargetAtTime(.0001,t,.008);currentPitch.o.stop(t+.04)}catch{}currentPitch=null}
@@ -146,7 +157,7 @@ function attack(r,b){if(classicMode())classicReact('thinking');r.lock=true;r.wro
  later(r,()=>{$('#shock').classList.remove('on');$('#laser').classList.remove('fire');b.classList.remove('wrong');r.lock=false;$('#phase').textContent=r.level.mode==='math'?'CALCULA':r.level.mode==='notes'?'LEE EL PENTAGRAMA':'ESCUCHA LA NOTA';if(r.learn)learningHint(r)},720)}
 function answerQuiz(r,v,b){if(round!==r||!r.playing||r.lock||r.solved.has(v))return;
  if(v!==r.answer){attack(r,b);return}if(r.learn&&!r.hintShown)r.unassisted++;if(classicMode())classicReact('correct');
- const slot=Number(b.dataset.slot);r.solved.add(v);b.disabled=true;b.classList.add('correct-green');if(classicMode())clip('dissolve',.55);else if(r.level.mode!=='ear')sfx('correct');r.correct++;r.idx++;
+ const slot=Number(b.dataset.slot);r.solved.add(v);b.disabled=true;b.classList.add('correct-green');if(classicMode())clip('dissolve',r.level.mode==='ear'?.15:.55);else if(r.level.mode==='ear')clip('correct',.15);else sfx('correct');r.correct++;r.idx++;
  later(r,()=>{b.classList.add('disintegrate');magicBurst(b,'#57ffaf');world.vanish?.(slot)},175);
  later(r,()=>{b.classList.remove('disintegrate','correct-green');b.classList.add('vanished')},570);
  if(r.idx===10){r.end=now();r.lock=true;cancelAnimationFrame(r.raf);$('#timer').textContent=((r.end-r.start)/1000).toFixed(2);stopClock();thinking?.pause();later(r,()=>finish(r,true),630)}else{nextQuestion(r)}
