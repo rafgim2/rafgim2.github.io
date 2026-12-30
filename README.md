@@ -14,7 +14,7 @@ Based in Valencia, Spain, Rafael Gimeno creates interactive web applications at 
 - [DreamSync](https://rafgim2.github.io/DreamSync/) — Práctica de la simultaneidad de acordes MIDI / MIDI chord timing practice.
 - [Multi-Fast](https://rafgim2.github.io/multi-fast/) y [Rebote Flip](https://rafgim2.github.io/rebote-flip/) — Juegos de cálculo y reconocimiento musical / Maths and music learning games.
 - [MultiMusic (Nova + Clásico)](https://rafgim2.github.io/multimusic-nova/) — Retos de tablas de multiplicar, reconocimiento de notas y memoria musical en dos versiones del mismo juego / Multiplication, musical note recognition and musical memory challenges in two versions of the same game.
-- [Nota Portal](https://rafgim2.github.io/nota-portal/) — Arrastra fichas para relacionar notas en clave de sol y fa, nombres y teclas del piano; en español y chino / Drag and match treble and bass clef notes, note names and piano keys; available in Spanish and Chinese.
+- [Enlaza Notas / Note Link](https://rafgim2.github.io/nota-portal/) — Arrastra fichas para relacionar notas en clave de sol y fa, nombres y teclas del piano; en español y chino / Drag and match treble and bass clef notes, note names and piano keys; available in Spanish and Chinese.
 - [ClassTrivial](https://classtrivial.web.app/) — Concursos interactivos para el aula con generación de preguntas mediante IA / Interactive classroom quizzes with AI-assisted question generation.
 
 ## Más información / Find me
