@@ -126,3 +126,30 @@ body.classic .answer.original-answer-number::after{content:'';position:absolute;
 body.classic .answer.original-answer-number.correct-green::after{filter:brightness(.7) sepia(1) saturate(3) hue-rotate(70deg) drop-shadow(0 0 4px #7fff80)}
 body.classic .answer.original-answer-number.wrong::after{filter:brightness(.65) sepia(1) saturate(6) hue-rotate(320deg) drop-shadow(0 0 4px #ff5b50)}
 @media(orientation:portrait){body.classic #question.original-multiplication{width:53vw}body.classic[data-classic-assets=original] #home .mode .modeicon{width:100%;height:28px;max-width:38px}}
+
+/* Waist-up original Rafa: the lower edge is concealed behind a wooden rail,
+   never suspended in the middle of the scene. The dock uses live control bounds. */
+#classic-avatar-dock{display:none;pointer-events:none}
+body.classic[data-screen=home] #classic-avatar-dock,body.classic[data-screen=select] #classic-avatar-dock,body.classic[data-screen=play] #classic-avatar-dock{display:block;position:absolute;z-index:2;left:var(--avatar-left,65%);bottom:var(--avatar-bottom,18%);width:var(--avatar-size,35vh);height:var(--avatar-size,35vh);overflow:hidden}
+body.classic #classic-avatar-dock #classic-avatar[src]{position:absolute;display:block;top:auto;bottom:0;left:0;right:auto;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:1;filter:drop-shadow(0 2px 3px #16090388)}
+.avatar-ledge{display:block;position:absolute;bottom:0;left:7%;right:7%;height:9%;min-height:5px;border-top:2px solid #ca9b61;border-bottom:2px solid #3e210e;box-shadow:0 3px 4px #180a0555;background:linear-gradient(180deg,#956131,#71431f 44%,#5f341e 46%,#724427);border-radius:1px}
+body.classic[data-screen=select] .selectpanel{width:72%}
+#classic-celebration-figures{display:none}
+body.classic #classic-celebration-figures{display:flex;align-items:flex-end;justify-content:center;flex-shrink:0;height:clamp(54px,19vh,138px);width:100%;gap:2%;margin:0 auto 3px}
+.result-avatar-dock{position:relative;height:100%;aspect-ratio:1;overflow:hidden}
+body.classic .result-avatar-dock #classic-result-avatar[src]{display:block;position:absolute;inset:0;width:100%;height:100%;margin:0;object-fit:contain;object-position:center bottom}
+#classic-dance{display:none;width:auto;height:100%;aspect-ratio:1;object-fit:contain}
+#classic-dance.show{display:block}
+body.classic #result.open .result-summary{justify-content:safe center}
+@media(orientation:portrait){
+ body.classic[data-screen=select] .selectpanel{width:100%}
+ body.classic[data-screen=select] .selectpanel h2,body.classic[data-screen=select] .selectpanel p,body.classic[data-screen=select] .selectpanel .eyebrow{max-width:65%}
+ body.classic #classic-celebration-figures{height:clamp(48px,10.5vh,84px)}
+}
+
+.avatar-ledge{z-index:3}
+.avatar-ledge{left:2%;right:2%;height:13%;min-height:8px}
+body.classic #result.open .result-summary .badge{height:clamp(28px,6vh,52px);width:clamp(28px,6vh,52px);font-size:clamp(17px,4vh,30px);flex-shrink:0}
+body.classic #result.open .result-summary #resultScore{margin:4px 0}
+body.classic #result.open .result-summary h2{margin:4px 0}
+body.classic #result.open .result-summary #onlineStatus:empty{min-height:0;margin:0}
