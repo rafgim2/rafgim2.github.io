@@ -433,3 +433,18 @@ body:not(.classic) #question.nova-multiplication{
  line-height:1.04;white-space:nowrap;margin:5px auto;
  text-shadow:0 4px 18px #000b,0 0 24px #65d8ff2b;
 }
+
+/* Time target feedback: a five-second red pulse, then a steady red frame.
+   Kept separate from the wrong-answer flash so both signals remain readable. */
+#hudMetric{font-weight:750;font-size:clamp(9px,1.2vw,13px);letter-spacing:.065em;white-space:nowrap}
+#deadlineFrame{position:fixed;inset:0;pointer-events:none;z-index:19;border:3px solid #ff5569;box-shadow:inset 0 0 12px #ff5b6d,inset 0 0 33px #ff284c88;opacity:0}
+#play.deadline-warning #deadlineFrame{opacity:1;animation:deadlinePulse 1s ease-in-out infinite}
+#play.deadline-over #deadlineFrame{opacity:.94}
+#play.deadline-warning #timer,#play.deadline-over #timer{color:#ff8793;text-shadow:0 0 18px #ff273d99}
+#play.deadline-warning #hudMetric,#play.deadline-over #hudMetric{color:#ffc1ca}
+#play.deadline-warning #goal,#play.deadline-over #goal{background:#5f1028e8;color:#ffe0e4;border:1px solid #ff647b;border-radius:6px;padding:3px 7px;font-weight:800;box-shadow:0 0 10px #ff486944;white-space:nowrap}
+#play.deadline-warning #timer{animation:deadlineTextPulse 1s ease-in-out infinite}
+#play.deadline-static #deadlineFrame,#play.deadline-static #timer{animation:none}
+@keyframes deadlinePulse{0%,100%{opacity:1}50%{opacity:.27}}
+@keyframes deadlineTextPulse{0%,100%{color:#ff8290;text-shadow:0 0 19px #ff273ddd}50%{color:#ffbcc1;text-shadow:0 0 3px #ff273d66}}
+@media(prefers-reduced-motion:reduce){#play.deadline-warning #deadlineFrame,#play.deadline-warning #timer{animation:none}}
