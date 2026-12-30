@@ -278,6 +278,41 @@ body.classic .memory-key.wrong .memory-face{filter:drop-shadow(0 0 9px #ff4455)}
 body.classic .memory-key.wrong .memory-face::before{background:#ff344d;mix-blend-mode:color;opacity:.75}
 .memory-arc.no-colors .memory-key .memory-face::before{opacity:0}
 body.classic .memory-arc.no-colors .memory-key .memory-face::before{background:linear-gradient(145deg,#eac37b40,#8d50291a);opacity:1}
-.memory-key.memory-hit .memory-face{animation:memory-flip .5s ease-in-out both;will-change:transform}
+.memory-key.memory-hit .memory-block{animation:memory-solid-spin .5s cubic-bezier(.36,.1,.38,1) both;will-change:transform}
 @keyframes memory-flip{0%{transform:perspective(500px) rotateY(0deg)}100%{transform:perspective(500px) rotateY(360deg)}}
 @media(orientation:portrait){.memory-key .memory-label{font-size:clamp(12px,4.2vw,27px)}.memory-key .memory-note-symbol{font-size:clamp(9px,2.2vh,18px)}}
+
+/* Solid six-sided memory tiles: actual front, back, edges and cap faces.
+   Keep the touch area stable while the 3D piece revolves. */
+.answers.memory-arc .answer.memory-key{perspective:520px;isolation:auto;--depth:clamp(12px,2.7vw,32px);--half-depth:calc(var(--depth)/2)}
+.memory-block{position:absolute;inset:5% 7%;transform-style:preserve-3d;transform:rotateX(13deg) rotateY(-22deg);pointer-events:none}
+.memory-key .memory-face,.memory-side{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.memory-key .memory-face{transform:translateZ(var(--half-depth));overflow:hidden;border:2px solid #74b6d2;border-radius:4px;background:linear-gradient(145deg,#385976,#10283e 48%,#071725);box-shadow:inset 0 0 0 3px #122639,inset 0 0 0 5px #5ad2ed44,inset 0 3px 4px #b4e8ff40}
+.memory-side{border:1px solid #5091aa;background:linear-gradient(90deg,#0b2132,#294e64 45%,#102939);box-shadow:inset 0 0 0 2px #122639}
+.memory-back{inset:0;transform:rotateY(180deg) translateZ(var(--half-depth));background:linear-gradient(138deg,#173b55,#091d2f);box-shadow:inset 0 0 0 4px #274f69,inset 0 0 0 6px #72adba55}
+.memory-left,.memory-right{left:50%;width:var(--depth);top:0;bottom:0}
+.memory-left{left:0;transform:translateX(-50%) rotateY(-90deg)}
+.memory-right{left:100%;transform:translateX(-50%) rotateY(90deg)}
+.memory-top,.memory-bottom{left:0;right:0;height:var(--depth)}
+.memory-top{top:0;transform:translateY(-50%) rotateX(90deg);background:linear-gradient(#70a9c7,#24465c)}
+.memory-bottom{top:100%;transform:translateY(-50%) rotateX(-90deg);background:#091b2b}
+.memory-key .memory-face::before{top:7%;left:13%;right:13%;height:3px}
+.memory-key .memory-note-symbol{color:#d7f6ff;text-shadow:0 1px 5px #89d9f9}
+.memory-key .memory-label{letter-spacing:0;text-shadow:0 2px 3px #040f1c}
+body.classic .memory-key .memory-face{border:2px solid #9a6b2e;border-radius:3px;background:repeating-linear-gradient(90deg,#a8783b10 0 9px,#e6b16b22 10px 12px,#79491b22 13px 15px),linear-gradient(105deg,#c99450,#a46930 54%,#d1a069);box-shadow:inset 0 0 0 3px #76491d,inset 0 0 0 5px #e6b87788,inset 0 2px 7px #ffe0aa65;overflow:hidden}
+body.classic .memory-key .memory-face::before{inset:7% 7%;height:auto;width:auto;mask:none;-webkit-mask:none;background:none;border-top:5px solid #b4a083;border-bottom:5px solid #7e6a51;box-shadow:0 1px 2px #532d13;opacity:1;pointer-events:none}
+body.classic .memory-side{border:1px solid #5b381d;background:repeating-linear-gradient(0deg,#4f2e1938 0 2px,transparent 2px 8px),linear-gradient(90deg,#785022,#b88343,#69401e);box-shadow:inset 0 0 0 2px #69421f}
+body.classic .memory-back{background:repeating-linear-gradient(90deg,#6a411b44 0 2px,transparent 2px 13px),linear-gradient(115deg,#c38d49,#825224);box-shadow:inset 0 0 0 4px #6b411f,inset 0 0 0 6px #b48048; border-radius:3px}
+body.classic .memory-top{background:linear-gradient(#d7b17c,#9b682f)}
+body.classic .memory-bottom{background:#65401f}
+body.classic .memory-key.lit .memory-face{background:radial-gradient(ellipse at 50% 30%,var(--tone),#9d692e 84%);filter:none;box-shadow:0 0 20px var(--tone),inset 0 0 0 4px #ffda9988}
+body.classic .memory-key.lit .memory-face::before{background:none;mix-blend-mode:normal;opacity:1}
+body.classic .memory-key.wrong .memory-face{background:linear-gradient(150deg,#da7853,#733b20)}
+body.classic .memory-key.wrong .memory-face::before{background:none}
+body.classic .memory-arc.no-colors .memory-key .memory-face::before{background:none}
+@keyframes memory-solid-spin{0%{transform:rotateX(13deg) rotateY(-22deg)}100%{transform:rotateX(13deg) rotateY(338deg)}}
+body.classic:has(#classic-attack.show) #laser.fire{z-index:17}
+body.classic:has(#classic-attack.show) #questionBox{z-index:18}
+
+.memory-arc:has(.memory-key:nth-child(8)) .memory-label{font-size:clamp(11px,2.4vw,27px)}
+@media(orientation:portrait){.memory-arc:has(.memory-key:nth-child(8)) .memory-label{font-size:clamp(9px,2.6vw,16px)}.memory-arc:has(.memory-key:nth-child(8)) .memory-note-symbol{font-size:10px}}
