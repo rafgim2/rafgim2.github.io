@@ -177,3 +177,11 @@ body.classic #result.open .result-summary .result-actions{position:sticky;bottom
  body.classic #result.open .result-summary #entry button,body.classic #result.open .result-summary .result-actions button{padding:7px 10px}
  body.classic #result.open .result-summary .publish-note{font-size:9px}
 }
+
+/* Classic mage is fully visible in front of the room and UI only on a mistake. */
+#classic-attack{display:none;pointer-events:none;position:absolute;z-index:14;left:50%;top:48%;transform:translate(-50%,-50%);width:min(86vw,79vh);height:min(86vw,79vh);object-fit:contain;filter:drop-shadow(0 3px 4px #180800b0)}
+body.classic #classic-attack.show{display:block}
+body.classic:has(#classic-attack.show) #classic-avatar-dock{visibility:hidden}
+body.classic:has(#classic-attack.show) #questionBox{opacity:.42}
+body.classic:has(#classic-attack.show) #laser{z-index:15}
+@media(orientation:portrait){#classic-attack{width:min(94vw,72vh);height:min(94vw,72vh);top:47%}}

@@ -117,12 +117,12 @@ function fireLaser(){
  }
  layer.append(svg);layer.classList.remove('fire');void layer.offsetWidth;layer.classList.add('fire');draw(now());
 }
-function attack(r,b){if(classicMode())classicReact('peek');r.lock=true;r.wrongCount++;b.classList.add('wrong');world.attack?.(Number(b.dataset.slot));fireLaser();sfx('wrong');if(classicMode()){clip('error',.53);later(r,()=>clip('laugh',.5),300)}$('#shock').classList.add('on');$('#phase').textContent='¡CUIDADO!';$('#hint').textContent='Prueba otra respuesta';
+function attack(r,b){if(classicMode())classicReact('thinking');r.lock=true;r.wrongCount++;b.classList.add('wrong');world.attack?.(Number(b.dataset.slot));fireLaser();sfx('wrong');if(classicMode()){clip('error',.53);later(r,()=>clip('laugh',.5),300)}$('#shock').classList.add('on');$('#phase').textContent='¡CUIDADO!';$('#hint').textContent='Prueba otra respuesta';
  later(r,()=>{$('#shock').classList.remove('on');$('#laser').classList.remove('fire');b.classList.remove('wrong');r.lock=false;$('#phase').textContent=r.level.mode==='math'?'CALCULA':r.level.mode==='notes'?'LEE EL PENTAGRAMA':'ESCUCHA LA NOTA';if(r.learn)highlightAnswer(r.answer,'lit')},720)}
 function answerQuiz(r,v,b){if(round!==r||!r.playing||r.lock||r.solved.has(v))return;
  if(v!==r.answer){attack(r,b);return}if(classicMode())classicReact('correct');
- const slot=Number(b.dataset.slot);r.solved.add(v);b.disabled=true;b.classList.add('correct-green');if(r.level.mode!=='ear')sfx('correct');r.correct++;r.idx++;
- later(r,()=>{b.classList.add('disintegrate');magicBurst(b,'#57ffaf');world.vanish?.(slot);if(classicMode())clip('dissolve',.48)},175);
+ const slot=Number(b.dataset.slot);r.solved.add(v);b.disabled=true;b.classList.add('correct-green');if(classicMode())clip('dissolve',.55);else if(r.level.mode!=='ear')sfx('correct');r.correct++;r.idx++;
+ later(r,()=>{b.classList.add('disintegrate');magicBurst(b,'#57ffaf');world.vanish?.(slot)},175);
  later(r,()=>{b.classList.remove('disintegrate','correct-green');b.classList.add('vanished')},570);
  if(r.idx===10){r.end=now();r.lock=true;cancelAnimationFrame(r.raf);$('#timer').textContent=((r.end-r.start)/1000).toFixed(2);stopClock();thinking?.pause();later(r,()=>finish(r,true),630)}else{nextQuestion(r)}
 }
