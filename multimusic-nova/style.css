@@ -998,3 +998,75 @@ body:not(.classic) #home #freeClassic{display:none!important}
 /* v84: native finger scrolling is the default in rank panels only. */
 #rankBody:not(.paged),#resultRankBody:not(.paged){overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 .rank-pager.list-mode button.rank-range{display:block;flex:1}
+/* v85 — give the original half-body Classic avatar a measured, reserved area.
+   The dock still uses the original assets and wooden ledge. No game controls
+   are overlaid, and no new element is introduced in Nova or current rounds. */
+.classic-avatar-reserve{display:none;pointer-events:none;min-width:0;min-height:0}
+body.classic #home .hero-tag,body.classic #home .heroaux{display:none}
+body.classic #home .homeleft{min-width:0}
+body.classic #select .selectpanel{width:100%;max-width:1160px}
+body.classic #select .select-avatar-reserve{display:block}
+body.classic[data-screen=home] #classic-avatar-dock,body.classic[data-screen=select] #classic-avatar-dock{visibility:visible}
+@media(orientation:portrait){
+ body.classic #home.show{display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;padding:5px 0;gap:4px}
+ body.classic #home .homeleft{display:flex;flex:1;min-height:0;max-width:none;width:100%;margin:0;padding:0;justify-content:flex-end}
+ body.classic #home .home-avatar-reserve{display:block;flex:1 1 0;min-height:65px;max-height:34dvh;width:100%;align-self:center}
+ body.classic #home .homeleft>*:not(.home-avatar-reserve){flex-shrink:0}
+ body.classic #home .heroright{display:none}
+ body.classic #home footer{position:static;flex-shrink:0;margin:0;padding:4px 0;justify-content:center;flex-wrap:wrap}
+ body.classic #select .selectpanel{height:100%;max-height:100%;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;padding:5px 3px}
+ body.classic #select .selectpanel>:not(.select-avatar-reserve){flex-shrink:0}
+ body.classic #select .selectpanel :is(h2,p,.eyebrow){max-width:100%}
+ body.classic #select .select-avatar-reserve{flex:1 1 0;min-height:65px;max-height:29dvh;width:100%;align-self:center}
+ body.classic #select .levels-grid.short{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(orientation:portrait) and (max-width:600px){
+ body.classic #home .homeleft h1{height:clamp(34px,7dvh,62px)}
+ body.classic #home .modes{gap:5px}
+ body.classic #home .mode,body.classic[data-classic-artwork=ready] #home .mode{min-height:50px}
+ body.classic #select .levels-grid.short .level{min-height:58px}
+ body.classic #select .levels-grid:not(.short) .level{min-height:clamp(51px,8.5dvh,65px)}
+}
+@media(orientation:portrait) and (max-width:340px){
+ body.classic #select .levels-grid.short{grid-template-columns:1fr}
+ body.classic #select .levels-grid:not(.short) .level{min-height:53px}
+ body.classic #home .mode,body.classic[data-classic-artwork=ready] #home .mode{min-height:49px}
+}
+@media(orientation:landscape){
+ body.classic #home.show{display:grid;grid-template-columns:minmax(0,1fr) clamp(92px,22vw,310px);grid-template-rows:minmax(0,1fr) auto;gap:6px 12px;overflow:hidden;padding:5px 0}
+ body.classic #home .homeleft{grid-column:1;grid-row:1;width:100%;max-width:none;min-height:0;justify-content:center;padding:0;margin:0}
+ body.classic #home .heroright{display:block;position:relative;inset:auto;width:100%;height:100%;grid-column:2;grid-row:1;min-width:0;min-height:0}
+ body.classic #home footer{position:static;grid-column:1/-1;grid-row:2;margin:0;padding:3px 0;width:100%}
+ body.classic #select .selectpanel{height:100%;max-height:100%;display:grid;grid-template-columns:minmax(0,1fr) clamp(92px,18vw,240px);grid-template-rows:auto auto auto auto auto 1fr;align-content:center;align-items:start;gap:1px 9px;overflow:hidden;padding:5px 3px}
+ body.classic #select .selectpanel>:not(.select-avatar-reserve){grid-column:1}
+ body.classic #select .selectpanel .select-toolbar{grid-row:1}
+ body.classic #select #selectEyebrow{grid-row:2}
+ body.classic #select #selectTitle{grid-row:3}
+ body.classic #select #selectSub{grid-row:4}
+ body.classic #select #levels{grid-row:5}
+ body.classic #select .legend{grid-row:6;align-self:start}
+ body.classic #select .select-avatar-reserve{grid-column:2;grid-row:1/-1;align-self:stretch;width:100%;height:100%}
+ body.classic #select .selectpanel :is(h2,p,.eyebrow){max-width:100%}
+}
+@media(orientation:landscape) and (max-height:500px){
+ body.classic #home.show{grid-template-columns:minmax(0,1fr) clamp(86px,17vw,170px);gap:3px 8px;padding:4px 0}
+ body.classic #home .homeleft h1{height:clamp(26px,8dvh,42px)}
+ body.classic #home .modes{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ body.classic #home .mode,body.classic[data-classic-artwork=ready] #home .mode{grid-template-columns:19px minmax(0,1fr);padding:4px 5px;gap:4px;min-height:49px}
+ body.classic #home .mode b{font-size:12px}
+ body.classic #home .mode small{font-size:10px}
+ body.classic #select .selectpanel{grid-template-columns:minmax(0,1fr) clamp(86px,16vw,144px);gap:0 7px;padding:2px 3px 4px;grid-template-rows:auto 0 auto auto auto 1fr}
+ body.classic #select #selectEyebrow{display:none}
+ body.classic #select .level{min-height:44px;padding:3px 4px;gap:2px 3px}
+ body.classic #select .levels-grid:not(.short) .level strong{padding-left:22px;font-size:11px}
+ body.classic #select .level .original-number{width:20px;height:20px}
+ body.classic #select .level small{font-size:10px}
+ body.classic #select .level .mark{font-size:10px}
+ body.classic #select .levels-grid{gap:4px}
+ body.classic #select .legend{gap:3px 7px}
+}
+/* The greeting sprite contains transparent margins in every frame. Slightly
+   enlarge inside the reserved dock (bottom anchored), leaving all hands and
+   the head visible and retaining the modesty ledge over the missing legs. */
+body.classic[data-screen=home] #classic-avatar-dock #classic-avatar,
+body.classic[data-screen=select] #classic-avatar-dock #classic-avatar{transform:scale(1.18);transform-origin:center bottom}
