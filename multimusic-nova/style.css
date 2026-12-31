@@ -801,3 +801,11 @@ body.ar-active #app,body.ar-active #space,body.ar-active #toast{opacity:0;pointe
 @media(max-width:600px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
  body.classic #play #question.original-multiplication{font-size:0!important;line-height:0}
 }
+@media(max-height:360px) and (orientation:landscape){
+ .finale-diploma{aspect-ratio:1.55}
+ .diploma-face{padding:3px;border-width:2px}
+ .diploma-inner{gap:1px;padding:2px}
+ .diploma-inner strong{font-size:clamp(11px,13cqh,18px)}
+ .diploma-ornament,.diploma-overline,.diploma-award,.diploma-name{font-size:clamp(6px,6cqh,10px)}
+ .diploma-seal{width:clamp(10px,9cqh,18px);font-size:7px}
+}
