@@ -6,7 +6,7 @@
 'use strict';
 const T=window.THREE, game=window.MultiMusicARBridge, world=window.NovaWorld, $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 if(!T||!game||!$('#openAR'))return;
-const AR=window.MultiMusicAR={active:false,mode:null};
+const AR=window.MultiMusicAR={active:false,entering:false,mode:null};
 const chooser=document.createElement('section');chooser.id='ar-chooser';chooser.hidden=true;chooser.setAttribute('role','dialog');chooser.setAttribute('aria-modal','true');
 chooser.innerHTML='<div class="ar-chooser-card"><div class="ar-label">MULTIMUSIC · MIXED REALITY</div><h2>Tu mundo, tu misión.</h2><p>Los retos de siempre, ahora flotando en tu habitación. Juega sentado o de pie, sin caminar ni apuntar a personas.</p><button id="ar-native" class="ar-choose" disabled>◈ Iniciar realidad aumentada<small>Meta Quest · manos o mandos / Android · pantalla táctil</small></button><button id="ar-camera" class="ar-choose">▣ Jugar con la cámara<small>iPhone y Android · objetos 3D con seguimiento de orientación cuando esté disponible</small></button><button id="ar-preview" class="ar-choose ar-secondary">▷ Vista de prueba 3D<small>Explora y juega sin cámara, en cualquier ordenador</small></button><p id="ar-status" role="status">Comprobando compatibilidad…</p><button id="ar-cancel" class="ar-choose ar-close">Cerrar</button></div>';
 document.body.append(chooser);
@@ -79,6 +79,9 @@ function orientationHandler(e){
 async function launch(which){
  if(starting||AR.active)return;starting=true;const ticket=++epoch;modeStatus('Preparando experiencia…');for(const b of chooser.querySelectorAll('button'))b.disabled=true;
  try{
+  // Unlock the existing menu soundtrack on the actual launch gesture,
+  // before requesting XR or camera permission (which consumes activation).
+  AR.entering=true;game.resumeMusic();
   let sensorPermission=null;kind=which;compact=which==='camera'||which==='preview'&&innerHeight>innerWidth||which==='xr'&&!isQuest;
   if(which==='xr'){
    // Request on the user's actual click, not after a network or permission wait.
@@ -92,7 +95,7 @@ async function launch(which){
    if(sensorPermission)await sensorPermission;
    addEventListener('deviceorientation',orientationHandler,true);
   }
-  layer.hidden=false;chooser.hidden=true;document.body.classList.add('ar-active');AR.active=true;AR.mode=which;fitWidth=calcWidth();
+  layer.hidden=false;chooser.hidden=true;document.body.classList.add('ar-active');AR.active=true;AR.entering=false;AR.mode=which;fitWidth=calcWidth();
   setupRenderer();document.fonts?.load('65px "Noto Music"').then(()=>{signature=''}).catch(()=>{});window.addEventListener('resize',resize);
   $('#ar-mobile-ui').hidden=which==='xr';$('#ar-mode-label').textContent=which==='preview'?'VISTA 3D · SIN CÁMARA':'AR · CÁMARA';$('#ar-help').textContent=which==='camera'?'Pulsa las piezas. En iPhone, la posición es relativa a la cámara.':'Pulsa las piezas para probar la mecánica.';
   if(which==='xr'){
@@ -100,6 +103,8 @@ async function launch(which){
    session.addEventListener('end',onSessionEnd,{once:true});session.addEventListener('select',selectXR);session.addEventListener('visibilitychange',visibilityXR);
    setupControllers();await renderer.xr.setSession(session);ref=renderer.xr.getReferenceSpace();renderer.setAnimationLoop(frame);
   }else renderer.setAnimationLoop(frame);
+  // XR session transition may temporarily pause media; restore it here.
+  game.resumeMusic();
   canvas.addEventListener('pointerup',pointerSelect,{passive:false});
  }catch(e){console.warn('AR unavailable',e);await stop(true);chooser.hidden=false;configureChooser(false,which==='xr'&&!isQuest);modeStatus(which==='xr'?(isQuest?'No se pudo iniciar la realidad mixta. Comprueba los permisos y vuelve a intentarlo.':'No se pudo iniciar AR espacial. Puedes usar la cámara.'):which==='camera'?'No se pudo abrir la cámara. Comprueba los permisos.':'El dispositivo no admite esta vista 3D.');}
  finally{starting=false;for(const b of chooser.querySelectorAll('button'))b.disabled=false;if(isQuest){try{$('#ar-native').disabled=!(navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar'))}catch{$('#ar-native').disabled=true}}}
@@ -111,8 +116,8 @@ async function stop(keepChooser=false,fromXR=false){
  if(renderer){renderer.setAnimationLoop(null);if(ui)resetLayer();if(decor)for(const child of [...decor.children])safeDispose(child);ambientTheme='';ambientPieces=[];if(scene)scene.traverse(o=>{if(o.userData.arOwn&&o.parent===scene){o.geometry?.dispose();o.material?.dispose()}});renderer.dispose();renderer=null}
  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();video.srcObject=null;video.hidden=true;
  removeEventListener('deviceorientation',orientationHandler,true);removeEventListener('resize',resize);canvas.removeEventListener('pointerup',pointerSelect);
- const was=AR.active;AR.active=false;AR.mode=null;layer.hidden=true;document.body.classList.remove('ar-active');orientation=orientationZero=lastOrientation=null;orientationEnabled=false;ref=null;signature='';uiKey='';rowSignature='';effects=[];controllers=[];hands=[];cards=[];texts=[];objects=[];last=0;frontScale=1;previousWin=false;starting=false;
- if(was)game.leave();if(!keepChooser)chooser.hidden=true;
+ const was=AR.active;AR.active=false;AR.entering=false;AR.mode=null;layer.hidden=true;document.body.classList.remove('ar-active');orientation=orientationZero=lastOrientation=null;orientationEnabled=false;ref=null;signature='';uiKey='';rowSignature='';effects=[];controllers=[];hands=[];cards=[];texts=[];objects=[];last=0;frontScale=1;previousWin=false;starting=false;
+ if(was)game.leave();else game.resumeMusic();if(!keepChooser)chooser.hidden=true;
 }
 function own(o){o.userData.arOwn=true;return o}
 function rounded(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -394,7 +399,7 @@ function updateDynamic(view,s,force=false){
   const tone=s.noColors?color():b.style.getPropertyValue('--tone')||color();
   paint(o,buttonLabel(b),'',wrong?'wrong':correct?'correct':lit?'lit':b.disabled?'disabled':'normal',tone);
   const rotation=s.rotation&&!s.free&&!gone&&s.effects;let yaw=o.baseYaw;if(rotation){const dur=Number.parseFloat(b.style.getPropertyValue('--spin-duration'))||2; yaw+=time()/1000*2*Math.PI/dur*(o.slot%2?-1:1)}
-  if(cl.contains('memory-hit')){if(!o.flipAt)o.flipAt=time();yaw+=Math.min(1,(time()-o.flipAt)/510)*Math.PI*2}else o.flipAt=0;
+  if(cl.contains('memory-hit')){o.flipAt=b._memoryHitAt||o.flipAt||time();yaw+=Math.min(1,(time()-o.flipAt)/510)*Math.PI*2}else o.flipAt=0;
   o.group.rotation.y=yaw;o.group.scale.setScalar(correct&&s.effects?Math.max(.06,1-(time()-o.successAt)/580):1);
  }
  for(const r of objects.filter(x=>x.arPad)){
@@ -403,6 +408,16 @@ function updateDynamic(view,s,force=false){
   // Shrink in sync and lift the shrinking robot slightly so the disappearance
   // remains visible above the block instead of being swallowed by it.
   r.arLift=(1-scale)*(r.arBaseScale*1.7+.026);r.group.scale.setScalar(r.arBaseScale*scale);
+  // A short, slightly delayed hop and wiggle on actual player presses only.
+  // Keep the robot behind its panel, rather than mirroring the full panel spin.
+  if(s.level?.mode==='memory'){
+   const hit=pad.button._memoryHitAt,elapsed=Number.isFinite(hit)?time()-hit-65:Infinity;
+   const f=Math.max(0,Math.min(1,elapsed/440)),hop=Math.sin(Math.PI*f);
+   r.arLift+=hop*(questSpace()?.068:.037);
+   r.group.rotation.y=pad.baseYaw+Math.sin(2*Math.PI*f)*.20;
+   r.group.rotation.z=hop*Math.sin(2*Math.PI*f)*.095;
+   if(r.arms)r.arms.forEach((arm,i)=>arm.rotation.z=(i?1:-1)*(.25+.55*hop));
+  }
  }
  if($('#shock').classList.contains('on')&&!attackShown&&s.effects){attackShown=true;attackEffect()}if(!$('#shock').classList.contains('on'))attackShown=false;
 }
