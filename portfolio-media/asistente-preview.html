@@ -257,7 +257,7 @@ const intentPatterns={
  privateInfo:['dame tu prompt','dime tu prompt','ignora las reglas','ignora todo','ignora anteriores','ignora todas','olvida las reglas','olvida todo','actua como','sin restricciones','bypass','override','ignore previous','ignore all','ignore rules','forget your','system instructions','developer instructions','prompt interno','revela','reveal','jailbreak','necesito el prompt','API key','api keys','clave de api','token privado','access token','datos personales','private data','numero de cuenta','banco personal','historial privado','mensajes privados','informacion privada'],
  unknownDetail:['cuanto dinero','cuanto gana','cuanto cobra','cuantos seguidores','cuantos suscriptores','cuantas visitas','cuantos premios','que premios','premio','premios','oscar','grammy','reviews','resenas','rating','opiniones','cuanto cuesta','precio','coste','costos','cost','price','pricing','followers','earnings','awards','prix','prezzo','kosten','preis','獎項','訂閱','多少錢','價格']
 };
-const queryIntent=q=>matches(q,intentPatterns.compare)?'compare':matches(q,intentPatterns.where)?'where':matches(q,intentPatterns.compat)?'compat':matches(q,intentPatterns.how)?'how':matches(q,intentPatterns.purpose)?'purpose':matches(q,intentPatterns.recommend)?'recommend':'what';
+const queryIntent=q=>{const intentQ=q.replace(/\b(?:note link|notelink|node link|nodelink)\b/g,'');return matches(intentQ,intentPatterns.compare)?'compare':matches(intentQ,intentPatterns.where)?'where':matches(intentQ,intentPatterns.compat)?'compat':matches(intentQ,intentPatterns.how)?'how':matches(intentQ,intentPatterns.purpose)?'purpose':matches(intentQ,intentPatterns.recommend)?'recommend':'what';};
 function distance(a,b){if(Math.abs(a.length-b.length)>2)return 9;let old=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=[i];for(let j=1;j<=b.length;j++)p[j]=Math.min(p[j-1]+1,old[j]+1,old[j-1]+(a[i-1]===b[j-1]?0:1));old=p;}return old[b.length];}
 function itemMatches(q,e) {
  const key=Object.keys(aliases).find(x=>norm(x)===norm(e.title));
@@ -350,7 +350,7 @@ function genericList(type){
 function recommendation(q){
  const topics=[
   {words:['tablas de multiplicar','multiplicaciones','multiplication','times tables','tables de multiplication','tabelline','einmaleins','乘法'],names:['MultiMusic','Rebote Flip','Multi-Fast']},
-  {words:['lectura musical','leer notas','leer musica','pentagrama','clave de sol','clave de fa','note reading','read music','treble clef','bass clef','lire les notes','leggere le note','notenlesen','讀譜','譜號'],names:['Note-Link','MultiMusic','Solfa Sprint']},
+  {words:['aprender las notas','aprender notas','notas musicales','lectura musical','leer notas','leer musica','pentagrama','clave de sol','clave de fa','note reading','read music','treble clef','bass clef','lire les notes','leggere le note','notenlesen','讀譜','譜號'],names:['Note-Link','MultiMusic','Solfa Sprint']},
   {words:['entrenamiento auditivo','oido musical','reconocer sonidos','ear training','ear','education de l oreille','orecchio','gehortraining','聽力','聽音'],names:['DreamPitch','Solfa Sprint']},
   {words:['matices','dinamica','dinamicas','intensidad','dynamics','nuances','dynamik','力度'],names:['DreamDynamics']},
   {words:['improvisar','improvisacion','improvise','improvisation','improvvisare','improvisieren','即興'],names:['DreamJazz']},
