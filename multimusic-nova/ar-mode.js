@@ -19,6 +19,7 @@ const isAndroid=!isQuest&&/Android/i.test(ua);
 const isMobile=!isQuest&&(isIOS||isAndroid||navigator.userAgentData?.mobile===true);
 const questSpace=()=>kind==='xr'&&isQuest;
 let renderer,scene,camera,root,ui,decor,session,stream,ref,orientation=null,orientationZero=null,lastOrientation=null,orientationEnabled=false,needCenter=true,kind='',signature='',cards=[],texts=[],objects=[],effects=[],controllers=[],hands=[],last=0,rankPage=0,rowSignature='',roundNodes=[],uiKey='',frontScale=1,compact=false,fitWidth=1.6,starting=false,epoch=0,frameNo=0,attackShown=false,previousWin=false;
+let ambientTheme='',ambientPieces=[];
 const raycaster=new T.Raycaster(),p=new T.Vector3(),q=new T.Quaternion(),m=new T.Matrix4(),v=new T.Vector3(),forward=new T.Vector3(0,0,-1);
 const time=()=>performance.now();
 const color=()=>game.state().edition==='classic'?'#ffcf84':'#76eaff', classic=()=>game.state().edition==='classic';
@@ -41,24 +42,36 @@ async function openChooser(){chooser.hidden=false;modeStatus('Comprobando compat
 $('#openAR').onclick=()=>game.prepare(openChooser);$('#ar-cancel').onclick=()=>chooser.hidden=true;
 $('#ar-native').onclick=()=>launch('xr');$('#ar-camera').onclick=()=>launch('camera');$('#ar-preview').onclick=()=>launch('preview');$('#ar-exit').onclick=()=>stop();$('#ar-recenter').onclick=()=>center();
 function toggleReach(){frontScale=frontScale===1?(questSpace()?.32:.43):1;needCenter=true;signature=''}
-function center(){needCenter=true;if(kind!=='xr')orientationZero=lastOrientation?.clone()||null}
+function center(){needCenter=true;if(kind!=='xr'){orientationZero=lastOrientation?{...lastOrientation}:null;orientation=new T.Quaternion()}}
 function safeDispose(obj){obj.traverse(o=>{if(o.userData.arOwn){o.geometry?.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];for(const mat of mats){mat?.map?.dispose();mat?.dispose()}}});obj.parent?.remove(obj)}
 function resetLayer(){for(const o of [...ui.children])safeDispose(o);cards=[];texts=[];roundNodes=[];objects=[];rowSignature='';attackShown=false;rankPage=0}
 function setupRenderer(){
  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
  renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));
  scene=new T.Scene();camera=new T.PerspectiveCamera(62,1,.03,40);camera.position.set(0,0,0);
- root=new T.Group();scene.add(root);ui=new T.Group();root.add(ui);decor=new T.Group();root.add(decor);
+ root=new T.Group();scene.add(root);ui=new T.Group();root.add(ui);decor=new T.Group();scene.add(decor);ambientTheme='';ambientPieces=[];
  scene.add(new T.HemisphereLight(0xebf8ff,0x645d56,2.4));const light=new T.DirectionalLight(0xffffff,3);light.position.set(2,5,4);scene.add(light);
  resize();center();
 }
 function resize(){if(!renderer||kind==='xr')return;const w=layer.clientWidth||innerWidth,h=layer.clientHeight||innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);const width=calcWidth();if(Math.abs(width-fitWidth)>.04){fitWidth=width;signature=''}}
 function calcWidth(){const aspect=(layer.clientWidth||innerWidth)/(layer.clientHeight||innerHeight);return compact?Math.max(.69,Math.min(1.42,2*1.72*Math.tan(31*Math.PI/180)*aspect*.85)):questSpace()?2.15:1.62}
+// DeviceOrientation coordinates are fixed to the hardware, not the current
+// screen orientation (W3C Z-X'-Y'' rotation). Use the camera's physical optical
+// axis and Earth's up direction so Safari's portrait/landscape roll cannot
+// rotate the movement axes by 90 degrees. Keep the virtual horizon upright.
+function cameraAngles(alpha,beta,gamma,lastHeading=0){
+ const rad=Math.PI/180;
+ const sensor=new T.Quaternion().setFromEuler(new T.Euler(beta*rad,alpha*rad,-gamma*rad,'YXZ')).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2));
+ const direction=new T.Vector3(0,0,-1).applyQuaternion(sensor),horizontal=Math.hypot(direction.x,direction.z);
+ return {heading:horizontal>.055?Math.atan2(-direction.x,-direction.z):lastHeading,elevation:Math.atan2(direction.y,horizontal)};
+}
 function orientationHandler(e){
  if(!Number.isFinite(e.alpha)||!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;
- const rad=Math.PI/180,screenAngle=(screen.orientation?.angle??window.orientation??0)*rad;
- const pose=new T.Quaternion().setFromEuler(new T.Euler(e.beta*rad,e.alpha*rad,-e.gamma*rad,'YXZ')).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),-screenAngle));
- if(!orientationZero)orientationZero=pose.clone();lastOrientation=pose.clone();orientation=orientationZero.clone().invert().multiply(pose);
+ const angles=cameraAngles(e.alpha,e.beta,e.gamma,lastOrientation?.heading||0);
+ if(!orientationZero)orientationZero={...angles};lastOrientation=angles;
+ const delta=angles.heading-orientationZero.heading,yaw=Math.atan2(Math.sin(delta),Math.cos(delta));
+ const pitch=Math.max(-Math.PI*.47,Math.min(Math.PI*.47,angles.elevation-orientationZero.elevation));
+ orientation=new T.Quaternion().setFromEuler(new T.Euler(pitch,yaw,0,'YXZ'));
  if(!orientationEnabled){orientationEnabled=true;$('#ar-mode-label').textContent='AR · ORIENTACIÓN';$('#ar-help').textContent='Gira el móvil para explorar. Pulsa las piezas. Centrar recoloca el juego.'}
 }
 async function launch(which){
@@ -93,7 +106,7 @@ function onSessionEnd(){queueMicrotask(()=>stop(false,true))}
 function visibilityXR(){if(session?.visibilityState==='hidden')stop(false)}
 async function stop(keepChooser=false,fromXR=false){
  ++epoch;let old=session;session=null;if(old){old.removeEventListener('select',selectXR);old.removeEventListener('visibilitychange',visibilityXR);old.removeEventListener('end',onSessionEnd);if(!fromXR)try{await old.end()}catch{}}
- if(renderer){renderer.setAnimationLoop(null);if(ui)resetLayer();if(scene)scene.traverse(o=>{if(o.userData.arOwn&&o.parent===scene){o.geometry?.dispose();o.material?.dispose()}});renderer.dispose();renderer=null}
+ if(renderer){renderer.setAnimationLoop(null);if(ui)resetLayer();if(decor)for(const child of [...decor.children])safeDispose(child);ambientTheme='';ambientPieces=[];if(scene)scene.traverse(o=>{if(o.userData.arOwn&&o.parent===scene){o.geometry?.dispose();o.material?.dispose()}});renderer.dispose();renderer=null}
  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();video.srcObject=null;video.hidden=true;
  removeEventListener('deviceorientation',orientationHandler,true);removeEventListener('resize',resize);canvas.removeEventListener('pointerup',pointerSelect);
  const was=AR.active;AR.active=false;AR.mode=null;layer.hidden=true;document.body.classList.remove('ar-active');orientation=orientationZero=lastOrientation=null;orientationEnabled=false;ref=null;signature='';uiKey='';rowSignature='';effects=[];controllers=[];hands=[];cards=[];texts=[];objects=[];last=0;frontScale=1;previousWin=false;starting=false;
@@ -147,12 +160,55 @@ function menuGrid(entries,y=.20){const n=entries.length,cols=n<=3?n:n===4?2:Math
 function makeCharacter(parent,x,y,z,scale,kindName){
  if(!world.arCharacter)return null;try{const r=world.arCharacter(parent,classic()?0xc5613e:0x67e9ff,scale,kindName);r.group.position.set(x,y,z);r.baseY=y;objects.push(r);return r}catch(e){console.warn('AR character unavailable',e);return null}
 }
+// Keep ambience in the real room, not attached to the answer board's scale.
 function rebuildDecor(){
- for(const o of [...decor.children])safeDispose(o);const accent=classic()?0xffd18c:0x77ddff;
- // Only a few translucent decorations, never an opaque virtual room.
- const geom=new T.TorusGeometry(.24,.007,8,48);
- for(let i of [-1,1]){const ring=own(new T.Mesh(geom.clone(),new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.48,toneMapped:false})));ring.position.set(i*fitWidth*(questSpace()?.86:.64),-.1,questSpace()?-2.45:-1.91);ring.rotation.set(-.6,.25*i,0);decor.add(ring)}
- const stars=new T.BufferGeometry(),pts=[];for(let i=0;i<45;i++){let a=i*2.39996;let r=.65+(i%7)*.10;pts.push(Math.cos(a)*r,Math.sin(a)*r*.53-.08,-1.9-(i%3)*.10)}stars.setAttribute('position',new T.Float32BufferAttribute(pts,3));const dots=own(new T.Points(stars,new T.PointsMaterial({color:accent,size:.014,transparent:true,opacity:.55,toneMapped:false})));decor.add(dots);geom.dispose();
+ const theme=classic()?'classic':'nova';if(ambientTheme===theme&&ambientPieces.length)return;
+ for(const o of [...decor.children])safeDispose(o);ambientTheme=theme;ambientPieces=[];
+ const palette=classic()?[0xf5c879,0xffdda2,0xdfa1ff,0x83cbe9]:[0x76dcff,0x9caaff,0x75edca,0xd19bff];
+ // Open a generous forward corridor for the entire game. The remaining
+ // decorations extend around both sides, behind the player and overhead.
+ const slots=[];
+ for(let i=0;i<14;i++){const a=(58+i*(244/13))*Math.PI/180;slots.push({a,y:.02+Math.sin(i*1.7)*.47,r:2.9+(i%3)*.33})}
+ for(let i=0;i<8;i++){const a=(45+i*45)*Math.PI/180;slots.push({a,y:1.55+(i%3)*.16,r:2.65+(i%2)*.35})}
+ for(let i=0;i<4;i++){const a=(100+i*54)*Math.PI/180;slots.push({a,y:-.88-(i%2)*.22,r:3.22})}
+ slots.forEach(({a,y,r},i)=>{
+  const group=new T.Group();decor.add(group);const tint=palette[i%palette.length],style=i%5;
+  const mat=(opacity)=>new T.MeshBasicMaterial({color:tint,transparent:true,opacity,depthWrite:false,toneMapped:false});
+  const mesh=(g,opacity,x=0,yy=0,z=0)=>{const o=own(new T.Mesh(g,mat(opacity)));o.position.set(x,yy,z);o.userData.ambientOpacity=opacity;group.add(o);return o};
+  // Actual curved/rounded 3D objects, not billboarded square particles.
+  if(style===0){const ring=mesh(new T.TorusGeometry(.105,.006,8,36),.42);ring.rotation.x=.45;mesh(new T.SphereGeometry(.020,10,8),.64)}
+  else if(style===1){const gem=mesh(new T.OctahedronGeometry(.052,0),.44);gem.scale.y=1.5;const orbit=mesh(new T.TorusGeometry(.087,.004,6,24),.32);orbit.rotation.x=Math.PI/2}
+  else if(style===2){mesh(new T.SphereGeometry(.037,12,10),.32);mesh(new T.SphereGeometry(.018,10,8),.76)}
+  else if(style===3&&classic()){const crescent=mesh(new T.TorusGeometry(.093,.007,8,30,Math.PI*1.55),.45);crescent.rotation.z=.48;const jewel=mesh(new T.SphereGeometry(.017,10,8),.64,.077,.055,0)}
+  else if(style===3){const ring=mesh(new T.TorusGeometry(.089,.006,7,30),.42);ring.rotation.y=.56;const orb=mesh(new T.SphereGeometry(.023,12,8),.58,.08,0,0)}
+  else {const gem=mesh(new T.IcosahedronGeometry(.040,0),.40);gem.rotation.z=.4;mesh(new T.SphereGeometry(.011,8,6),.69,.060,.036,-.018)}
+  group.position.set(Math.sin(a)*r,y,-Math.cos(a)*r);group.rotation.y=-a;
+  ambientPieces.push({group,base:group.position.clone(),yaw:-a,phase:i*2.39996,radius:.14});
+ });
+}
+// Conservatively reserve the angular silhouette of each game panel/card.
+// This also protects the play area if the user walks or turns in passthrough,
+// even when a decoration would otherwise project over it from behind.
+function updateAmbient(t,frameXR,s){
+ if(!decor)return;decor.visible=!!s.effects;if(!decor.visible)return;
+ const eye=new T.Vector3();if(kind==='xr'){const pose=frameXR?.getViewerPose(ref||renderer.xr.getReferenceSpace());if(!pose)return;const pos=pose.transform.position;eye.set(pos.x,pos.y,pos.z)}else camera.getWorldPosition(eye);
+ root.updateMatrixWorld(true);decor.updateMatrixWorld(true);
+ const zones=[];for(const panel of [...cards,...texts]){if(!panel.group.visible)continue;const center=panel.group.getWorldPosition(new T.Vector3()),d=center.sub(eye),len=d.length();if(len<.02)continue;const scale=panel.group.getWorldScale(new T.Vector3());const radius=Math.hypot(panel.w*scale.x*.5,panel.h*scale.y*.5)+.055;zones.push({direction:d.divideScalar(len),angle:Math.asin(Math.min(.99,radius/len))})}
+ const decorationEffects=effects.filter(e=>e.ambient&&e.object.parent===decor);for(const e of decorationEffects){const d=decor.localToWorld(e.object.position.clone()).sub(eye),l=d.length();e.object.visible=l>.45&&!zones.some(z=>d.clone().normalize().dot(z.direction)>Math.cos(Math.min(Math.PI,z.angle+Math.asin(Math.min(.99,.06/l))+.035)))}
+ ambientPieces.forEach((piece,i)=>{
+  const {group,base,phase,yaw,radius}=piece,seconds=t*.001;
+  group.position.set(base.x+.045*Math.sin(seconds*.55+phase),base.y+.075*Math.sin(seconds*.68+phase),base.z+.045*Math.cos(seconds*.43+phase));
+  group.rotation.set(.16*Math.sin(seconds*.45+phase),yaw+.23*Math.sin(seconds*.36+phase),.12*Math.cos(seconds*.40+phase));
+  const d=decor.localToWorld(group.position.clone()).sub(eye),distance=d.length();if(distance<.45){group.visible=false;piece.clearSince=null;return}
+  d.divideScalar(distance);const angle=Math.asin(Math.min(.99,radius/distance));
+  // Margin covers stereo eye separation and a small amount of head motion
+  // between frames; no object may overlap an answer or results panel.
+  const blocked=zones.some(z=>d.dot(z.direction)>Math.cos(Math.min(Math.PI,z.angle+angle+(group.visible?.035:.065))));
+  if(blocked){group.visible=false;piece.clearSince=null;return}
+  if(!group.visible||piece.clearSince==null)piece.clearSince=t;
+  group.visible=true;const fade=Math.min(1,.15+(t-piece.clearSince)/350);
+  group.children.forEach(o=>{if(o.material)o.material.opacity=(o.userData.ambientOpacity||.5)*fade});
+ });
 }
 function activeView(){if($('#graduation').classList.contains('open'))return 'graduation';if($('#dialog').classList.contains('open'))return 'dialog';if($('#result').classList.contains('open'))return 'result';return game.state().screen}
 function build(view,s){
@@ -272,7 +328,16 @@ function attackEffect(){
  const a=new T.Vector3(0,-.02,-1.49),b=new T.Vector3(0,-.35,-.65);root.localToWorld(a);root.localToWorld(b);beam(a,b,0xff5578,true,350);
 }
 function burstAt(pos,colorValue){for(let i=0;i<12;i++){const mesh=own(new T.Mesh(new T.IcosahedronGeometry(.012,0),new T.MeshBasicMaterial({color:colorValue,transparent:true,toneMapped:false})));mesh.position.copy(pos);ui.add(mesh);effects.push({object:mesh,until:time()+480,start:time(),velocity:new T.Vector3((Math.random()-.5)*.8,Math.random()*.55+.08,(Math.random()-.5)*.4),duration:480})}}
-function confetti(){for(let i=0;i<45;i++){const mesh=own(new T.Mesh(new T.BoxGeometry(.012,.035,.012),new T.MeshBasicMaterial({color:[0x60fff0,0xffcf78,0xff9aff,0x83aaff][i%4],transparent:true,toneMapped:false})));mesh.position.set((Math.random()-.5)*fitWidth,.65+Math.random()*.3,-1.95-Math.random()*.2);ui.add(mesh);effects.push({object:mesh,until:time()+3300,start:time(),duration:3300,velocity:new T.Vector3((Math.random()-.5)*.35,-.35-Math.random()*.25,0),spin:true})}}
+function confetti(){
+ // A celebration around the space, never raining over the score/answers.
+ const colors=[0x60fff0,0xffcf78,0xff9aff,0x83aaff];
+ for(let i=0;i<24;i++){
+  const a=(64+(i%12)*21.1)*Math.PI/180,r=2.85+.22*(i%3),y=.75+(i%4)*.26;
+  const mesh=own(new T.Mesh(i%3===0?new T.TorusGeometry(.027,.005,6,18):new T.OctahedronGeometry(.022,0),new T.MeshBasicMaterial({color:colors[i%4],transparent:true,opacity:.8,depthWrite:false,toneMapped:false})));
+  mesh.position.set(Math.sin(a)*r,y,-Math.cos(a)*r);decor.add(mesh);
+  effects.push({object:mesh,until:time()+2800,start:time(),duration:2800,velocity:new T.Vector3(Math.sin(a)*.06,-.13-Math.random()*.09,-Math.cos(a)*.06),spin:true,ambient:true});
+ }
+}
 // A toy electric arc. Its axis uses the WebXR target ray, not the differently
 // oriented controller grip. All geometry is purely visual.
 const UP=new T.Vector3(0,1,0), muzzleDistance=()=>classic()?.30:.32;
@@ -395,8 +460,8 @@ function updateHands(){
 function placeRoot(frameXR){
  if(!needCenter)return;
  if(kind==='xr'){const pose=frameXR?.getViewerPose(ref||renderer.xr.getReferenceSpace());if(!pose)return;const tr=pose.transform;root.position.set(tr.position.x,tr.position.y,tr.position.z);q.set(tr.orientation.x,tr.orientation.y,tr.orientation.z,tr.orientation.w);v.copy(forward).applyQuaternion(q);if(compact)root.quaternion.copy(q);else root.rotation.set(0,Math.atan2(-v.x,-v.z),0)}
- else{root.position.set(0,0,0);root.rotation.set(0,0,0);if(orientationEnabled&&lastOrientation){orientationZero=lastOrientation.clone();orientation=new T.Quaternion()}}
- root.scale.setScalar(frontScale);needCenter=false;
+ else{root.position.set(0,0,0);root.rotation.set(0,0,0);if(orientationEnabled&&lastOrientation){orientationZero={...lastOrientation};orientation=new T.Quaternion()}}
+ root.scale.setScalar(frontScale);decor.position.copy(root.position);decor.quaternion.copy(root.quaternion);decor.scale.setScalar(1);needCenter=false;
 }
 function frame(t,frameXR){if(!AR.active||!renderer)return; if(kind==='xr'){frameXR=frameXR||renderer.xr.getFrame?.();if(!frameXR)return}const dt=Math.min(.05,(t-last)/1000||.016);last=t;
  if(kind==='camera'&&orientation)camera.quaternion.copy(orientation);else if(kind!=='xr')camera.quaternion.identity();
@@ -410,7 +475,7 @@ function frame(t,frameXR){if(!AR.active||!renderer)return; if(kind==='xr'){frame
  }
  for(const r of [...objects]){if(r.until&&t>r.until){r.group.removeFromParent();r.mixer?.stopAllAction();objects=objects.filter(x=>x!==r);continue}if(r.mixer)r.mixer.update(dt);else{r.group.position.y=r.baseY+Math.sin(t*.002+objects.indexOf(r))*.025;if(r.head)r.head.rotation.y=Math.sin(t*.001)*.10;if(r.core)r.core.rotation.y=t*.001}}
  effects=effects.filter(e=>{if(t>=e.until||!e.object.parent){safeDispose(e.object);return false}if(e.beam){const d=e.beam,pose=d.source?rayPose(frameXR,d.source):null;if(pose){d.a.copy(pose.origin).addScaledVector(pose.direction,muzzleDistance());d.b.copy(d.a).addScaledVector(pose.direction,d.range)}drawBeam(d.arc,d.a,d.b,t,Math.min(1,(e.until-t)/85));return true}if(e.velocity)e.object.position.addScaledVector(e.velocity,dt);if(e.spin)e.object.rotation.z+=dt*3;e.object.traverse(o=>{if(o.material?.transparent)o.material.opacity=Math.min(1,(e.until-t)/Math.min(250,e.duration))});return true});
- renderer.render(scene,camera);frameNo++;
+ updateAmbient(t,frameXR,s);renderer.render(scene,camera);frameNo++;
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&AR.active&&kind!=='xr')stop()});
 addEventListener('pagehide',()=>{if(AR.active)stop()});
