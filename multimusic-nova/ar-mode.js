@@ -45,7 +45,8 @@ $('#ar-native').onclick=()=>{chooser.hidden=true;game.prepare(()=>launch('xr'))}
 function toggleReach(){frontScale=frontScale===1?(questSpace()?.32:.43):1;needCenter=true;signature=''}
 function center(){needCenter=true;if(kind!=='xr'){orientationZero=lastOrientation?{...lastOrientation}:null;orientation=new T.Quaternion()}}
 function safeDispose(obj){obj.traverse(o=>{if(o.userData.arOwn){o.geometry?.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];for(const mat of mats){mat?.map?.dispose();mat?.dispose()}}});obj.parent?.remove(obj)}
-function resetLayer(){for(const o of [...ui.children])safeDispose(o);cards=[];texts=[];roundNodes=[];objects=[];rowSignature='';attackShown=false;rankPage=0}
+function releaseCharacter(r){r.mixer?.stopAllAction();if(r.model)r.mixer?.uncacheRoot(r.model);for(const g of r.ownedGeometries||[])g?.dispose();for(const m of r.ownedMaterials||[])m?.dispose();r.group.removeFromParent()}
+function resetLayer(){for(const r of objects)releaseCharacter(r);for(const o of [...ui.children])safeDispose(o);cards=[];texts=[];roundNodes=[];objects=[];rowSignature='';attackShown=false;rankPage=0}
 function setupRenderer(){
  renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
  renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));
@@ -179,13 +180,36 @@ function panel(x,y,w,h,label='',sub='',state='normal',accent=color(),staffIndex=
 function card(x,y,w,h,label,sub,action,{state='normal',accent=color(),yaw=0,z=-1.66,button=null}={}){
  const o=surface(w,h,{solid:true});place(o,x,y,z,yaw);o.action=action;o.enabled=!!action;o.button=button;o.isAnswer=!!button;o.plane.userData.arCard=o;o.block.userData.arCard=o;paint(o,label,sub,state,accent);cards.push(o);return o;
 }
-function bottomButton(label,action,x=0,w=.33){return card(x,questSpace()?(uiKey==='play'?-1.27:-.94):(uiKey==='play'?-.88:-.78),w,questSpace()?.19:.145,label,'',action,{z:questSpace()?-2.12:-1.73,yaw:questSpace()?-x*.22:0})}
+function bottomButton(label,action,x=0,w=.33){return card(x,questSpace()?(uiKey==='play'?-1.27:-.94):(uiKey==='play'?-.91:-.78),w,questSpace()?.19:.145,label,'',action,{z:questSpace()?-2.12:-1.73,yaw:questSpace()?-x*.22:0})}
 function buttonAction(el){return()=>game.button(el)}
 function menuGrid(entries,y=.20){const n=entries.length,cols=n<=3?n:n===4?2:Math.min(5,n),gap=questSpace()?.10:.028,w=(fitWidth-gap*(cols-1))/cols,h=questSpace()?.29:.245;
  entries.forEach((e,i)=>{let r=Math.floor(i/cols),count=Math.min(cols,n-r*cols),j=i%cols,x=(j-(count-1)/2)*(w+gap);card(x,y-r*(h+(questSpace()?.10:.065)),w,h,e.label,e.sub,e.action,{accent:e.accent||color(),state:e.state||'normal',z:questSpace()?-2.08:-1.73,yaw:questSpace()?-x*.22:0})})
 }
 function makeCharacter(parent,x,y,z,scale,kindName){
- if(!world.arCharacter)return null;try{const r=world.arCharacter(parent,classic()?0xc5613e:0x67e9ff,scale,kindName);r.group.position.set(x,y,z);r.baseY=y;objects.push(r);return r}catch(e){console.warn('AR character unavailable',e);return null}
+ if(!world.arCharacter)return null;try{const r=world.arCharacter(parent,classic()?0xc5613e:0x67e9ff,scale,kindName);r.group.position.set(x,y,z);r.baseY=y;r.arBaseScale=scale;r.arLift=0;
+ // Nova shares the primitive mesh geometries and most materials with the
+ // regular renderer. Only its per-robot torso/glow/core are owned by this rig.
+ if(!classic()){r.ownedGeometries=[r.core?.geometry];r.ownedMaterials=[r.glow,r.group.children[0]?.material]}else if(r.original)r.ownedMaterials=[r.glow];
+ objects.push(r);return r}catch(e){console.warn('AR character unavailable',e);return null}
+}
+function portraitAR(){return !questSpace()&&(layer.clientWidth||innerWidth)<(layer.clientHeight||innerHeight)*.95}
+function homeMascot(){
+ const wide=questSpace(),portrait=portraitAR();
+ // A side stage in Quest/landscape is clear of every menu button. In portrait
+ // the mascot floats over the header, entirely outside the selection grid.
+ const x=portrait?0:fitWidth*.5+(wide?.32:.23),y=portrait?.68:wide?-.29:-.19,z=portrait?-2.02:wide?-2.02:-1.84;
+ const r=makeCharacter(ui,x,y,z,portrait?.115:wide?.23:.18,classic()?'guard':null);
+ if(r){r.group.rotation.y=portrait?.10:-.10;r.arMascot=true;r.arBob=.013}
+ return r;
+}
+function answerRobot(o){
+ const wide=questSpace(),scale=wide?Math.min(o.h*.32,o.w*.30,.100):Math.min(o.h*.27,o.w*.35,.063);
+ // Keep the head and shoulders above its own block, behind the block face.
+ // Each row has its own vertical breathing space; no robot sits on the text.
+ const offset=wide?.13:.10,x=o.group.position.x-Math.sin(o.baseYaw)*offset,z=o.group.position.z-Math.cos(o.baseYaw)*offset;
+ const visibleHeight=wide?.14:.078,base=o.group.position.y+o.h*.5+visibleHeight-2.91*scale;
+ const r=makeCharacter(ui,x,base,z,scale,null);if(r){r.group.rotation.y=o.baseYaw;r.arPad=o;r.arBob=wide?.009:.005;r.arBaseScale=scale}
+ return r;
 }
 // Keep ambience in the real room, not attached to the answer board's scale.
 function rebuildDecor(){
@@ -263,12 +287,13 @@ function activeView(){if($('#graduation').classList.contains('open'))return 'gra
 function build(view,s){
  resetLayer();rebuildDecor();uiKey=view;layer.dataset.view=view;let title=classic()?'MULTIMUSIC · CLÁSICO':'MULTIMUSIC · NOVA';
  if(view==='home'){
- panel(0,.62,fitWidth,.22,title,'REALIDAD AUMENTADA');
- panel(0,.38,fitWidth*.96,.19,'Elige tu misión',s.alias?'Jugador: '+s.alias:'');
- menuGrid([{label:'×',sub:'Tablas de multiplicar',action:buttonAction($('.mode[data-mode=math]'))},{label:'♫',sub:'Notas y oído',action:buttonAction($('.mode[data-mode=notes]'))},{label:'◇',sub:'Memoria',action:buttonAction($('.mode[data-mode=memory]'))},...(classic()?[{label:'♬',sub:'Tocar libre',action:buttonAction($('#freeClassic'))}]:[])],.11);
+ const homeDrop=portraitAR()?.13:0;
+ panel(0,.62-homeDrop,fitWidth,.22,title,'REALIDAD AUMENTADA');
+ panel(0,.38-homeDrop,fitWidth*.96,.19,'Elige tu misión',s.alias?'Jugador: '+s.alias:'');
+ menuGrid([{label:'×',sub:'Tablas de multiplicar',action:buttonAction($('.mode[data-mode=math]'))},{label:'♫',sub:'Notas y oído',action:buttonAction($('.mode[data-mode=notes]'))},{label:'◇',sub:'Memoria',action:buttonAction($('.mode[data-mode=memory]'))},...(classic()?[{label:'♬',sub:'Tocar libre',action:buttonAction($('#freeClassic'))}]:[])],.11-homeDrop);
  bottomButton(classic()?'Nova':'Clásico',buttonAction($('#classic')),-fitWidth*.30,fitWidth*.39);
  bottomButton(questSpace()?'Modo normal':'Salir AR',()=>stop(),fitWidth*.30,fitWidth*.39);
- if(kind==='xr'&&isQuest)card(0,-.49,fitWidth*.40,.13,frontScale===1?'Acercar para tocar':'Alejar piezas','',toggleReach);const mascot=makeCharacter(ui,0,-.70,-1.82,.095,classic()?'guard':null);if(mascot)mascot.group.rotation.y=.15;
+ if(kind==='xr'&&isQuest)card(0,-.49,fitWidth*.40,.13,frontScale===1?'Acercar para tocar':'Alejar piezas','',toggleReach);homeMascot();
  }else if(view==='select'){
  panel(0,.62,fitWidth,.23,txt('#selectTitle'),s.mode==='memory'?'Meta: 8 secuencias':s.settings.learn?'Aprendizaje sin tiempo':s.mode==='math'?'Meta: menos de 15 s':'Meta: menos de 24 s');
  const entries=$$('#levels .level').map(b=>({label:b.querySelector('strong')?.textContent||b.querySelector('b')?.textContent,sub:b.querySelector('small')?.textContent||'',state:b.classList.contains('done')?'won':b.classList.contains('not-earned')?'wrong':'normal',action:buttonAction(b)}));menuGrid(entries,.24);
@@ -277,9 +302,9 @@ function build(view,s){
  }else if(view==='play'){
  const wide=questSpace();
  const hud=panel(0,wide?.91:.64,wide?1.82:fitWidth,wide?.25:.21);hud.role='hud';
- const question=panel(0,wide?.50:.34,wide?1.48:fitWidth*.90,wide?.37:.29);question.role='question';
- const hint=panel(0,wide?.20:.095,wide?1.44:fitWidth*.94,wide?.16:.13);hint.role='hint';
- const bottom=panel(0,wide?-1.02:-.68,wide?2.12:fitWidth*.97,wide?.22:.17);bottom.role='bottom';
+ const question=panel(0,wide?.55:.365,wide?1.48:fitWidth*.90,wide?.37:.29);question.role='question';
+ const hint=panel(0,wide?.24:.12,wide?1.44:fitWidth*.94,wide?.16:.13);hint.role='hint';
+ const bottom=panel(0,wide?-1.02:-.73,wide?2.12:fitWidth*.97,wide?.22:.17);bottom.role='bottom';
  const back=bottomButton('‹ Volver',buttonAction($('#exitRound')),-fitWidth*.39,fitWidth*.31);
  if(s.level?.mode==='ear')bottomButton('▶ Oír nota',buttonAction($('#replay')),fitWidth*.39,fitWidth*.31);
  else bottomButton('Centrar',()=>center(),fitWidth*.39,fitWidth*.31);
@@ -308,7 +333,7 @@ function build(view,s){
  card(-fitWidth*.26,-.46,fitWidth*.32,.12,'↑ Anteriores','',()=>{rankPage=Math.max(0,rankPage-5)});
  card(fitWidth*.26,-.46,fitWidth*.32,.12,'Siguientes ↓','',()=>{rankPage+=5});
  }
- if(win&&s.effects){confetti();if(classic()){const r=makeCharacter(ui,questSpace()?0:fitWidth*.66,questSpace()?-.60:-.42,questSpace()?-2.30:-1.88,.18,'dance-'+(s.level?.mode==='ear'?'notes':s.level?.mode||'math'));if(r)r.group.rotation.y=-.2}else makeCharacter(ui,questSpace()?0:fitWidth*.65,questSpace()?-.60:-.46,questSpace()?-2.30:-1.87,.18)}
+ if(win&&s.effects){confetti();if(classic()){const r=makeCharacter(ui,questSpace()?0:fitWidth*.66,questSpace()?-.60:-.42,questSpace()?-2.30:-1.88,.18,'dance-'+(s.level?.mode==='ear'?'notes':s.level?.mode||'math'));if(r)r.group.rotation.y=-.2}else{const wide=questSpace(),portrait=portraitAR(),r=makeCharacter(ui,wide?0:portrait?0:fitWidth*.5+.23,wide?-.48:portrait?.73:-.34,wide?-2.32:portrait?-2.08:-1.84,wide?.24:portrait?.11:.19);if(r){r.arBob=.012;r.group.rotation.y=-.12}}}
  }else if(view==='graduation'){
  panel(0,.51,fitWidth,.25,'¡Maestro MultiMusic!','16/16 retos superados','won');
  panel(0,.14,fitWidth*.73,.34,'★ DIPLOMA ★',s.alias||'','won');
@@ -327,14 +352,14 @@ function buildAnswers(s){
  let count=btns.length,cols=count<=5?count:Math.ceil(count/2),rows=Math.ceil(count/cols),gap=compact?.014:.026,w=(fitWidth-gap*(cols-1))/cols,h=compact?.20:.224;
  const wide=questSpace();if(wide){w=count<=4?.40:.33;h=.32}
  btns.forEach((b,i)=>{const row=Math.floor(i/cols),num=Math.min(cols,count-row*cols),j=i%cols,u=j-(num-1)/2;
-  let x=u*(w+gap),z=-1.65+Math.abs(u)*.025,y=-.16-row*(h+.045)+Math.abs(u)*.020,yaw=-x*.28;
-  if(wide){const angle=u*(num<=3?.42:.32)+(rows>1?(row===0?-.035:.035):0),radius=row===0?2.13:2.02;x=Math.sin(angle)*radius;z=-Math.cos(angle)*radius;y=-.13-row*.48+Math.abs(u)*.055;yaw=-angle}
+  let x=u*(w+gap),z=-1.65+Math.abs(u)*.025,y=-.16-row*(h+.10)+Math.abs(u)*.020,yaw=-x*.28;
+  if(wide){const angle=u*(num<=3?.42:.32)+(rows>1?(row===0?-.035:.035):0),radius=row===0?2.13:2.02;x=Math.sin(angle)*radius;z=-Math.cos(angle)*radius;y=-.18-row*.50+Math.abs(u)*.055;yaw=-angle}
  const obj=card(x,y,w,h,buttonLabel(b),'',buttonAction(b),{button:b,yaw,z,accent:s.noColors?color():b.style.getPropertyValue('--tone')||color()});
  obj.baseY=y;obj.slot=i;obj.answer=true;
- if(!classic()&&!compact&&s.effects&&row===0){const r=makeCharacter(ui,x,y+h*.35,z-.13,.041);if(r){r.group.rotation.y=obj.baseYaw;r.arPad=obj}}
+ if(!classic()&&s.effects)answerRobot(obj);
  });
 }
-function clearAnswers(){for(const o of cards.filter(c=>c.answer)){safeDispose(o.group)}cards=cards.filter(c=>!c.answer);for(const r of objects.filter(r=>r.arPad)){r.mixer?.stopAllAction();r.group.removeFromParent()}objects=objects.filter(r=>!r.arPad)}
+function clearAnswers(){for(const o of cards.filter(c=>c.answer)){safeDispose(o.group)}cards=cards.filter(c=>!c.answer);for(const r of objects.filter(r=>r.arPad)){releaseCharacter(r)}objects=objects.filter(r=>!r.arPad)}
 function updateRanks(o){
  const rows=$$('#resultRankBody .rankrow, #resultRankBody .rank-row, #resultRankBody > div').filter(x=>x.textContent.trim()&&x.querySelector('b,strong,span'));
  const ownIndex=rows.findIndex(x=>x.classList.contains('own'));const key=rows.map(r=>r.textContent).join('|');if(rowSignature!==key){rankPage=ownIndex>=0?Math.max(0,ownIndex-2):0;rowSignature=key}rankPage=Math.min(rankPage,Math.max(0,rows.length-5));
@@ -370,7 +395,13 @@ function updateDynamic(view,s,force=false){
   if(cl.contains('memory-hit')){if(!o.flipAt)o.flipAt=time();yaw+=Math.min(1,(time()-o.flipAt)/510)*Math.PI*2}else o.flipAt=0;
   o.group.rotation.y=yaw;o.group.scale.setScalar(correct&&s.effects?Math.max(.06,1-(time()-o.successAt)/580):1);
  }
- for(const r of objects.filter(x=>x.arPad)){r.group.visible=r.arPad.group.visible;r.group.scale.setScalar(.041*r.arPad.group.scale.x)}
+ for(const r of objects.filter(x=>x.arPad)){
+  const pad=r.arPad,scale=pad.group.scale.x;r.group.visible=pad.group.visible;
+  if(pad.successAt&&!r.arDissolving&&pad.group.visible){r.arDissolving=true;if(s.effects){const pos=r.group.position.clone();pos.y+=r.arBaseScale*2.35;burstAt(pos,0x82f9ff)}}
+  // Shrink in sync and lift the shrinking robot slightly so the disappearance
+  // remains visible above the block instead of being swallowed by it.
+  r.arLift=(1-scale)*(r.arBaseScale*1.7+.026);r.group.scale.setScalar(r.arBaseScale*scale);
+ }
  if($('#shock').classList.contains('on')&&!attackShown&&s.effects){attackShown=true;attackEffect()}if(!$('#shock').classList.contains('on'))attackShown=false;
 }
 function attackEffect(){
@@ -526,7 +557,7 @@ function frame(t,frameXR){if(!AR.active||!renderer)return; if(kind==='xr'){frame
   for(const ctl of controllers){const tint=pointerColor(ctl.ctrl.userData.source);if(ctl.style!==s.edition||ctl.tint!==tint){for(const c of [...ctl.emitter.children])safeDispose(c);ctl.emitter.add(toyEmitter(classic(),tint));ctl.style=s.edition;ctl.tint=tint}updateGuide(ctl,frameXR)}
   updateHands();
  }
- for(const r of [...objects]){if(r.until&&t>r.until){r.group.removeFromParent();r.mixer?.stopAllAction();objects=objects.filter(x=>x!==r);continue}if(r.mixer)r.mixer.update(dt);else{r.group.position.y=r.baseY+Math.sin(t*.002+objects.indexOf(r))*.025;if(r.head)r.head.rotation.y=Math.sin(t*.001)*.10;if(r.core)r.core.rotation.y=t*.001}}
+ for(const r of [...objects]){if(r.until&&t>r.until){releaseCharacter(r);objects=objects.filter(x=>x!==r);continue}if(r.mixer)r.mixer.update(dt);else{r.group.position.y=r.baseY+(r.arLift||0)+Math.sin(t*.002+objects.indexOf(r))*(r.arBob??.025);if(r.head)r.head.rotation.y=Math.sin(t*.001)*.10;if(r.core)r.core.rotation.y=t*.001}}
  effects=effects.filter(e=>{if(t>=e.until||!e.object.parent){safeDispose(e.object);return false}if(e.beam){const d=e.beam,pose=d.source?rayPose(frameXR,d.source):null;if(pose){d.a.copy(pose.origin).addScaledVector(pose.direction,muzzleDistance());d.b.copy(d.a).addScaledVector(pose.direction,d.range)}drawBeam(d.arc,d.a,d.b,t,Math.min(1,(e.until-t)/85));return true}if(e.velocity)e.object.position.addScaledVector(e.velocity,dt);if(e.spin)e.object.rotation.z+=dt*3;e.object.traverse(o=>{if(o.material?.transparent)o.material.opacity=Math.min(1,(e.until-t)/Math.min(250,e.duration))});return true});
  updateAmbient(t,frameXR,s);renderer.render(scene,camera);frameNo++;
 }
