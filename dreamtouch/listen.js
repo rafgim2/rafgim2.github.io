@@ -40,6 +40,14 @@ if(intro){
  new MutationObserver(translateBack).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 }
 if(typeof score==='undefined'||typeof scoreTimes==='undefined'||!score.length||scoreTimes.length!==score.length)return;
+// Refresh cached touch bounds after score/HUD/layout changes, before a touch is processed.
+if(typeof padRect!=='undefined'&&typeof pad!=='undefined'&&typeof perf!=='undefined'){
+ const refreshPadRect=()=>{if(!perf.hidden)padRect=pad.getBoundingClientRect();};
+ if(typeof ResizeObserver==='function')new ResizeObserver(refreshPadRect).observe(pad);
+ for(const type of ['pointerdown','touchstart','mousedown','keydown'])perf.addEventListener(type,refreshPadRect,{capture:true,passive:true});
+ window.addEventListener('resize',refreshPadRect);
+ new MutationObserver(refreshPadRect).observe(perf,{attributes:true,attributeFilter:['hidden']});
+}
 // DreamTouch piano-only make-up gain, with a transparent section and a peak
 // ceiling for dense chords. The metronome and result effects stay on master.
 const pianoRoutes=new WeakMap();
@@ -143,7 +151,8 @@ function translate(){listen.textContent='♪ '+words().listen;stop.textContent=w
  const descriptions=document.documentElement.dataset.dtMode==='competition'?describedCompetition:describedGuide;
  const hint=document.getElementById('dt-mode-summary');if(hint)hint.textContent=descriptions[document.documentElement.lang]||descriptions.es;}
 translate();new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-function cancel(){token++;running=false;preparing=false;clearInterval(timer);cancelAnimationFrame(frame);timer=frame=0;for(const src of scheduled){try{src.stop();}catch(e){}}scheduled.clear();stop.hidden=true;listen.disabled=false;document.getElementById('app').classList.remove('dt-listening');}
+let reopenAfterCancel=false;
+function cancel(){token++;running=false;preparing=false;clearInterval(timer);cancelAnimationFrame(frame);timer=frame=0;for(const src of scheduled){try{src.stop();}catch(e){}}scheduled.clear();stop.hidden=true;listen.disabled=false;document.getElementById('app').classList.remove('dt-listening');translate();}
 const durationData=document.getElementById('score-durations');
 let explicitDurations=null;
 if(durationData){try{const d=JSON.parse(durationData.textContent);
@@ -155,10 +164,11 @@ function note(n,v,hand,at,len){const sample=samples.get(n);if(!sample||!ac||!mas
 function schedule(){if(!running||!ac||ac.state!=='running')return;const horizon=ac.currentTime+.12;while(next<score.length&&clock+times[next]<=horizon){const i=next++,at=Math.max(ac.currentTime,clock+times[i]);score[i].forEach((n,j)=>note(n[0],n[1],n[2],at,heardDurations[i][j]));}}
 function draw(){if(!running)return;const now=ac.currentTime-clock;let latest=-1;while(visual<score.length&&times[visual]<=now)latest=visual++;if(latest>=0){idx=latest+1;update();const r=padRect||pad.getBoundingClientRect(),chord=score[latest],v=Math.max(.15,chord[0][1]/127);try{burst(r.left+r.width*(.25+.5*((latest%7)/6)),r.top+r.height*(1-v),v,chord[0][0]);}catch(e){}}
 if(visual===score.length&&now>=listenEnd){cancel();playing=false;perf.hidden=true;finish.hidden=false;return;}frame=requestAnimationFrame(draw);}
-async function begin(){if(preparing||running||starting)return;preparing=true;const mine=++token;listen.disabled=true;listen.textContent=words().loading;try{await beginPerformance();if(mine!==token)return;if(!ac||ac.state!=='running'||!ready||perf.hidden){return;}playing=false;stopAll();idx=0;update();document.getElementById('app').classList.add('dt-listening');stop.hidden=false;document.getElementById('hint').classList.add('gone');document.getElementById('dynamic').textContent=words().playing;clock=ac.currentTime+.09;next=0;visual=0;running=true;schedule();timer=setInterval(schedule,25);frame=requestAnimationFrame(draw);}catch(e){console.error('DreamTouch listening:',e);cancel();}finally{if(mine===token){preparing=false;listen.disabled=false;translate();}}}
+async function begin(){if(preparing||running||starting)return;reopenAfterCancel=false;preparing=true;const mine=++token;listen.disabled=true;listen.textContent=words().loading;try{await beginPerformance();if(mine!==token){if(reopenAfterCancel){reopenAfterCancel=false;goHome();}return;}if(!ac||ac.state!=='running'||!ready||perf.hidden){return;}playing=false;stopAll();idx=0;update();document.getElementById('app').classList.add('dt-listening');stop.hidden=false;document.getElementById('hint').classList.add('gone');document.getElementById('dynamic').textContent=words().playing;clock=ac.currentTime+.09;next=0;visual=0;running=true;schedule();timer=setInterval(schedule,25);frame=requestAnimationFrame(draw);}catch(e){console.error('DreamTouch listening:',e);cancel();}finally{if(mine===token){preparing=false;listen.disabled=false;translate();}}}
 // Read-only audio clock for tracks that opt into a score display.
 if(document.documentElement.hasAttribute('data-dt-notation'))window.dtNotationListenClock=()=>running&&ac?ac.currentTime-clock:null;
-listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel();goHome();});for(const id of ['reset','exit','home','again','start'])document.getElementById(id)?.addEventListener('click',()=>{if(running||preparing)cancel();},true);document.addEventListener('visibilitychange',()=>{if(document.hidden&&(running||preparing)){cancel();goHome();}});
+listen.addEventListener('click',begin);stop.addEventListener('click',()=>{cancel();goHome();});for(const id of ['reset','exit','home','again','start'])document.getElementById(id)?.addEventListener('click',()=>{if(running||preparing)cancel();},true);document.addEventListener('visibilitychange',()=>{if(document.hidden&&(running||preparing)){reopenAfterCancel=preparing;cancel();goHome();}});
+window.addEventListener('pagehide',()=>{if(running||preparing){reopenAfterCancel=preparing;cancel();goHome();}});
 /* A tab-local shuffle across the live catalogue. No personal data is stored here. */
 const shuffleKey='dt-shuffle-played-v1', nextKey='dt-shuffle-next-v1';
 const shuffleLabels={
