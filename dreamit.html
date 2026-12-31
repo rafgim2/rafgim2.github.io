@@ -649,7 +649,7 @@ sampleScoresLabel: "Sample Scores:",
     const inputParsers=new WeakMap();
     function showMIDIDiagnostics(){
       document.getElementById("midiDiagnostics").textContent="IN "+midiReceived+" · OUT "+midiSent+" · ERR "+midiErrors+" · CH "+(midiLastChannel||"—");
-      document.getElementById("midiDiagnostics").title="Score steps: "+midiSteps;
+      document.getElementById("midiDiagnostics").title="Score steps: "+midiSteps+" · Note Off in: "+receivedOff+" · Note Off out: "+sentOff;
     }
     let activeTiedNotes = new Set();
     let midiBuffer = new Set();
@@ -657,6 +657,34 @@ sampleScoresLabel: "Sample Scores:",
     
     let sustainPedalActive = false;
     let activeScoreEvents = [];
+    const iosMIDI=/iPad|iPhone|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+    const heldMIDIKeys=new Set(), activeVoices=new Map(), voiceEpoch=new Map();
+    let receivedOff=0,sentOff=0;
+    function nextVoiceEpoch(note){const n=(voiceEpoch.get(note)||0)+1;voiceEpoch.set(note,n);return n}
+    function stopVoice(note,owner,backup=true){
+      if(activeVoices.get(note)!==owner)return;
+      activeVoices.delete(note);
+      const port=midiOutput, epoch=nextVoiceEpoch(note);
+      sendMIDITo(port,[0x80,note,0]);
+      // Redundant release on iOS only; never silence a newly retriggered pitch.
+      if(iosMIDI&&backup)setTimeout(()=>{if(port===midiOutput&&voiceEpoch.get(note)===epoch&&!activeVoices.has(note))sendMIDITo(port,[0x90,note,0])},65);
+    }
+    function startVoice(note,velocity,owner){
+      const prev=activeVoices.get(note);
+      if(prev)stopVoice(note,prev,false);
+      nextVoiceEpoch(note);activeVoices.set(note,owner);
+      sendMIDITo(midiOutput,[0x90,note,velocity]);
+    }
+    function releaseEvent(owner){owner.scoreNotes.forEach(note=>stopVoice(note,owner))}
+    function releasePhysicalKey(note){
+      activeScoreEvents.forEach(owner=>{
+        if(owner.physicalKeys.includes(note)){
+          owner.physicalKeys=owner.physicalKeys.filter(n=>n!==note);
+          if(!owner.physicalKeys.length)releaseEvent(owner);
+        }
+      });
+      activeScoreEvents=activeScoreEvents.filter(owner=>owner.physicalKeys.length);
+    }
     let localControlEnabled = false;
     
     let correctCount = 0;
@@ -1047,34 +1075,21 @@ sampleScoresLabel: "Sample Scores:",
     function triggerScoreEvent(velocity) {
       if (currentEventIndex >= scoreEvents.length) return;
       let ev = scoreEvents[currentEventIndex];
-      let physicalKeys = Array.from(midiBuffer);
-      
-      // Notas de la mano derecha
-      if (ev.rightHandPitches.length > 0) {
-        activeScoreEvents.push({
-          physicalKeys: physicalKeys.slice(),
-          scoreNotes: ev.rightHandPitches.slice(),
-          hand: "right",
-          pendingRelease: false
-        });
-        let adjustedVelocity = boostHand === "right" ? Math.max(1, Math.min(127, Math.round(velocity * rightBoostVolume))) : Math.max(1, Math.min(127, Math.round(velocity)));
-        ev.rightHandPitches.forEach(midi => {
-          if (midiOutput) sendMIDITo(midiOutput,[0x90, midi, adjustedVelocity]);
-        });
-      }
-      // Notas de la mano izquierda
-      if (ev.leftHandPitches.length > 0) {
-        activeScoreEvents.push({
-          physicalKeys: physicalKeys.slice(),
-          scoreNotes: ev.leftHandPitches.slice(),
-          hand: "left",
-          pendingRelease: false
-        });
-        let adjustedVelocity = boostHand === "left" ? Math.max(1, Math.min(127, Math.round(velocity * leftBoostVolume))) : Math.max(1, Math.min(127, Math.round(velocity)));
-        ev.leftHandPitches.forEach(midi => {
-          if (midiOutput) sendMIDITo(midiOutput,[0x90, midi, adjustedVelocity]);
-        });
-      }
+      const physicalKeys=Array.from(midiBuffer).filter(n=>heldMIDIKeys.has(n)),seen=new Set();
+      const playHand=(pitches,hand,boost)=>{
+        const scoreNotes=[...new Set(pitches)].filter(n=>!seen.has(n));
+        if(!scoreNotes.length)return;
+        scoreNotes.forEach(n=>seen.add(n));
+        const owner={physicalKeys:physicalKeys.slice(),scoreNotes,hand};
+        const adjustedVelocity=Math.max(1,Math.min(127,Math.round(velocity*boost)));
+        if(physicalKeys.length)activeScoreEvents.push(owner);
+        scoreNotes.forEach(n=>startVoice(n,adjustedVelocity,owner));
+        // A very quick tap may end during the 50-ms chord grouping window.
+        // Play it briefly, then release it rather than leaving it hanging.
+        if(!physicalKeys.length)setTimeout(()=>releaseEvent(owner),35);
+      };
+      playHand(ev.rightHandPitches,"right",boostHand==="right"?rightBoostVolume:1);
+      playHand(ev.leftHandPitches,"left",boostHand==="left"?leftBoostVolume:1);
       osmd.cursor.next();
       console.log("Cursor avanzado vía MIDI.");
       currentEventIndex++;
@@ -1150,6 +1165,7 @@ sampleScoresLabel: "Sample Scores:",
       try {
         port.send(bytes);
         if ((bytes[0]&0xf0)===0x90&&bytes[2]>0) midiSent++;
+        else if((bytes[0]&0xf0)===0x80||((bytes[0]&0xf0)===0x90&&bytes[2]===0))sentOff++;
       } catch (err) { midiErrors++; console.warn("MIDI output:",err); }
       showMIDIDiagnostics();
     }
@@ -1176,14 +1192,14 @@ sampleScoresLabel: "Sample Scores:",
     }
     function releaseSelectedOutput() {
       if (midiGroupTimer !== null) { clearTimeout(midiGroupTimer); midiGroupTimer=null; }
-      midiBuffer.clear();
+      midiBuffer.clear();heldMIDIKeys.clear();
       if (midiOutput) {
-        const notes=new Set(activeScoreEvents.flatMap(e=>e.scoreNotes));
+        const notes=new Set(activeVoices.keys());
         notes.forEach(note=>sendMIDITo(midiOutput,[0x80,note,0]));
         sendMIDITo(midiOutput,[0xB0,64,0]);
         if (!localControlEnabled) sendMIDITo(midiOutput,[0xB0,122,127]);
       }
-      activeScoreEvents=[]; activeTiedNotes.clear(); sustainPedalActive=false;
+      activeScoreEvents=[];activeVoices.clear();voiceEpoch.clear(); activeTiedNotes.clear(); sustainPedalActive=false;
     }
     function selectMIDIOutput(port) {
       if (midiOutput === port) return;
@@ -1251,33 +1267,18 @@ sampleScoresLabel: "Sample Scores:",
       let now = performance.now();
       
       if ((command & 0xF0) === 0xB0 && data1 === 64) {
-        if (data2 >= 64) {
-          sustainPedalActive = true;
-          console.log("Pedal de sustain activado.");
-        } else {
-          sustainPedalActive = false;
-          console.log("Pedal de sustain liberado.");
-          if (midiOutput) {
-            sendMIDITo(midiOutput,[0xB0, 64, 0]);
-            console.log("Enviando señal de pedal liberado (OFF).");
-          }
-          activeScoreEvents.forEach(eventObj => {
-            if (eventObj.pendingRelease) {
-              eventObj.scoreNotes.forEach(scoreNote => {
-                if (midiOutput) sendMIDITo(midiOutput,[0x80, scoreNote, 0]);
-              });
-              eventObj.pendingRelease = false;
-            }
-          });
-          activeScoreEvents = activeScoreEvents.filter(evObj => evObj.physicalKeys.length > 0);
-        }
+        sustainPedalActive=data2>=64;
+        // The instrument's sustain controller holds sound, not unpaired Note On events.
+        sendMIDITo(midiOutput,[0xB0,64,data2]);
         return;
       }
-      
+
       if ((command & 0xF0) === 0x90 && data2 > 0) {
         midiReceived++;midiLastChannel=(command&15)+1;showMIDIDiagnostics();
         if (!midiOutput || !scoreEvents.length) return;
-        midiBuffer.add(data1);
+        // A fresh press of a still-held key repairs a missing input release.
+        if(heldMIDIKeys.has(data1)&&!midiBuffer.has(data1))releasePhysicalKey(data1);
+        heldMIDIKeys.add(data1);midiBuffer.add(data1);
         if (midiGroupTimer === null) {
           midiGroupTimer=setTimeout(() => {
             midiGroupTimer=null;
@@ -1287,28 +1288,8 @@ sampleScoresLabel: "Sample Scores:",
         lastNoteTime = now;
       }
       else if ((command & 0xF0) === 0x80 || ((command & 0xF0) === 0x90 && data2 === 0)) {
-        activeScoreEvents.forEach(eventObj => {
-          if (eventObj.physicalKeys.includes(data1)) {
-            eventObj.physicalKeys = eventObj.physicalKeys.filter(n => n !== data1);
-            if (eventObj.physicalKeys.length === 0) {
-              if (sustainPedalActive && eventObj.scoreNotes.includes(data1)) {
-                if (midiOutput) {
-                  sendMIDITo(midiOutput,[0xB0, 64, 127]);
-                  console.log("Enviando señal de pedal (ON) para mantener la nota", data1);
-                }
-              } else {
-                if (sustainPedalActive) {
-                  eventObj.pendingRelease = true;
-                } else {
-                  eventObj.scoreNotes.forEach(scoreNote => {
-                    if (midiOutput) sendMIDITo(midiOutput,[0x80, scoreNote, 0]);
-                  });
-                }
-              }
-            }
-          }
-        });
-        activeScoreEvents = activeScoreEvents.filter(evObj => evObj.physicalKeys.length > 0 || evObj.pendingRelease);
+        receivedOff++;heldMIDIKeys.delete(data1);
+        releasePhysicalKey(data1);showMIDIDiagnostics();
       }
     }
     
