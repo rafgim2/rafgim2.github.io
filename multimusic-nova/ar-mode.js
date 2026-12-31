@@ -194,12 +194,14 @@ function makeCharacter(parent,x,y,z,scale,kindName){
 }
 function portraitAR(){return !questSpace()&&(layer.clientWidth||innerWidth)<(layer.clientHeight||innerHeight)*.95}
 function homeMascot(){
- const wide=questSpace(),portrait=portraitAR();
- // A side stage in Quest/landscape is clear of every menu button. In portrait
- // the mascot floats over the header, entirely outside the selection grid.
- const x=portrait?0:fitWidth*.5+(wide?.32:.23),y=portrait?.68:wide?-.29:-.19,z=portrait?-2.02:wide?-2.02:-1.84;
- const r=makeCharacter(ui,x,y,z,portrait?.115:wide?.23:.18,classic()?'guard':null);
- if(r){r.group.rotation.y=portrait?.10:-.10;r.arMascot=true;r.arBob=.013}
+ const wide=questSpace(),old=classic();
+ // In the headset the host occupies the empty central space below the
+ // reach switch, between the two bottom controls, slightly in front of them.
+ // The mobile layout has no reach switch, so the mascot floats over its title.
+ const y=wide?(old?-1.045:-1.015):.68,z=wide?(old?-1.83:-1.78):-2.02;
+ const scale=wide?(old?.15:.19):.115;
+ const r=makeCharacter(ui,0,y,z,scale,old?'guard':null);
+ if(r){r.group.rotation.y=.07;r.arMascot=true;r.arBob=.009}
  return r;
 }
 function answerRobot(o){
@@ -287,13 +289,13 @@ function activeView(){if($('#graduation').classList.contains('open'))return 'gra
 function build(view,s){
  resetLayer();rebuildDecor();uiKey=view;layer.dataset.view=view;let title=classic()?'MULTIMUSIC · CLÁSICO':'MULTIMUSIC · NOVA';
  if(view==='home'){
- const homeDrop=portraitAR()?.13:0;
+ const homeDrop=questSpace()?0:.13;
  panel(0,.62-homeDrop,fitWidth,.22,title,'REALIDAD AUMENTADA');
  panel(0,.38-homeDrop,fitWidth*.96,.19,'Elige tu misión',s.alias?'Jugador: '+s.alias:'');
  menuGrid([{label:'×',sub:'Tablas de multiplicar',action:buttonAction($('.mode[data-mode=math]'))},{label:'♫',sub:'Notas y oído',action:buttonAction($('.mode[data-mode=notes]'))},{label:'◇',sub:'Memoria',action:buttonAction($('.mode[data-mode=memory]'))},...(classic()?[{label:'♬',sub:'Tocar libre',action:buttonAction($('#freeClassic'))}]:[])],.11-homeDrop);
- bottomButton(classic()?'Nova':'Clásico',buttonAction($('#classic')),-fitWidth*.30,fitWidth*.39);
- bottomButton(questSpace()?'Modo normal':'Salir AR',()=>stop(),fitWidth*.30,fitWidth*.39);
- if(kind==='xr'&&isQuest)card(0,-.49,fitWidth*.40,.13,frontScale===1?'Acercar para tocar':'Alejar piezas','',toggleReach);homeMascot();
+ bottomButton(classic()?'Nova':'Clásico',buttonAction($('#classic')),-fitWidth*(questSpace()?.335:.30),fitWidth*.39);
+ bottomButton(questSpace()?'Modo normal':'Salir AR',()=>stop(),fitWidth*(questSpace()?.335:.30),fitWidth*.39);
+ if(kind==='xr'&&isQuest)card(0,classic()?-.49:-.30,fitWidth*.40,.13,frontScale===1?'Acercar para tocar':'Alejar piezas','',toggleReach);homeMascot();
  }else if(view==='select'){
  panel(0,.62,fitWidth,.23,txt('#selectTitle'),s.mode==='memory'?'Meta: 8 secuencias':s.settings.learn?'Aprendizaje sin tiempo':s.mode==='math'?'Meta: menos de 15 s':'Meta: menos de 24 s');
  const entries=$$('#levels .level').map(b=>({label:b.querySelector('strong')?.textContent||b.querySelector('b')?.textContent,sub:b.querySelector('small')?.textContent||'',state:b.classList.contains('done')?'won':b.classList.contains('not-earned')?'wrong':'normal',action:buttonAction(b)}));menuGrid(entries,.24);
