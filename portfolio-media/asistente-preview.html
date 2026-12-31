@@ -374,7 +374,7 @@ function respond(raw){
  const q=norm(raw);if(!q||matches(q,patterns.private)||matches(q,patterns.off)||matches(q,intentPatterns.privateInfo))return result(tr('unknown'));
  const intent=queryIntent(q);
  const scoreIntent=matches(q,patterns.score);
- let exact=entries().map(e=>({e,score:itemMatches(q,e)})).filter(x=>x.score).filter(x=>x.e.type!=='score').sort((a,b)=>b.score-a.score||(a.e.tab===2?-1:1));
+ let exact=entries().map(e=>({e,score:itemMatches(q,e)})).filter(x=>x.score).filter(x=>x.e.type!=='score').sort((a,b)=>b.score-a.score||Number(!!knowledgeFor(b.e)||!!workFor(b.e))-Number(!!knowledgeFor(a.e)||!!workFor(a.e))||Number(b.e.tab===2)-Number(a.e.tab===2));
  if(matches(q,['dream it','dreamit'])&&intent==='compare'||matches(q,['dream it','dreamit'])&&!exact.find(x=>x.e.title.startsWith('Dream IT'))){
    const a=[findEntry('Dream IT 1.0','apps'),findEntry('Dream IT 2.0','apps')].filter(Boolean);
    if(scoreIntent)return result(tr('scoreNo'),[section(4)]);
