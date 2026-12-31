@@ -138,12 +138,12 @@ function staff(index){const root=document.createElementNS('http://www.w3.org/200
  elt('ellipse',{cx:180,cy:y,rx:11.5,ry:7.7,fill:'#146b86',stroke:'#155875','stroke-width':'1.2',transform:'rotate(-19 180 '+y+')'});let down=y<=75;elt('line',{x1:down?169:191,x2:down?169:191,y1:y,y2:down?y+42:y-42,stroke:'#146b86','stroke-width':'2.7','stroke-linecap':'round'});return root}
 
 function start(l){if(!lastAlias||!onlineOptIn){promptPlayer(()=>start(l));return}clearRound();audio();if(classicMode()||l.mode==='notes')prepareClassicNotes();if(classicMode())clip('start',.65);round={level:l,alias:lastAlias,cancelled:false,timeouts:[],idx:0,correct:0,completedSequences:0,start:0,playing:false,questions:shuffle(range(10)),solved:new Set(),quizSlots:answerSlots(10),wrongCount:0,sequence:[],input:0,stage:0,raf:0,learn:settings.learn&&l.mode!=='memory',rotation:settings.rotation&&l.mode!=='memory',random:settings.random,noColors:settings.noColors};let r=round;if(r.learn){r.learnDelay=learnDelayMs=learnDelayMs?learnDelayMs+750:3000;r.learnAttempt=++learnAttempt;r.hintsUsed=0;r.unassisted=0;}
- $('#roundTitle').textContent=l.name;$('#roundType').textContent=r.learn?'MODO APRENDER':'MODO RETO';$('#hudMetric').textContent=l.mode==='memory'?'SECUENCIAS · META '+MEMORY_GOAL:r.learn?'TIEMPO LIBRE':'TIEMPO · META < '+l.goal+' s';$('#timer').textContent=l.mode==='memory'?'0':'0.00';$('#goal').textContent=r.learn?'10 sin ayuda':l.mode==='memory'?'Objetivo: '+MEMORY_GOAL+' secuencias':'Objetivo < '+l.goal+' s';$('#roundProgress').textContent='';$('#question').classList.remove('original-multiplication','nova-multiplication');$('#question').textContent='3';$('#phase').textContent='PREPÁRATE';$('#hint').textContent='';$('#meterFill').style.width='0%';$('#answers').replaceChildren();$('#replay').classList.remove('visible');show('play');prepareClock(r);const begin=()=>{r.start=now();r.playing=true;startClock(r);updateMusic();if(l.mode==='memory'){startMemoryLive(r);memoryShow(r)}else{nextQuestion(r);ticker(r)};placeAvatar()};begin()}
+ $('#roundTitle').textContent=l.name;$('#roundType').textContent=r.learn?'MODO APRENDER':'MODO RETO';$('#hudMetric').textContent=l.mode==='memory'?'SECUENCIAS · META '+MEMORY_GOAL:r.learn?'TIEMPO LIBRE':'TIEMPO · META < '+l.goal+' s';$('#timer').textContent=l.mode==='memory'?'0':'0.00';$('#goal').textContent=r.learn?'10 sin ayuda':l.mode==='memory'?'Objetivo: '+MEMORY_GOAL+' secuencias':'Objetivo < '+l.goal+' s';$('#roundProgress').textContent='';$('#question').classList.remove('original-multiplication','nova-multiplication');$('#question').textContent='3';$('#phase').textContent='PREPÁRATE';$('#hint').textContent='';$('#meterFill').style.width='0%';$('#answers').replaceChildren();$('#replay').classList.remove('visible');show('play');prepareClock(r);const begin=()=>{r.start=now();r.playing=true;startClock(r);updateMusic();if(!r.learn)startLiveRank(r);if(l.mode==='memory'){memoryShow(r);memoryLiveTick(r)}else{nextQuestion(r);ticker(r)};placeAvatar()};begin()}
 function startFreeClassic(){clearRound();audio();prepareClassicNotes();round={free:true,level:{mode:'notes',name:'Tocar libre'},playing:true,cancelled:false,timeouts:[],solved:new Set(),raf:0};const r=round;$('#roundTitle').textContent='Tocar libre';$('#roundType').textContent='EDICIÓN CLÁSICA';$('#hudMetric').textContent='';$('#timer').textContent='♫';$('#goal').textContent='';$('#roundProgress').textContent='';$('#meterFill').style.width='0%';$('#phase').textContent='TOCA LAS NOTAS';$('#question').classList.remove('original-multiplication','nova-multiplication');$('#question').textContent='♪';$('#hint').textContent='Piano libre';$('#replay').classList.remove('visible');show('play');document.body.classList.add('freeplay');setAnswers(r,range(10).map(i=>({value:i,label:names[i],tone:tones[i]})),(i,b)=>{playTone(freqs[i],1.22,.55);b.classList.add('lit');world.pulse(true,i);later(r,()=>b.classList.remove('lit'),180)})}
 const DEADLINE_WARNING_SECONDS=5;
 let deadlineVoice=null;
 function stopDeadlineAudio(){if(!deadlineVoice)return;const v=deadlineVoice;deadlineVoice=null;try{v.osc.stop()}catch{}}
-function resetDeadline(){stopDeadlineAudio();const play=$('#play');play.classList.remove('deadline-warning','deadline-over','deadline-static','memory-earned','memory-live');$('#memoryLive').hidden=true}
+function resetDeadline(){stopDeadlineAudio();const play=$('#play');play.classList.remove('deadline-warning','deadline-over','deadline-static','memory-earned','memory-live','quiz-live');$('#memoryLive').hidden=true}
 function deadlineBeep(r,expired=false){if(!settings.sfx||round!==r||!r.playing)return;const c=audio();if(!c)return;stopDeadlineAudio();const t=c.currentTime,osc=c.createOscillator(),gain=c.createGain(),v={osc,gain};deadlineVoice=v;
  // A short, separate alert voice. It never interrupts the piano note being tested.
  osc.type='sine';osc.frequency.value=expired?480:880;const volume=r.level.mode==='math'?.43:.19;gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.008);gain.gain.setValueAtTime(volume,t+.065);gain.gain.exponentialRampToValueAtTime(.0001,t+.14);osc.connect(gain);gain.connect(c.destination);osc.onended=()=>{osc.disconnect();gain.disconnect();if(deadlineVoice===v)deadlineVoice=null};osc.start(t);osc.stop(t+.15)}
@@ -152,7 +152,7 @@ function updateDeadline(r,elapsed){if(r.learn||r.free||r.level.mode==='memory'||
  if(r.deadlineState!==state){r.deadlineState=state;const play=$('#play');play.classList.toggle('deadline-warning',state==='warning');play.classList.toggle('deadline-over',state==='over');play.classList.toggle('deadline-static',!settings.effects);if(state==='over'){$('#goal').textContent='¡Tiempo agotado!';deadlineBeep(r,true)}}
  if(state==='warning'&&r.deadlineSecond!==seconds){r.deadlineSecond=seconds;$('#goal').textContent=(seconds===1?'¡Queda 1 s!':'¡Quedan '+seconds+' s!');deadlineBeep(r)}
 }
-function ticker(r){if(round!==r||!r.playing)return;const elapsed=(now()-r.start)/1000;$('#timer').textContent=elapsed.toFixed(2);updateDeadline(r,elapsed);r.raf=requestAnimationFrame(()=>ticker(r))}
+function ticker(r){if(round!==r||!r.playing)return;const elapsed=(now()-r.start)/1000;$('#timer').textContent=elapsed.toFixed(2);updateDeadline(r,elapsed);if(!r.learn)updateLiveRank(r,elapsed*1000);r.raf=requestAnimationFrame(()=>ticker(r))}
 function originalNumber(b,value){if(!classicMode()||!Number.isInteger(Number(value))||Number(value)<1||Number(value)>100)return;const i=Number(value)-1;b.classList.add('original-answer-number');b.style.setProperty('--original-number-x',(i%10/9*100)+'%');b.style.setProperty('--original-number-y',(Math.floor(i/10)/9*100)+'%')}
 function originalQuestion(q,a,b){q.classList.toggle('original-multiplication',classicMode());q.classList.toggle('nova-multiplication',!classicMode());if(classicMode()){q.style.setProperty('--original-question-x',((b-1)/9*100)+'%');q.style.setProperty('--original-question-y',((a-1)/9*100)+'%')}}
 function setAnswers(r,list,handler,disabled=false){world.setCount(list.length,r.level.mode==='memory'&&r.noColors,r.level.mode==='memory'?list.map(x=>x.tone):null);let el=$('#answers');let quiz=r.level.mode!=='memory';el.className='answers arc'+(quiz?'':' memory-arc'+(r.noColors?' no-colors':''));el.replaceChildren();let n=list.length;let margin=n===4?13:n===6?8.5:n===8?6.5:5.8;let width=n===4?20:n===6?14:n===8?10.7:9;el.style.setProperty('--arc-width',width+'%');
@@ -196,7 +196,7 @@ function answerQuiz(r,v,b){if(round!==r||!r.playing||r.lock||r.solved.has(v))ret
  const slot=Number(b.dataset.slot);r.solved.add(v);b.disabled=true;b.classList.add('correct-green');if(classicMode())clip('dissolve',['ear','notes'].includes(r.level.mode)?.15:.55);else if(['ear','notes'].includes(r.level.mode))clip('correct',.15);else sfx('correct');r.correct++;r.idx++;
  later(r,()=>{b.classList.add('disintegrate');magicBurst(b,'#57ffaf');world.vanish?.(slot)},175);
  later(r,()=>{b.classList.remove('disintegrate','correct-green');b.classList.add('vanished')},570);
- if(r.idx===10){r.end=now();r.lock=true;cancelAnimationFrame(r.raf);stopDeadlineAudio();$('#timer').textContent=((r.end-r.start)/1000).toFixed(2);stopClock();thinking?.pause();later(r,()=>finish(r,true),630)}else{nextQuestion(r)}
+ if(r.idx===10){r.end=now();r.lock=true;cancelAnimationFrame(r.raf);stopDeadlineAudio();$('#timer').textContent=((r.end-r.start)/1000).toFixed(2);if(!r.learn)updateLiveRank(r,r.end-r.start,true);stopClock();thinking?.pause();later(r,()=>finish(r,true),630)}else{nextQuestion(r)}
 }
 function memoryButtons(r,disabled){
  // The same pads and robots live for the entire game. Only their input state
@@ -214,38 +214,48 @@ function memoryNext(r){return Math.floor(Math.random()*r.level.number)}
 function memoryInterval(completed){return Math.max(220,Math.round(650*Math.pow(.84,Math.floor(completed/2))))}
 // Simon's original score subtracts elapsed time from each completed-sequence award.
  // Compare with a read-only board snapshot; never publish any provisional score.
-function startMemoryLive(r){
- $('#play').classList.add('memory-live');$('#memoryLive').hidden=false;
- $('#memoryElapsed').textContent='0.0 s';$('#memoryPosition').textContent=SCHOOL?'Local —':'Mundial —';
- r.memoryRanks=null;r.memoryRankChecked=0;r.memoryRankBusy=false;r.memoryRankError=false;
- if(SCHOOL){r.memoryRanks=(records[r.level.id]||[]).filter(x=>String(x.name).toLowerCase()!==r.alias.toLowerCase())}
- else refreshMemoryRank(r);
- memoryLiveTick(r);
+function startLiveRank(r){
+ const mem=r.level.mode==='memory';
+ $('#play').classList.add('memory-live');$('#play').classList.toggle('quiz-live',!mem);$('#memoryLive').hidden=false;
+ $('#memoryLabel').textContent=mem?'⌚ ':'Prev. ';$('#memoryElapsed').textContent=mem?'0.0 s':'—';$('#memoryPosition').textContent=SCHOOL?'Local —':'Mundial —';
+ r.liveRanks=null;r.liveRankChecked=0;r.liveRankBusy=false;r.liveRankError=false;r.liveRankRevision=0;
+ if(SCHOOL){r.liveRanks=(records[r.level.id]||[]).filter(x=>String(x.name).toLowerCase()!==r.alias.toLowerCase())}
+ else refreshLiveRank(r);
+ updateLiveRank(r,0,true);
 }
-async function refreshMemoryRank(r){
- if(SCHOOL||round!==r||!r.playing||r.memoryRankBusy||r.end)return;r.memoryRankBusy=true;r.memoryRankChecked=now();
- const resp=await askRank(r.level);if(round!==r||!r.playing||r.end)return;r.memoryRankBusy=false;
+async function refreshLiveRank(r){
+ if(SCHOOL||round!==r||!r.playing||r.liveRankBusy||r.end)return;r.liveRankBusy=true;r.liveRankChecked=now();
+ const resp=await askRank(r.level);if(round!==r||!r.playing||r.end)return;r.liveRankBusy=false;
  if(resp?.ok&&Array.isArray(resp.scores)&&allRankRows(resp).length===resp.total){
-  r.memoryRanks=allRankRows(resp).filter(x=>!x.own&&String(x.name).toLowerCase()!==r.alias.toLowerCase()&&Number.isFinite(Number(x.score))).map(x=>Number(x.score));r.memoryRankError=false;
- }else r.memoryRankError=true;
+  r.liveRanks=allRankRows(resp).filter(x=>!x.own&&String(x.name).toLowerCase()!==r.alias.toLowerCase()&&Number.isFinite(Number(x.score))).map(x=>Number(x.score));r.liveRankError=false;
+ }else r.liveRankError=true;
+ r.liveRankRevision++;
 }
-function memoryLiveTick(r){
- if(round!==r||!r.playing)return;
- const elapsed=Math.max(0,(r.end??now())-r.start),bucket=Math.floor(elapsed/100);
- if(r.memoryShownBucket!==bucket||r.memoryShownSequences!==r.completedSequences){
-  r.memoryShownBucket=bucket;r.memoryShownSequences=r.completedSequences;$('#memoryElapsed').textContent=(elapsed/1000).toFixed(1)+' s';
+function updateLiveRank(r,elapsed,force=false){
+ if(round!==r||!r.playing||r.learn||r.free)return;
+ const mem=r.level.mode==='memory',progress=mem?r.completedSequences:r.correct,bucket=Math.floor(elapsed/100);
+ // Memory can end at any point; the timed quizzes require ten correct answers.
+ // Project their completion time from the actual average pace instead of
+ // misleadingly ranking a not-yet-completed quiz at its elapsed time.
+ const predicted=mem?elapsed:progress>0?elapsed*10/progress:null;
+ if(force||r.liveShownBucket!==bucket||r.liveShownProgress!==progress||r.liveShownRevision!==r.liveRankRevision){
+  r.liveShownBucket=bucket;r.liveShownProgress=progress;r.liveShownRevision=r.liveRankRevision;
+  $('#memoryElapsed').textContent=predicted===null?'—':(predicted/1000).toFixed(1)+' s';
   let label=SCHOOL?'Local':'Mundial',pos='—';
-  if(r.completedSequences>0&&Array.isArray(r.memoryRanks)){
-   const score=memoryPoints(r.completedSequences,elapsed);let higher;
-   if(SCHOOL){const candidate={value:r.completedSequences,points:score};higher=r.memoryRanks.filter(x=>rankRecords(r.level,x,candidate)<0).length}
-   else higher=r.memoryRanks.filter(x=>x>score).length;
-   pos='≈#'+(higher+1)+'/'+(r.memoryRanks.length+1);
-  }else if(!SCHOOL&&r.memoryRankError&&!r.memoryRanks)pos='sin conexión';
+  if(progress>0&&Array.isArray(r.liveRanks)){
+   const score=mem?memoryPoints(progress,elapsed):Math.round(predicted);let higher;
+   if(SCHOOL){const candidate=mem?{value:progress,points:score}:{value:predicted/1000};higher=r.liveRanks.filter(x=>rankRecords(r.level,x,candidate)<0).length}
+   else higher=r.liveRanks.filter(x=>mem?x>score:x<score).length;
+   pos='≈#'+(higher+1)+'/'+(r.liveRanks.length+1);
+  }else if(!SCHOOL&&r.liveRankError&&!r.liveRanks)pos='sin conexión';
   $('#memoryPosition').textContent=label+' '+pos;
-  $('#memoryPosition').title='Puesto provisional si terminases ahora'+(r.memoryRankError&&r.memoryRanks?' · última clasificación disponible':'');
+  $('#memoryPosition').title=(mem?'Puesto provisional si terminases ahora':'Puesto y tiempo previstos si mantienes el ritmo de aciertos')+(r.liveRankError&&r.liveRanks?' · última clasificación disponible':'');
  }
  // Refresh while playing, at most once per 30 s; never on each elapsed-time tick.
- if(!SCHOOL&&!r.end&&!r.memoryRankBusy&&now()-r.memoryRankChecked>=30000)refreshMemoryRank(r);
+ if(!SCHOOL&&!r.end&&!r.liveRankBusy&&now()-r.liveRankChecked>=30000)refreshLiveRank(r);
+}
+function memoryLiveTick(r){
+ if(round!==r||!r.playing)return;updateLiveRank(r,Math.max(0,(r.end??now())-r.start));
  if(!r.end)r.raf=requestAnimationFrame(()=>memoryLiveTick(r));
 }
 function memoryProgress(r){$('#timer').textContent=String(r.completedSequences);$('#meterFill').style.width=Math.min(r.completedSequences/MEMORY_GOAL*100,100)+'%';

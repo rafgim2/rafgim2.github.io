@@ -572,3 +572,10 @@ body.classic #memoryLive{background:#3a2618dc;border-color:#efce8077;color:#e3c2
 #graduation .finale-stage>.finale-knight,#graduation .finale-stage>.finale-diploma-scene{z-index:1}
 @media(orientation:portrait){#graduation .finale-card{height:min(92dvh,740px)}#graduation .finale-heading h2{font-size:clamp(25px,8vw,39px)}}
 @media(max-height:430px) and (orientation:landscape){.diploma-inner strong{font-size:clamp(17px,12cqh,29px)}.diploma-inner{gap:2px}.diploma-ornament,.diploma-overline,.diploma-award,.diploma-name{font-size:clamp(8px,5.3cqh,13px)}}
+/* v70: projected rank in timed quizzes. Keep the ear-training replay button
+   in its own column and prevent the footer from intruding on answer pads. */
+#play.quiz-live .roundFoot{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr)}
+#play.quiz-live:has(#replay.visible) .roundFoot{grid-template-columns:minmax(0,.65fr) minmax(0,1.5fr) minmax(0,.85fr) minmax(0,1fr)}
+#play.quiz-live .roundFoot #replay.visible{justify-self:center;max-width:100%;padding:4px 7px;font-size:clamp(10px,1.15vw,14px);white-space:nowrap;line-height:1.15}
+#play.quiz-live #memoryPosition{white-space:normal}
+@media(max-width:550px){#play.quiz-live:has(#replay.visible) .roundFoot{gap:3px;grid-template-columns:minmax(0,.6fr) minmax(0,1.45fr) minmax(0,.9fr) minmax(0,1fr)}#play.quiz-live .roundFoot #replay.visible{font-size:10px;padding:4px 3px}#play.quiz-live #memoryLive{padding:3px 4px;gap:2px;white-space:normal}}
