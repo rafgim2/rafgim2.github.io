@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="theme-color" content="#10171c">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DREAM IT</title>
   <!-- Incluir WebMIDIAPIShim para compatibilidad con Safari en iOS -->
@@ -121,7 +122,50 @@
       display: flex;
       justify-content: center;
     }
-  </style>
+  /* Piano Dream Apps · Rafael Gimeno — shared portfolio visual identity. */
+:root{color-scheme:dark;--rg-bg:#10171c;--rg-panel:#1a2228;--rg-panel2:#223139;--rg-fg:#f2ece0;--rg-muted:#c2c6c3;--rg-gold:#d8b98b;--rg-red:#b74e49;--rg-line:#d8b98b38;--rg-good:#a8ddbc;--rg-bad:#ffb5a8}
+*{box-sizing:border-box}
+html{background:var(--rg-bg);color:var(--rg-fg);scrollbar-color:#b69c73 var(--rg-bg)}
+body{margin:0;color:var(--rg-fg);font:15px/1.48 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 86% 0%,#26323a 0,transparent 46%),radial-gradient(ellipse at 12% 90%,#b74e4915,transparent 42%),var(--rg-bg)}
+button,label[for],select{font:inherit}
+button,select{max-width:100%}
+button:focus-visible,select:focus-visible,label:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+button:disabled,select:disabled{opacity:.55;cursor:not-allowed}
+select{background:var(--rg-panel);color:var(--rg-fg);border:1px solid var(--rg-line);border-radius:8px;padding:8px 10px}
+select option{background:var(--rg-panel);color:var(--rg-fg)}
+@media(prefers-reduced-motion:reduce){button,select,a{transition:none!important}}
+
+body{display:flex;align-items:flex-start;justify-content:center;min-height:100vh;height:auto;width:100%;padding:clamp(12px,4vw,36px) 12px}
+#container{width:min(100%,520px);padding:clamp(16px,5vw,36px);margin:0;border:1px solid var(--rg-line);border-radius:12px 12px 42px 12px;background:linear-gradient(150deg,#1d282e,var(--rg-panel) 62%,#252629);color:var(--rg-fg);box-shadow:0 12px 35px #0005}
+#container h1{font:normal clamp(38px,9vw,66px)/1 Georgia,serif;color:var(--rg-fg);letter-spacing:-.055em;margin:4px 0 15px!important;text-transform:none}
+#container h1::before{content:"PIANO DREAM APPS";display:block;font:600 10px/1.5 system-ui,sans-serif;letter-spacing:.18em;color:var(--rg-gold);margin:0 0 9px}
+#container h1::after{content:"";display:block;height:2px;width:42px;border-radius:4px;background:var(--rg-red);margin:12px auto 0}
+#fileContainer{width:100%;min-width:0;margin-top:8px;gap:7px}
+#fileInputContainer,#midiDeviceSelectContainer,#useBmidContainer,#useAmidContainer,#additionalButtonsContainer,#buyContainer{max-width:100%;margin-top:0;margin-bottom:0!important}
+#fileName{font:italic 13px/1.4 Georgia,serif;color:var(--rg-muted);max-width:100%;overflow-wrap:anywhere;margin:2px 0}
+#midiDeviceSelect{width:min(100%,330px);min-width:min(160px,100%);color:var(--rg-fg);background:var(--rg-panel)}
+#midiBridgeStatus{color:var(--rg-muted)!important;overflow-wrap:anywhere}
+#buttonsContainer{width:100%;gap:7px}
+#additionalButtonsContainer{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding-top:4px}
+#container .button{display:inline-flex;justify-content:center;align-items:center;padding:8px 13px;min-height:36px;border:1px solid var(--rg-line);border-radius:99px;background:var(--rg-panel2);color:var(--rg-fg);font:600 12px/1.3 system-ui,sans-serif;transition:background .15s,border-color .15s}
+#container .button:not(.selected):not(.control){background:var(--rg-panel2)}
+#container .button.control:not(.selected){background:#10171c;color:var(--rg-muted)}
+#container .button.selected{background:#315c45;color:#e3f4ea;border-color:#79b391}
+#container #fileButton,#container #buyButton{background:var(--rg-gold);color:#152023;border-color:var(--rg-gold);font-weight:750}
+#container .button:hover,#container .button:focus-visible{border-color:var(--rg-gold)}
+#container #fileButton:hover,#container #buyButton:hover{background:#f2ece0}
+#copyright,#supportText{color:var(--rg-muted);font:12px/1.4 system-ui,sans-serif;margin:7px 0 3px}
+#copyright a{color:var(--rg-gold)!important}
+#canvasWrapper{width:100%;margin-top:8px;align-items:center;gap:6px}
+#pianoRollContainer{width:min(330px,100%);margin:8px 0 3px;border-radius:6px 6px 20px 6px}
+#pianoRollCanvas{width:100%;height:auto;aspect-ratio:1;display:block;background:#f2ece0;border:1px solid var(--rg-line);border-radius:6px 6px 20px 6px}
+#watermark{width:min(90%,300px);bottom:5%;right:5%;opacity:.1}
+#zoomButtonsContainer,#scrollButtonsContainer,#midiPositionButtonsContainer{width:100%;flex-wrap:wrap;gap:6px}
+#zoomButtonsContainer button,#scrollButtonsContainer button,#midiPositionButtonsContainer button{margin-right:0!important;flex:0 1 auto}
+#canvasWrapper>div[style*="height"]{height:0!important}
+@media(max-width:400px){#container{padding:17px 12px 19px}#container .button{padding:8px 10px;min-height:38px}#fileContainer{margin-top:0}}
+
+</style>
 </head>
 <body>
   <div id="container">
