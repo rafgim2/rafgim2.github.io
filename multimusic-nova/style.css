@@ -487,3 +487,36 @@ body:not(.classic) .memory-degree-art{display:none}
 body.school-mode #worldTab{display:none!important}
 body.school-mode #startAlias,body.school-mode #playerName{width:100%;margin-top:5px;border:1px solid #5585a7;border-radius:10px;padding:12px;background:#10273c;color:#ecf8ff;font:inherit}
 body.classic.school-mode #startAlias,body.classic.school-mode #playerName{background:#332211;border-color:#c49c50;color:#ffe9b8}
+
+/* v67: high-contrast progress indicators in both themes, with a bright
+   inner rim that stays visible even inside scrolling selection panels. */
+#home .mode.group-done,#select .level.done,#select .level.learn-completed{
+ --status-edge:#b2ffcd;--status-glow:#4aff87;--status-fill:#165b37;
+ --status-dark:#123223;--status-light:#d9ffe5;
+}
+#home .mode.group-attempted,#select .level.not-earned:not(.learn-completed){
+ --status-edge:#ffb1b8;--status-glow:#ff465c;--status-fill:#67252c;
+ --status-dark:#38161f;--status-light:#ffe0e4;
+}
+#home .mode:is(.group-done,.group-attempted),
+#select .level:is(.done,.not-earned,.learn-completed){
+ border-color:var(--status-edge)!important;
+ background:linear-gradient(145deg,var(--status-fill),var(--status-dark) 78%)!important;
+ box-shadow:inset 0 0 0 2px var(--status-glow),inset 0 0 19px var(--status-glow),0 0 13px var(--status-glow),0 0 23px color-mix(in srgb,var(--status-glow) 45%,transparent)!important;
+}
+#home .mode:is(.group-done,.group-attempted)::before{
+ background:var(--status-edge);height:4px;box-shadow:0 0 13px 3px var(--status-glow);
+}
+#home .mode:is(.group-done,.group-attempted) :is(.modeicon,i,b,small),
+#select .level:is(.done,.not-earned,.learn-completed) :is(b,strong,small,.mark){
+ color:var(--status-light)!important;text-shadow:0 0 6px var(--status-glow),0 1px 3px #000b;
+}
+#home .mode:is(.group-done,.group-attempted) small,
+#select .level:is(.done,.not-earned,.learn-completed) .mark{font-weight:850}
+#select .level:is(.done,.learn-completed) .original-number{background-color:#b3ffcb!important;filter:drop-shadow(0 0 4px #52ff86)!important}
+#select .level.not-earned:not(.learn-completed) .original-number{background-color:#ffb2b9!important;filter:drop-shadow(0 0 4px #ff4d62)!important}
+#select .legend-earned,#select .legend-failed{font-weight:800;text-shadow:0 0 7px currentColor}
+#select .legend-earned{color:#b4ffca}#select .legend-failed{color:#ffb1b8}
+#select .level:not(.done):not(.not-earned):not(.learn-completed) .mark{color:#c1cfdb!important}
+body.classic #select .level:not(.done):not(.not-earned):not(.learn-completed) .mark{color:#e1caa4!important}
+body.classic #select .level.learn-completed .original-number{background-image:none!important;mask:var(--level-icon) left center/contain no-repeat;-webkit-mask:var(--level-icon) left center/contain no-repeat}
