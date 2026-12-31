@@ -189,19 +189,33 @@
       }
       function makeNativeMIDI(){
         let access=null, request=null, callback=null;
-        const listenerMap=new Map(), inputWrappers=new Map(), outputWrappers=new Map();
+        const listenerMap=new Map(), inputWrappers=new Map(), outputWrappers=new Map(),voiceStates=new WeakMap();
         const api={inputs:[],outputs:[],getOutputById:id=>outputWrappers.get(String(id)),enable};
         function send(port,bytes){
           try{port.send(Array.from(bytes,x=>Math.max(0,Math.min(255,Math.round(Number(x)||0)))));}
           catch(e){midiSendErrors++;console.warn("MIDI send",e);showBridgeStatus("output error")}
         }
         const byteVelocity=v=>Math.max(0,Math.min(127,Math.round((Number(v)||0)*127)));
-        function output(port){return {id:String(port.id),name:port.name,
-          playNote(n,ch,opts={}){send(port,[0x90|((Number(ch)-1)&15),n,Math.max(1,byteVelocity(opts.velocity))])},
-          stopNote(n,ch,opts={}){send(port,[0x80|((Number(ch)-1)&15),n,byteVelocity(opts.velocity)])},
-          sendProgramChange(v,ch=1){send(port,[0xC0|((Number(ch)-1)&15),v])},
-          sendControlChange(n,v,ch=1){send(port,[0xB0|((Number(ch)-1)&15),n,v])}
-        }}
+        function output(port){
+          let state=voiceStates.get(port);
+          if(!state){state={playing:new Set(),epochs:new Map()};voiceStates.set(port,state)}
+          const bump=key=>{const n=(state.epochs.get(key)||0)+1;state.epochs.set(key,n);return n};
+          return {id:String(port.id),name:port.name,
+            playNote(n,ch,opts={}){
+              const channel=(Number(ch)-1)&15,key=channel*128+n;
+              if(state.playing.has(key))send(port,[0x80|channel,n,0]);
+              bump(key);state.playing.add(key);send(port,[0x90|channel,n,Math.max(1,byteVelocity(opts.velocity))])
+            },
+            stopNote(n,ch,opts={}){
+              const channel=(Number(ch)-1)&15,key=channel*128+n;
+              state.playing.delete(key);const epoch=bump(key);
+              send(port,[0x80|channel,n,0]);
+              setTimeout(()=>{if(port.state!=="disconnected"&&state.epochs.get(key)===epoch&&!state.playing.has(key))send(port,[0x90|channel,n,0])},65)
+            },
+            sendProgramChange(v,ch=1){send(port,[0xC0|((Number(ch)-1)&15),v])},
+            sendControlChange(n,v,ch=1){send(port,[0xB0|((Number(ch)-1)&15),n,v])}
+          }
+        }
         function input(port){
           const handlers=listenerMap;
           let status=0,pending=[],sysex=false;
@@ -351,8 +365,23 @@ var pianoChannels = [1, 6];
         if (output && currentNoteIndex < notesToPlay.length) {
             const notesToHighlight = notesToPlay.slice(currentNoteIndex, currentGroupEndIndex).map(note => note.noteNumber);
             highlightNotes(notesToHighlight);
+            if(directMIDI&&activeNotes[e.note.number]){
+                activeNotes[e.note.number].forEach(n=>output.stopNote(n,1,{velocity:0}));
+                delete activeNotes[e.note.number];
+            }
+            const groupPitches=new Set();
             for (let i = currentNoteIndex; i < currentGroupEndIndex; i++) {
                 var note = notesToPlay[i];
+                if(directMIDI){
+                    if(groupPitches.has(note.noteNumber))continue;
+                    groupPitches.add(note.noteNumber);
+                    // A pitch retriggered by another physical key belongs to
+                    // its newest attack. An older release must not cut it off.
+                    for(const k of Object.keys(activeNotes)){
+                        activeNotes[k]=activeNotes[k].filter(n=>n!==note.noteNumber);
+                        if(!activeNotes[k].length)delete activeNotes[k];
+                    }
+                }
                 // Aquí verificamos si la nota debe reproducirse en los canales 1 y 5
                 if (pianoChannels.includes(note.channel)) {
                     output.playNote(note.noteNumber, 1, {
@@ -392,6 +421,7 @@ input.addListener('noteoff', "all", function(e) {
         if (output && e.note && activeNotes.hasOwnProperty(e.note.number)) {
             var notesToStop = activeNotes[e.note.number];
             notesToStop.forEach(noteNumber => {
+                if(directMIDI){output.stopNote(noteNumber,1,{velocity:0});return;}
                 // Verificar si la nota está en el canal 6
                 const note = notesToPlay.find(note => note.noteNumber === noteNumber);
                 if (note.channel === 5) {
