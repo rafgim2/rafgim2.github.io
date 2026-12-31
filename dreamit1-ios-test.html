@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DREAM IT</title>
+  <!-- Incluir WebMIDIAPIShim para compatibilidad con Safari en iOS -->
+  <script src="https://cdn.jsdelivr.net/npm/webmidiapishim"></script>
+  <script src="https://cdn.jsdelivr.net/npm/webmidi@2"></script>
+  <script src="https://cdn.jsdelivr.net/gh/gasman/jasmid@master/stream.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/gasman/jasmid@master/midifile.js"></script>
+  <style>
+    /* Tus estilos CSS */
+    body {
+      background-color: lightblue; /* Cambia el color de fondo del cuerpo */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: -100vh;
+      width: 300;
+      margin: 0;
+    }
+    #container {
+      text-align: center;
+      border: 6px solid blue;
+      padding: 30px;
+      margin-bottom: -360;
+      width: 350px;
+      background-color: lightblue;
+      color: black;
+      position: relative; /* Agregamos esta propiedad para posicionar la imagen */
+    }
+    #watermark {
+      position: absolute;
+      bottom: 30px;
+      right: 25px;
+      width:300px;
+      opacity: 0.1; /* Establecemos la opacidad al 20% */
+      pointer-events: none; /* Evitamos que la marca de agua interrumpa la interacción con otros elementos */
+    }
+    #fileContainer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 20px;
+    }
+    #fileInputContainer, #midiDeviceSelectContainer, #useBmidContainer, #useAmidContainer, #additionalButtonsContainer, #buyContainer {
+      width: fit-content;
+      margin-top: 10px;
+    }
+    .button {
+      padding: 6px 15px;
+      font-size: 0.8em;
+      color: white;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .button.selected {
+      background-color: green;
+    }
+    .button:not(.selected):not(.control) {
+      background-color: blue;
+    }
+    .button.control:not(.selected) {
+      background-color: gray;
+    }
+    #fileName {
+      margin-top: 10px;
+      font-style: italic;
+      display: block;
+    }
+    #midiDeviceSelect {
+      width: fit-content;
+      max-width: 100%;
+    }
+    h1 {
+      font-size: 4em;
+      color: green;
+      margin-top: -20px;
+    }
+    #buttonsContainer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #buyButton {
+      padding: 4px 10px;
+      background: linear-gradient(to right, #FF8C00, #FFA500);
+      margin-top: 10px;
+      border-width: 1px;
+    }
+    #buyButton span {
+      font-size: 1em;
+    }
+    #supportText {
+      margin-top: 10px;
+      color: black;
+      font-weight: bold;
+    }
+    #copyright {
+      margin-top: 20px;
+      color: green;
+    }
+    #pianoRollContainer {
+      margin-top: 20px;
+      overflow: hidden; /* Ocultar el desbordamiento */
+      position: relative; /* Establecer posición relativa para el contenedor */
+    }
+    #pianoRollCanvas {
+      border: 1px solid blue;
+      cursor: grab; /* Cambiar el cursor al arrastrar */
+    }
+    #canvasWrapper {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      flex-direction: column; /* Para alinear los botones verticalmente */
+    }
+    #zoomButtonsContainer, #scrollButtonsContainer, #midiPositionButtonsContainer {
+      display: flex;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="container">
+    <h1 style="margin-bottom: -30px;">DREAM IT</h1>
+    
+    <div id="fileContainer">
+      <div id="fileInputContainer" style="margin-bottom: 10px;">
+        <label for="midiFile" class="button" id="fileButton">Play any MIDI<input type="file" id="midiFile" accept=".mid" style="display:none;"></label>
+      </div>
+      <span id="fileName"></span>
+      <div id="midiDeviceSelectContainer" style="margin-bottom: 20px;">
+        <select id="midiDeviceSelect" aria-label="MIDI output"></select>
+        <div id="midiBridgeStatus" style="font:12px sans-serif;color:#173c65;margin-top:5px" role="status"></div>
+        <button id="midiReconnect" type="button" class="button" style="display:none;margin-top:5px">↻ MIDI</button>
+      </div>
+      <div id="buttonsContainer">
+        <div id="useBmidContainer">
+          <button id="useBmidButton" class="button">Preludio nº1 (Bach)</button>
+        </div>
+        <div id="useAmidContainer">
+          <button id="useAmidButton" class="button">Dream nº1 (Rafael Gimeno)</button>
+        </div>
+        <div id="additionalButtonsContainer">
+          <button id="midiLocalControlOn" class="button control">MIDI Local Control ON</button>
+          <button id="midiLocalControlOff" class="button control">MIDI Local Control OFF</button>
+        </div>         
+           <div id="copyright">
+        <a href="https://www.rafaelgimeno.com/" target="_blank" style="color: inherit; text-decoration: none;">© By Rafael Gimeno</a>
+      </div>
+    </div>
+    <div id="canvasWrapper">
+      <div id="pianoRollContainer">
+        <canvas id="pianoRollCanvas" width="330" height="330"></canvas>
+        <!-- Agregar la imagen como marca de agua -->
+        <img id="watermark" src="https://cdn.jsdelivr.net/gh/rafgim/NUEVO@main/mejorr.png">
+      </div>
+<div style="height: 10px;"></div>
+      <div id="zoomButtonsContainer">
+        <button id="zoomInButton" class="button" style="margin-right: 10px;">Zoom +</button>
+        <button id="zoomOutButton" class="button">Zoom -</button>
+      </div>
+<div style="height: 15px;"></div>
+      <div id="scrollButtonsContainer">
+        <button id="scrollUpButton" class="button" style="margin-right: 10px;">Move 👇</button>
+        <button id="scrollDownButton" class="button">Move 👆</button>
+      </div>
+<div style="height: 15px;"></div>
+      <div id="midiPositionButtonsContainer">
+        <button id="backwardMidiPositionButton" class="button" style="margin-right: 10px;">👈 Backward</button>
+        <button id="forwardMidiPositionButton" class="button">Forward 👉</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      // On iPhone/iPad use the browser's own CoreMIDI bridge directly.
+      // Keep the established WebMidi.js path on Windows and Android.
+      const appleMobile=/iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+        (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+      const directMIDI=appleMobile && typeof navigator.requestMIDIAccess==="function";
+      let receivedNotes=0, playedGroups=0, midiSendErrors=0;
+      const bridgeStatus=document.getElementById("midiBridgeStatus");
+      function showBridgeStatus(extra=""){
+        if(directMIDI) bridgeStatus.textContent="MIDI in: "+receivedNotes+" · Played: "+playedGroups+" · Errors: "+midiSendErrors+(extra?" · "+extra:"");
+      }
+      function makeNativeMIDI(){
+        let access=null, request=null, callback=null;
+        const listenerMap=new Map(), inputWrappers=new Map(), outputWrappers=new Map();
+        const api={inputs:[],outputs:[],getOutputById:id=>outputWrappers.get(String(id)),enable};
+        function send(port,bytes){
+          try{port.send(Array.from(bytes,x=>Math.max(0,Math.min(255,Math.round(Number(x)||0)))));}
+          catch(e){midiSendErrors++;console.warn("MIDI send",e);showBridgeStatus("output error")}
+        }
+        const byteVelocity=v=>Math.max(0,Math.min(127,Math.round((Number(v)||0)*127)));
+        function output(port){return {id:String(port.id),name:port.name,
+          playNote(n,ch,opts={}){send(port,[0x90|((Number(ch)-1)&15),n,Math.max(1,byteVelocity(opts.velocity))])},
+          stopNote(n,ch,opts={}){send(port,[0x80|((Number(ch)-1)&15),n,byteVelocity(opts.velocity)])},
+          sendProgramChange(v,ch=1){send(port,[0xC0|((Number(ch)-1)&15),v])},
+          sendControlChange(n,v,ch=1){send(port,[0xB0|((Number(ch)-1)&15),n,v])}
+        }}
+        function input(port){
+          const handlers=listenerMap;
+          let status=0,pending=[],sysex=false;
+          function dispatch(st,arr){
+            const hi=st&0xf0;
+            if(hi===0x90&&arr[1]>0){receivedNotes++;showBridgeStatus();handlers.get("noteon")?.({note:{number:arr[0]},velocity:arr[1]/127});}
+            else if(hi===0x80||(hi===0x90&&arr[1]===0))handlers.get("noteoff")?.({note:{number:arr[0]},velocity:(arr[1]||0)/127});
+            else if(hi===0xb0)handlers.get("controlchange")?.({controller:{number:arr[0]},value:arr[1]});
+          }
+          // Accept ordinary individual MIDI messages as well as native packets
+          // containing multiple short messages, running status or active sensing.
+          port.onmidimessage=e=>{
+            for(const b of e.data||[]){
+              if(b>=0xf8)continue;
+              if(b===0xf0){sysex=true;status=0;pending=[];continue}
+              if(b===0xf7){sysex=false;status=0;pending=[];continue}
+              if(sysex)continue;
+              if(b&0x80){status=b;pending=[];continue}
+              if(!status)continue;
+              const hi=status&0xf0;
+              const length=status<0xf0?(hi===0xc0||hi===0xd0?1:2):status===0xf2?2:status===0xf1||status===0xf3?1:0;
+              if(!length){status=0;pending=[];continue}
+              pending.push(b);
+              if(pending.length===length){dispatch(status,pending);pending=[];if(status>=0xf0)status=0;}
+            }
+          };
+          return{addListener(type,_channels,fn){handlers.set(type,fn)}};
+        }
+        function refresh(){
+          if(!access)return;
+          outputWrappers.clear();api.outputs=Array.from(access.outputs.values()).filter(o=>o.state!=="disconnected").map(o=>{const wrapped=output(o);outputWrappers.set(wrapped.id,wrapped);return wrapped});
+          api.inputs=Array.from(access.inputs.values()).filter(p=>p.state!=="disconnected").map(p=>{const id=String(p.id);if(!inputWrappers.has(id)||inputWrappers.get(id).port!==p)inputWrappers.set(id,{port:p,wrapped:input(p)});return inputWrappers.get(id).wrapped});
+          showBridgeStatus(api.inputs.length&&api.outputs.length?"connected":"check MIDI connection");
+          if(callback)callback(null);
+        }
+        function enable(cb){
+          callback=cb;
+          if(request)return;
+          request=Promise.resolve().then(()=>navigator.requestMIDIAccess({sysex:false})).then(a=>{access=a;access.onstatechange=refresh;refresh()}).catch(e=>{showBridgeStatus("permission unavailable");cb(e)}).finally(()=>{request=null});
+        }
+        api.reconnect=()=>{if(callback)enable(callback)};
+        return api;
+      }
+      const dreamMidi=directMIDI?makeNativeMIDI():WebMidi;
+      if(directMIDI){const b=document.getElementById("midiReconnect");b.style.display="inline-block";b.addEventListener("click",()=>dreamMidi.reconnect());showBridgeStatus("connecting…")}
+      var midiDevices = [];
+      var notesToPlay = [];
+      var currentNoteIndex = 0; // Índice de la nota actual
+      var activeNotes = {};
+      var sustainPedal = false;
+      var lastNoteTime = 0;
+      var canvas = document.getElementById("pianoRollCanvas"); // Referencia al canvas
+      var ctx = canvas.getContext("2d"); // Contexto del canvas
+      var lastMouseDownCoords = { x: 0, y: 0 };
+      var lastCanvasOffset = { x: 0, y: 0 };
+      var isDragging = false;
+
+      const SIMULTANEOUS_NOTE_THRESHOLD = 50;
+      let scale = 8; // Escala inicial
+      let verticalScrollAmount = 20; // Cantidad de desplazamiento vertical
+
+      function populateMIDIDeviceSelect() {
+        var selectElement = document.getElementById('midiDeviceSelect');
+        const previous=selectElement.value;
+        selectElement.innerHTML = '';
+        midiDevices.forEach(function (device) {
+          var option = document.createElement('option');
+          option.text = device.name;
+          option.value = device.id;
+          selectElement.add(option);
+        });
+        if(directMIDI){
+          const selected=midiDevices.find(d=>d.id===previous)||midiDevices.find(d=>!/red session|network session|midiweb|virtual|loopback|iac|session/i.test(d.name||""))||midiDevices[0];
+          if(selected)selectElement.value=selected.id;
+        }
+      }
+
+      function highlightNotes(noteNumbers) {
+        const canvasWidth = canvas.width;
+        const canvasHeight = canvas.height;
+        const noteHeight = canvasHeight / 1000; // Altura de cada nota
+        const totalTime = notesToPlay[notesToPlay.length - 1].time;
+
+        // Limpiar el canvas
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+        // Calcular el desplazamiento horizontal para centrar las notas resaltadas
+        const highlightedNotes = noteNumbers.map(noteNumber => {
+          return notesToPlay.find(note => note.noteNumber === noteNumber && note.time >= notesToPlay[currentNoteIndex].time);
+        }).filter(Boolean);
+
+        let xOffset = 0;
+        if (highlightedNotes.length > 0) {
+          const firstHighlightedNote = highlightedNotes[0];
+          const lastHighlightedNote = highlightedNotes[highlightedNotes.length - 1];
+          const highlightedRegionWidth = (lastHighlightedNote.time - firstHighlightedNote.time) * (canvasWidth / totalTime) * scale;
+          xOffset = (canvasWidth / 2) - ((firstHighlightedNote.time * (canvasWidth / totalTime) * scale) + (highlightedRegionWidth / 2));
+        }
+
+        // Dibujar todas las notas
+        notesToPlay.forEach(note => {
+          const x = (note.time * (canvasWidth / totalTime) * scale) + xOffset - lastCanvasOffset.x;
+          const y = canvasHeight - (note.noteNumber * noteHeight * scale) - lastCanvasOffset.y;
+          const width = 0.5 * scale; // Ancho de cada nota (ajustar según se necesite)
+          ctx.fillStyle = 'darkblue'; // Color por defecto para las notas no resaltadas
+          ctx.fillRect(x, y, width, noteHeight * scale);
+        });
+
+        // Resaltar las notas reproducidas en rojo
+        highlightedNotes.forEach(note => {
+          const x = (note.time * (canvasWidth / totalTime) * scale) + xOffset - lastCanvasOffset.x;
+          const y = canvasHeight - (note.noteNumber * noteHeight * scale) - lastCanvasOffset.y;
+          const width = 0.5 * scale; // Ancho de cada nota (ajustar según se necesite)
+          ctx.fillStyle = 'red'; // Color rojo para la nota pulsada
+          ctx.fillRect(x, y, width, noteHeight * scale);
+        });
+      }
+var pianoChannels = [1, 6]; 
+      dreamMidi.enable(function (err) {
+        if (err) {
+          console.error('Web MIDI is not enabled:', err);
+          return;
+        }
+        
+        midiDevices = dreamMidi.outputs;
+        populateMIDIDeviceSelect();
+
+        if(!directMIDI) midiDevices.forEach(output => {
+          output.sendProgramChange(0, 1);
+        });
+
+        dreamMidi.inputs.forEach(function(input) {
+          input.addListener('noteon', "all", function(e) {
+    var triggeredVelocity = e.velocity;
+    var currentTime = new Date().getTime();
+    if (currentTime - lastNoteTime < SIMULTANEOUS_NOTE_THRESHOLD) {
+        return;
+    }
+    lastNoteTime = currentTime;
+
+    if (notesToPlay.length > 0 && document.getElementById('midiDeviceSelect').value) {
+        var deviceId = document.getElementById('midiDeviceSelect').value;
+        var output = dreamMidi.getOutputById(deviceId);
+
+        let currentGroupEndIndex = findNextGroupStartIndex(currentNoteIndex);
+
+        if (output && currentNoteIndex < notesToPlay.length) {
+            const notesToHighlight = notesToPlay.slice(currentNoteIndex, currentGroupEndIndex).map(note => note.noteNumber);
+            highlightNotes(notesToHighlight);
+            for (let i = currentNoteIndex; i < currentGroupEndIndex; i++) {
+                var note = notesToPlay[i];
+                // Aquí verificamos si la nota debe reproducirse en los canales 1 y 5
+                if (pianoChannels.includes(note.channel)) {
+                    output.playNote(note.noteNumber, 1, {
+                        velocity: triggeredVelocity
+                    });
+                } else if (note.channel === 5) {
+                    // Verificamos si es una nota del canal 5
+                    // Ajustamos la intensidad para que no exceda 127 y aumentamos su volumen
+                    const adjustedVelocity = Math.min(triggeredVelocity * 1.2, 127);
+                    output.playNote(note.noteNumber, 1, {
+                        velocity: adjustedVelocity
+                    });
+                } else {
+                    // Aquí manejas la reproducción de notas para otros canales
+                    // Por ejemplo, puedes dejar esto como está si no necesitas hacer nada especial para otros canales
+                    output.playNote(note.noteNumber, 1, {
+                        velocity: triggeredVelocity
+                    });
+                }
+                if (!activeNotes.hasOwnProperty(e.note.number)) {
+                    activeNotes[e.note.number] = [];
+                }
+                activeNotes[e.note.number].push(note.noteNumber);
+            }
+            currentNoteIndex = currentGroupEndIndex;
+            if(directMIDI){playedGroups++;showBridgeStatus();}
+        }
+    }
+});
+
+
+input.addListener('noteoff', "all", function(e) {
+    if (document.getElementById('midiDeviceSelect').value) {
+        var deviceId = document.getElementById('midiDeviceSelect').value;
+        var output = dreamMidi.getOutputById(deviceId);
+
+        if (output && e.note && activeNotes.hasOwnProperty(e.note.number)) {
+            var notesToStop = activeNotes[e.note.number];
+            notesToStop.forEach(noteNumber => {
+                // Verificar si la nota está en el canal 6
+                const note = notesToPlay.find(note => note.noteNumber === noteNumber);
+                if (note.channel === 5) {
+                    // Duplicar la intensidad
+                    output.stopNote(noteNumber, 1, {
+                        velocity:  Math.min(note.velocity * 1.2, 127)// Asegurarse de que no exceda el límite de 127
+                    });
+                } else {
+                    output.stopNote(noteNumber, 1, {
+                        velocity: note.velocity
+                    });
+                }
+            });
+            delete activeNotes[e.note.number];
+        }
+    }
+});
+
+
+
+
+          input.addListener('controlchange', "all", function(e) {
+            if (e.controller.number === 64) {
+              sustainPedal = e.value > 63;
+              applySustainEffect();
+            }
+          });
+        });
+      });
+
+      document.getElementById('midiFile').addEventListener('change', function(e) {
+        selectButton('fileButton');
+        var reader = new FileReader();
+        reader.onload = function(e) {
+          try {
+            var midi = new MidiFile(e.target.result);
+            extractNotesFromMidi(midi);
+          } catch (error) {
+            console.error("Error parsing MIDI file:", error);
+          }
+        };
+        reader.readAsBinaryString(e.target.files[0]);
+        
+        document.getElementById('fileName').textContent = e.target.files[0].name;
+      });
+
+      document.getElementById('useBmidButton').addEventListener('click', function() {
+        selectButton('useBmidButton');
+        loadAndUseMidi('https://cdn.jsdelivr.net/gh/rafgim/NUEVO@main/7.mid', 'Preludio nº1 (Bach).mid');
+      });
+
+      document.getElementById('useAmidButton').addEventListener('click', function() {
+        selectButton('useAmidButton');
+        loadAndUseMidi('https://cdn.jsdelivr.net/gh/rafgim/NUEVO@main/2.mid', 'Dream nº1 (Rafael Gimeno).mid');
+      });
+
+      document.getElementById('midiLocalControlOn').addEventListener('click', function() {
+        sendLocalControlMessage(true);
+        document.getElementById('midiLocalControlOn').classList.add('selected');
+        document.getElementById('midiLocalControlOff').classList.remove('selected');
+      });
+
+      document.getElementById('midiLocalControlOff').addEventListener('click', function() {
+        sendLocalControlMessage(false);
+        document.getElementById('midiLocalControlOff').classList.add('selected');
+        document.getElementById('midiLocalControlOn').classList.remove('selected');
+      });
+
+      document.getElementById('buyButton')?.addEventListener('click', function() {
+        window.location.href = "https://07127f-5c.myshopify.com/products/midis-for-dream-it";
+      });
+
+      document.getElementById('zoomInButton').addEventListener('click', function() {
+        zoom(1.1); // Incrementa la escala en un 10%
+      });
+
+      document.getElementById('zoomOutButton').addEventListener('click', function() {
+        zoom(0.9); // Reduce la escala en un 10%
+      });
+
+      document.getElementById('scrollUpButton').addEventListener('click', function() {
+        scrollVertical(-verticalScrollAmount); // Desplaza hacia arriba
+      });
+
+      document.getElementById('scrollDownButton').addEventListener('click', function() {
+        scrollVertical(verticalScrollAmount); // Desplaza hacia abajo
+      });
+
+      document.getElementById('backwardMidiPositionButton').addEventListener('click', function() {
+        changeMidiPosition(-5); // Retrocede 5 notas
+      });
+
+      document.getElementById('forwardMidiPositionButton').addEventListener('click', function() {
+        changeMidiPosition(5); // Avanza 5 notas
+      });
+
+      function selectButton(buttonId) {
+        document.querySelectorAll('.button').forEach(button => {
+          button.classList.remove('selected');
+        });
+        document.getElementById(buttonId).classList.add('selected');
+      }
+
+      function loadAndUseMidi(url, fileName) {
+        fetch(url)
+          .then(response => response.arrayBuffer())
+          .then(data => {
+            var reader = new FileReader();
+            reader.onload = function(e) {
+              try {
+                var midi = new MidiFile(e.target.result);
+                extractNotesFromMidi(midi);
+              } catch (error) {
+                console.error("Error parsing MIDI file:", error);
+              }
+            };
+            reader.readAsBinaryString(new Blob([data])); // Elimina el tipo 'audio/midi'
+            
+            document.getElementById('fileName').textContent = fileName;
+          })
+          .catch(error => console.error(`Error fetching ${fileName}:`, error));
+      }
+
+      function extractNotesFromMidi(midi) {
+        notesToPlay = [];
+        currentNoteIndex = 0;
+        var absoluteTime = 0;
+        
+        midi.tracks.forEach(track => {
+          absoluteTime = 0;
+          track.forEach(event => {
+            if (event.deltaTime) {
+              absoluteTime += event.deltaTime;
+            }
+            if (event.subtype === 'noteOn') {
+              notesToPlay.push({
+                noteNumber: event.noteNumber,
+                velocity: event.velocity,
+                channel: event.channel,
+                time: absoluteTime
+              });
+            }
+          });
+        });
+
+        notesToPlay.sort((a, b) => a.time - b.time);
+        canvas = document.getElementById('pianoRollCanvas');
+        ctx = canvas.getContext('2d');
+        highlightNotes([]); // Inicialmente, no hay notas pulsadas
+      }
+
+      function findNextGroupStartIndex(startIndex) {
+        if (startIndex >= notesToPlay.length) return startIndex;
+        let currentTime = notesToPlay[startIndex].time;
+        let index = startIndex + 1;
+        while (index < notesToPlay.length && notesToPlay[index].time === currentTime) {
+          index++;
+        }
+        return index;
+      }
+
+      function applySustainEffect() {
+        if (!document.getElementById('midiDeviceSelect').value) return;
+        var deviceId = document.getElementById('midiDeviceSelect').value;
+        var output = dreamMidi.getOutputById(deviceId);
+        output.sendControlChange(64, sustainPedal ? 127 : 0);
+      }
+
+      function sendLocalControlMessage(enable) {
+        if (navigator.requestMIDIAccess) {
+          navigator.requestMIDIAccess()
+          .then(function(midiAccess) {
+            var outputs = midiAccess.outputs.values();
+            for (var output = outputs.next(); output && !output.done; output = outputs.next()) {
+              output.value.send([0xB0, 0x7A, enable ? 0x7F : 0x00]);
+            }
+          })
+          .catch(function(error) {
+            console.log('Error accessing MIDI devices: ' + error);
+          });
+        } else {
+          console.log('Web MIDI API is not available in this browser.');
+        }
+      }
+
+      function zoom(factor) {
+        scale *= factor; // Ajusta la escala según el factor dado
+        highlightNotes([]); // Vuelve a dibujar con la nueva escala
+      }
+
+      function scrollVertical(amount) {
+        lastCanvasOffset.y += amount;
+        highlightNotes([]); // Vuelve a dibujar con el nuevo desplazamiento vertical
+      }
+
+      function changeMidiPosition(offset) {
+    // Calcula la nueva posición de la nota actual
+    currentNoteIndex = Math.max(0, currentNoteIndex + offset);
+    
+    // Resalta en rojo solo la nota en la nueva posición actual
+    const noteNumber = notesToPlay[currentNoteIndex].noteNumber;
+    highlightNotes([noteNumber]);
+}
+
+
+      canvas.addEventListener('mousedown', function(e) {
+        isDragging = true;
+        lastMouseDownCoords = { x: e.clientX, y: e.clientY };
+        lastCanvasOffset = { x: 0, y: 0 };
+      });
+
+      document.addEventListener('mouseup', function() {
+        isDragging = false;
+      });
+
+      document.addEventListener('mousemove', function(e) {
+        if (isDragging) {
+          const offsetX = e.clientX - lastMouseDownCoords.x;
+          const offsetY = e.clientY - lastMouseDownCoords.y;
+          lastCanvasOffset = { x: offsetX, y: offsetY };
+          highlightNotes([]);
+        }
+      });
+
+      window.addEventListener('resize', function() {
+        highlightNotes([]); // Redibujar en el nuevo tamaño del canvas
+      });
+    });
+  </script>
+</body>
+</html>
