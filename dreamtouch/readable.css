@@ -59,3 +59,34 @@
  54%{opacity:.76;transform:translate(-50%,-50%) scale(1.13);filter:blur(2px)}
  to{opacity:0;transform:translate(-50%,-50%) scale(1.48);filter:blur(6px)}
 }
+
+/* Piano Dream Apps: unified controls, while each piece retains its own visual scene. */
+:root,:root[data-dt-palette="light"]{--dt-ui-ink:#f2ece0;--dt-ui-soft:#c2c6c3;--dt-ui-panel:#1a2228;--dt-ui-edge:#d8b98b7a;--dt-overlay-ink:#fff5da;--dt-overlay-edge:#172122;--dt-ui-accent:#d8b98b}
+#intro,#finish{background:radial-gradient(ellipse at 75% 4%,#26323ada 0,transparent 58%),linear-gradient(145deg,#10171ce8,#10171cc9 58%,#211c20ed);color:var(--dt-ui-ink)}
+#intro h1,#finish .finishTitle,#performance .track{font-family:Georgia,"Noto Serif TC","Songti TC",serif;font-weight:400;letter-spacing:-.035em;color:var(--dt-ui-ink);text-shadow:none}
+#intro .eyebrow,#finish .eyebrow{color:var(--dt-ui-accent);letter-spacing:.15em;font-weight:650}
+#intro .dt-catalog-back,#finish #home{color:var(--dt-ui-accent)}
+#intro .langOptions{background:#1a2228;border-color:#d8b98b38}
+:root #intro .langOptions button[aria-pressed="true"],:root[data-dt-palette="light"] #intro .langOptions button[aria-pressed="true"]{background:var(--dt-ui-accent);border-color:var(--dt-ui-accent);color:#152023}
+#intro .dt-listen-choices :is(.dt-listen-button,.dt-game-button),#intro :is(.dt-ranking-button,[data-dt-ranking],#dt-intro-score){color:var(--dt-ui-ink);background:#223139;border-color:#d8b98b59;border-radius:99px;box-shadow:none}
+:root #intro .dt-listen-choices #start,:root #intro #start.primary,#finish .primary{color:#152023;background:var(--dt-ui-accent);border:1px solid var(--dt-ui-accent);border-radius:99px;font-weight:750;box-shadow:0 6px 20px #0003}
+:root #intro #dt-intro-score[aria-pressed="true"]{background:var(--dt-ui-accent);border-color:var(--dt-ui-accent);color:#152023}
+#intro button:hover,#finish button:hover,#performance .chip:hover{border-color:var(--dt-ui-accent)}
+#finish .dt-final-board{background:#1a2228;color:var(--dt-ui-ink);border-color:#d8b98b59}
+#finish .dt-final-board :is(h2,p,li,b,button),#finish #dtFinalRanks li::marker{color:var(--dt-ui-ink)}
+#performance header{background:linear-gradient(#10171cf2,#10171c8f,transparent)}
+#performance header .track{color:#f2ece0}
+#performance header .by{color:#c2c6c3}
+#performance .chip{background:#182127eb;border:1px solid #d8b98b59;color:#f2ece0;border-radius:99px}
+#performance .chip[aria-pressed="true"]{color:#d8b98b;border-color:#d8b98b}
+#performance #pad{border-color:#d8b98b66}
+#performance .meta{background:#1a2228ef;color:#f2ece0;border:1px solid #d8b98b38}
+#performance .meta :is(#count,#dynamic,#sound){color:inherit}
+#performance .progress{background:#10171c99}
+#performance .progress i{background:linear-gradient(90deg,#b74e49,#d8b98b);box-shadow:0 0 8px #d8b98b70}
+#performance #pad .band>.dt-band-mark,#performance #pad .band>span{background:#1a2228e8;color:#f2ece0}
+#performance #pad .band.active>.dt-band-mark,#performance #pad .band.active>span{background:#223139;color:#ffddaa}
+#performance .dt-mini-score{background:#f2ece0;border-color:#d8b98b;color:#152023}
+#performance .dt-mini-score svg{color:#152023}
+#intro :is(button,a):focus-visible,#finish :is(button,a):focus-visible,#performance .chip:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#intro button,#finish button,#performance .chip{transition:none!important}}
