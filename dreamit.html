@@ -350,6 +350,7 @@ body[style*="255, 204, 204"]{background:radial-gradient(ellipse at top,#58332f,t
 
 /* Keep the existing Help toggle reachable, including when a long help panel needs to scroll. */
 #helpOverlay{top:calc(var(--midi-header-height,140px) + 10px);transform:translateX(-50%);max-height:calc(100vh - var(--midi-header-height,140px) - 24px);max-height:calc(100dvh - var(--midi-header-height,140px) - 24px)}
+#scoreStatus{position:fixed;left:50%;bottom:max(15px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1100;width:max-content;max-width:calc(100% - 24px);background:#1a2228;color:#f2ece0;border:1px solid #d8b98b7a;border-radius:8px;padding:8px 13px;text-align:center;font:13px/1.45 system-ui,sans-serif;box-shadow:0 6px 20px #0005;pointer-events:none}#scoreStatus[hidden]{display:none!important}#scoreStatus.error{color:#ffb5a8;border-color:#b74e49}
 </style>
 </head>
 <body>
@@ -446,6 +447,7 @@ body[style*="255, 204, 204"]{background:radial-gradient(ellipse at top,#58332f,t
   
   <!-- Contenedor de la partitura -->
   <div id="score"></div>
+  <div id="scoreStatus" role="status" aria-live="polite" hidden></div>
   
   <!-- Overlay para el mensaje final -->
   <div id="finalMessage"></div>
@@ -722,6 +724,9 @@ sampleScoresLabel: "Sample Scores:",
     let selectedByUser = false;
     let midiReceived=0,midiSent=0,midiErrors=0,midiLastChannel=0,midiSteps=0;
     const inputParsers=new WeakMap();
+    let boundInputs=new Set();
+    let scoreLoadVersion=0,scoreLoadChain=Promise.resolve(),scoreLoading=false,scoreStatusKind="";
+    const midiPhysicalBuffer=new Set(),pedalSources=new Map();
     function showMIDIDiagnostics(){
       document.getElementById("midiDiagnostics").textContent="IN "+midiReceived+" · OUT "+midiSent+" · ERR "+midiErrors+" · CH "+(midiLastChannel||"—");
       document.getElementById("midiDiagnostics").title="Score steps: "+midiSteps+" · Note Off in: "+receivedOff+" · Note Off out: "+sentOff;
@@ -784,6 +789,7 @@ sampleScoresLabel: "Sample Scores:",
       document.getElementById("midiRefresh").title = currentLanguage === "es" ? "Actualizar dispositivos MIDI" : "Refresh MIDI devices";
       document.getElementById("midiRefresh").setAttribute("aria-label", document.getElementById("midiRefresh").title);
       if (midiAccessRef) refreshMIDIPorts();
+      if(scoreStatusKind)scoreStatus(scoreStatusKind);
       
       // Actualiza el mensaje final si se está mostrando
       const finalDiv = document.getElementById("finalMessage");
@@ -872,7 +878,7 @@ sampleScoresLabel: "Sample Scores:",
     // NUEVO: Listeners para mini botones de la mano izquierda
     document.getElementById("btnLeftBoostPlus").addEventListener("click", (e) => {
       e.stopPropagation(); // evita que se dispare el listener del contenedor principal
-      leftBoostVolume += 0.1;
+      leftBoostVolume = Math.min(3,leftBoostVolume+0.1);
       boostHand = "left";
       updateBoostButtonText("left");
       document.getElementById("btnLeftBoost").style.backgroundColor = "green";
@@ -880,7 +886,7 @@ sampleScoresLabel: "Sample Scores:",
     });
     document.getElementById("btnLeftBoostMinus").addEventListener("click", (e) => {
       e.stopPropagation();
-      leftBoostVolume -= 0.1;
+      leftBoostVolume = Math.max(.1,leftBoostVolume-0.1);
       boostHand = "left";
       updateBoostButtonText("left");
       document.getElementById("btnLeftBoost").style.backgroundColor = "green";
@@ -890,7 +896,7 @@ sampleScoresLabel: "Sample Scores:",
     // NUEVO: Listeners para mini botones de la mano derecha
     document.getElementById("btnRightBoostPlus").addEventListener("click", (e) => {
       e.stopPropagation();
-      rightBoostVolume += 0.1;
+      rightBoostVolume = Math.min(3,rightBoostVolume+0.1);
       boostHand = "right";
       updateBoostButtonText("right");
       document.getElementById("btnRightBoost").style.backgroundColor = "green";
@@ -898,7 +904,7 @@ sampleScoresLabel: "Sample Scores:",
     });
     document.getElementById("btnRightBoostMinus").addEventListener("click", (e) => {
       e.stopPropagation();
-      rightBoostVolume -= 0.1;
+      rightBoostVolume = Math.max(.1,rightBoostVolume-0.1);
       boostHand = "right";
       updateBoostButtonText("right");
       document.getElementById("btnRightBoost").style.backgroundColor = "green";
@@ -937,93 +943,68 @@ sampleScoresLabel: "Sample Scores:",
       }
     });
     
-    async function loadAndRender(musicXML) {
-      document.getElementById("finalMessage").style.display = "none";
-      resetState();
-      gameEnded = false;
-      try {
-        console.log("Cargando MusicXML...");
-        await osmd.load(musicXML);
-        osmd.render();
-        console.log("Partitura renderizada correctamente.");
-        osmd.cursor.reset();
-        osmd.cursor.show();
-        setTimeout(() => {
-          console.log("Extrayendo eventos...");
-          extractScoreEvents();
-          addMeasureClickListeners();
-          connectMIDI();
-        }, 1000);
-      } catch (error) {
-        console.error("Error al cargar/renderizar el MusicXML:", error);
-      }
+    function scoreStatus(kind=""){
+      scoreStatusKind=kind;
+      const panel=document.getElementById("scoreStatus");
+      const messages={loading:["Cargando partitura…","Loading score…"],error:["No se pudo cargar la partitura. Comprueba el archivo o elige otra.","Unable to load the score. Check the file or choose another."],empty:["La partitura no contiene notas reproducibles.","The score has no playable notes."]};
+      panel.hidden=!kind;panel.classList.toggle("error",kind==="error"||kind==="empty");
+      panel.textContent=messages[kind]?.[currentLanguage==="es"?0:1]||"";
     }
-    
-    document.getElementById("fileInput").addEventListener("change", function(e) {
-      let file = e.target.files[0];
-      if (!file) return;
-      const fileName = file.name.toLowerCase();
-      if (fileName.endsWith(".mxl")) {
-        console.log("Archivo MXL detectado.");
-        let reader = new FileReader();
-        reader.onload = function(e) {
-          JSZip.loadAsync(e.target.result)
-            .then(zip => {
-              console.log("Archivo MXL descomprimido. Archivos encontrados:", Object.keys(zip.files));
-              if(zip.files["META-INF/container.xml"]) {
-                return zip.file("META-INF/container.xml").async("string")
-                  .then(containerXML => {
-                    console.log("container.xml leído:", containerXML.substring(0,200));
-                    let parser = new DOMParser();
-                    let xmlDoc = parser.parseFromString(containerXML, "application/xml");
-                    let rootfileElement = xmlDoc.querySelector("rootfile");
-                    if(rootfileElement) {
-                      let fullPath = rootfileElement.getAttribute("full-path");
-                      console.log("Archivo principal indicado en container.xml:", fullPath);
-                      return zip.file(fullPath).async("string");
-                    } else {
-                      console.error("No se encontró elemento rootfile en container.xml");
-                      throw new Error("No se encontró elemento rootfile en container.xml");
-                    }
-                  });
-              } else {
-                let xmlFile = null;
-                for (let filename in zip.files) {
-                  if (filename.toLowerCase().endsWith(".xml") || filename.toLowerCase().endsWith(".musicxml")) {
-                    xmlFile = filename;
-                    break;
-                  }
-                }
-                if (xmlFile) {
-                  console.log("Archivo XML encontrado en el MXL:", xmlFile);
-                  return zip.file(xmlFile).async("string");
-                } else {
-                  throw new Error("No se encontró ningún archivo XML dentro del MXL.");
-                }
-              }
-            })
-            .then(musicXML => {
-              currentEventIndex = 0;
-              loadAndRender(musicXML);
-              document.getElementById("fileInput").value = "";
-            })
-            .catch(err => {
-              console.error("Error al descomprimir el archivo MXL:", err);
-            });
-        };
-        reader.readAsArrayBuffer(file);
-      } else {
-        let reader = new FileReader();
-        reader.onload = function(e) {
-          let musicXML = e.target.result;
-          currentEventIndex = 0;
-          loadAndRender(musicXML);
-          document.getElementById("fileInput").value = "";
-        };
-        reader.readAsText(file);
-      }
+    function beginScoreLoad(){
+      const version=++scoreLoadVersion;scoreLoading=true;stopPerformanceNotes(false);
+      activeTiedNotes.clear();scoreEvents=[];currentEventIndex=0;
+      document.getElementById("finalMessage").style.display="none";gameEnded=false;
+      resetState();scoreStatus("loading");return version;
+    }
+    function failScoreLoad(version,error,kind="error"){
+      if(version!==scoreLoadVersion)return;
+      console.warn("MusicXML load:",error);scoreLoading=false;scoreEvents=[];currentEventIndex=0;
+      scoreStatus(kind);
+    }
+    function loadAndRender(musicXML,version=beginScoreLoad()){
+      // OSMD has one mutable score. Serialize render work and reject stale selections.
+      const task=async()=>{
+        if(version!==scoreLoadVersion)return;
+        try{
+          await osmd.load(musicXML);
+          if(version!==scoreLoadVersion)return;
+          osmd.render();osmd.cursor.reset();osmd.cursor.show();
+          activeTiedNotes.clear();extractScoreEvents();
+          if(!scoreEvents.length){failScoreLoad(version,Error("No playable notes"),"empty");return}
+          addMeasureClickListeners();scoreLoading=false;scoreStatus("");connectMIDI();
+        }catch(error){failScoreLoad(version,error)}
+      };
+      scoreLoadChain=scoreLoadChain.catch(()=>{}).then(task);
+      return scoreLoadChain;
+    }
+    document.getElementById("fileInput").addEventListener("change",function(e){
+      const file=e.target.files[0];if(!file)return;
+      const version=beginScoreLoad();e.target.value="";
+      const reader=new FileReader();
+      reader.onerror=()=>failScoreLoad(version,reader.error||Error("File read failed"));
+      reader.onload=async()=>{
+        if(version!==scoreLoadVersion)return;
+        try{
+          let musicXML=reader.result;
+          if(file.name.toLowerCase().endsWith(".mxl")){
+            const zip=await JSZip.loadAsync(reader.result);
+            let root=null;
+            const container=zip.file("META-INF/container.xml");
+            if(container){
+              const xml=new DOMParser().parseFromString(await container.async("string"),"application/xml");
+              root=xml.getElementsByTagNameNS("*","rootfile")[0]?.getAttribute("full-path");
+            }
+            if(!root)root=Object.keys(zip.files).find(name=>!zip.files[name].dir&&!/^META-INF\//i.test(name)&&/\.(musicxml|xml)$/i.test(name));
+            const score=root&&zip.file(root);
+            if(!score)throw Error("MusicXML missing from MXL");
+            musicXML=await score.async("string");
+          }
+          if(version===scoreLoadVersion)loadAndRender(musicXML,version);
+        }catch(error){failScoreLoad(version,error)}
+      };
+      if(file.name.toLowerCase().endsWith(".mxl"))reader.readAsArrayBuffer(file);else reader.readAsText(file);
     });
-    
+
     function extractScoreEvents() {
       scoreEvents = [];
       if (!osmd.sheet || !osmd.sheet.sourceMeasures || osmd.sheet.sourceMeasures.length === 0) {
@@ -1031,14 +1012,14 @@ sampleScoresLabel: "Sample Scores:",
         return;
       }
       osmd.sheet.sourceMeasures.forEach((measure, mIndex) => {
-        measure.verticalSourceStaffEntryContainers.forEach((verticalEntry) => {
+        (measure.verticalSourceStaffEntryContainers||[]).forEach((verticalEntry) => {
           let rightHandPitches = [];
           let leftHandPitches = [];
-          verticalEntry.staffEntries.forEach((staffEntry, staffIndex) => {
-            staffEntry.voiceEntries.forEach(ve => {
-              ve.notes.forEach(note => {
+          (verticalEntry?.staffEntries||[]).forEach((staffEntry, staffIndex) => {
+            (staffEntry?.voiceEntries||[]).forEach(ve => {
+              (ve?.notes||[]).forEach(note => {
                 let midi = getMidiPitch(note);
-                if (midi !== undefined) {
+                if (Number.isInteger(midi)&&midi>=0&&midi<=127) {
                   let isTied = note.NoteTie;
                   if (isTied) {
                     if (activeTiedNotes.has(midi)) {
@@ -1063,7 +1044,7 @@ sampleScoresLabel: "Sample Scores:",
     }
     
     function getMidiPitch(note) {
-      return note.pitch && note.pitch.halfTone !== undefined ? note.pitch.halfTone + 12 : undefined;
+      return note?.pitch && note.pitch.halfTone !== undefined ? note.pitch.halfTone + 12 : undefined;
     }
     
     function addMeasureClickListeners() {
@@ -1079,7 +1060,7 @@ sampleScoresLabel: "Sample Scores:",
       measureElements.forEach((measureEl) => {
         measureEl.style.cursor = "pointer";
         measureEl.addEventListener("click", () => {
-          if (gameEnded) return;
+          if (gameEnded||scoreLoading||!scoreEvents.length) return;
           const measureId = measureEl.getAttribute("id");
           console.log("Clic en compás con ID:", measureId);
           const parsedNumber = parseInt(measureId.replace(/\D/g, ""), 10);
@@ -1088,7 +1069,7 @@ sampleScoresLabel: "Sample Scores:",
           
           let foundIndex = scoreEvents.findIndex(ev => ev.measure === targetMeasure);
           if (foundIndex !== -1) {
-            currentEventIndex = foundIndex;
+            stopPerformanceNotes(false);currentEventIndex = foundIndex;
             updateCursorPosition(currentEventIndex);
             requestAnimationFrame(performScrollUpdate);
           } else {
@@ -1117,7 +1098,8 @@ sampleScoresLabel: "Sample Scores:",
         let isHorizontal = window.innerWidth > window.innerHeight;
         
         // Usar un factor de posición diferente en móviles horizontales
-        let viewportTarget = isMobile && isHorizontal ? window.innerHeight * 0.75 : window.innerHeight * 0.5;
+        const controlsBottom=document.querySelector(".controls")?.getBoundingClientRect().bottom||0;
+        let viewportTarget = Math.min(window.innerHeight-30, Math.max(controlsBottom+28,isMobile&&isHorizontal?window.innerHeight*.75:window.innerHeight*.5));
         
         let diff = cursorCenter - viewportTarget;
         if (Math.abs(diff) > 20) {
@@ -1127,7 +1109,8 @@ sampleScoresLabel: "Sample Scores:",
     }
     
     document.getElementById("btnAvanzar").addEventListener("click", () => {
-      if (gameEnded) return;
+      if (gameEnded||scoreLoading||!scoreEvents.length) return;
+      stopPerformanceNotes(false);
       if (currentEventIndex < scoreEvents.length - 1) {
         currentEventIndex++;
         updateCursorPosition(currentEventIndex);
@@ -1138,9 +1121,10 @@ sampleScoresLabel: "Sample Scores:",
     });
     
     document.getElementById("btnRetroceder").addEventListener("click", () => {
-      if (gameEnded) return;
+      if (scoreLoading||!scoreEvents.length) return;
+      if(gameEnded){gameEnded=false;document.getElementById("finalMessage").style.display="none";currentEventIndex=Math.min(currentEventIndex,scoreEvents.length);}
       if (currentEventIndex > 0) {
-        currentEventIndex--;
+        stopPerformanceNotes(false);currentEventIndex--;
         updateCursorPosition(currentEventIndex);
         requestAnimationFrame(performScrollUpdate);
       }
@@ -1150,7 +1134,7 @@ sampleScoresLabel: "Sample Scores:",
     function triggerScoreEvent(velocity) {
       if (currentEventIndex >= scoreEvents.length) return;
       let ev = scoreEvents[currentEventIndex];
-      const physicalKeys=Array.from(midiBuffer).filter(n=>heldMIDIKeys.has(n)),seen=new Set();
+      const physicalKeys=Array.from(midiPhysicalBuffer).filter(n=>heldMIDIKeys.has(n)),seen=new Set();
       const playHand=(pitches,hand,boost)=>{
         const scoreNotes=[...new Set(pitches)].filter(n=>!seen.has(n));
         if(!scoreNotes.length)return;
@@ -1170,7 +1154,7 @@ sampleScoresLabel: "Sample Scores:",
       currentEventIndex++;
       midiSteps++;showMIDIDiagnostics();
       requestAnimationFrame(performScrollUpdate);
-      midiBuffer.clear();
+      midiBuffer.clear();midiPhysicalBuffer.clear();
       if (currentEventIndex >= scoreEvents.length) {
         showFinalMessage();
       }
@@ -1182,7 +1166,7 @@ sampleScoresLabel: "Sample Scores:",
     }
     
     function checkUserInput(velocity) {
-      if (currentEventIndex >= scoreEvents.length) return;
+      if (scoreLoading||gameEnded||currentEventIndex>=scoreEvents.length){midiBuffer.clear();midiPhysicalBuffer.clear();return;}
       let ev = scoreEvents[currentEventIndex];
       let expectedNotes = new Set([...ev.rightHandPitches, ...ev.leftHandPitches]);
       
@@ -1261,21 +1245,21 @@ sampleScoresLabel: "Sample Scores:",
         if(parser.pending.length===n){
           const status=parser.status, data=[status,...parser.pending];parser.pending=[];
           if(status>=0xf0)parser.status=0;
-          handleMIDIMessage({data});
+          handleMIDIMessage({data,input});
         }
       }
     }
-    function releaseSelectedOutput() {
-      if (midiGroupTimer !== null) { clearTimeout(midiGroupTimer); midiGroupTimer=null; }
-      midiBuffer.clear();heldMIDIKeys.clear();
-      if (midiOutput) {
-        const notes=new Set(activeVoices.keys());
-        notes.forEach(note=>sendMIDITo(midiOutput,[0x80,note,0]));
+    function stopPerformanceNotes(restoreLocal=false){
+      if(midiGroupTimer!==null){clearTimeout(midiGroupTimer);midiGroupTimer=null}
+      midiBuffer.clear();midiPhysicalBuffer.clear();heldMIDIKeys.clear();pedalSources.clear();
+      if(midiOutput){
+        for(const [note,owner] of [...activeVoices])stopVoice(note,owner);
         sendMIDITo(midiOutput,[0xB0,64,0]);
-        if (!localControlEnabled) sendMIDITo(midiOutput,[0xB0,122,127]);
+        if(restoreLocal&&!localControlEnabled)sendMIDITo(midiOutput,[0xB0,122,127]);
       }
-      activeScoreEvents=[];activeVoices.clear();voiceEpoch.clear(); activeTiedNotes.clear(); sustainPedalActive=false;
+      activeScoreEvents=[];activeVoices.clear();sustainPedalActive=false;
     }
+    function releaseSelectedOutput(){stopPerformanceNotes(true)}
     function selectMIDIOutput(port) {
       if (midiOutput === port) return;
       if (midiOutput) releaseSelectedOutput();
@@ -1290,6 +1274,12 @@ sampleScoresLabel: "Sample Scores:",
       const outputs=Array.from(midiAccessRef.outputs.values()).filter(o=>o.state!=="disconnected");
       const inputs=Array.from(midiAccessRef.inputs.values()).filter(i=>i.state!=="disconnected");
       const select=document.getElementById("midiOutputSelect");
+      const nextInputs=new Set(inputs);
+      if([...boundInputs].some(input=>!nextInputs.has(input))){
+        stopPerformanceNotes(false);
+        for(const input of boundInputs)if(!nextInputs.has(input)){input.onmidimessage=null;inputParsers.delete(input)}
+      }
+      boundInputs=nextInputs;
       inputs.forEach(input=>{input.onmidimessage=event=>parseInputPacket(input,event)});
       const oldId=midiOutput?.id;
       let chosen=outputs.find(o=>String(o.id)===desiredOutputId)||null;
@@ -1340,20 +1330,23 @@ sampleScoresLabel: "Sample Scores:",
     function handleMIDIMessage(event) {
       let [command, data1, data2] = event.data;
       let now = performance.now();
+      const source=String(event.input?.id||event.input?.name||"direct")+":"+String(command&15),physicalKey=source+":"+data1;
       
       if ((command & 0xF0) === 0xB0 && data1 === 64) {
-        sustainPedalActive=data2>=64;
-        // The instrument's sustain controller holds sound, not unpaired Note On events.
-        sendMIDITo(midiOutput,[0xB0,64,data2]);
+        if(data2>0)pedalSources.set(source,data2);else pedalSources.delete(source);
+        const pedalValue=pedalSources.size?Math.max(...pedalSources.values()):0;
+        sustainPedalActive=pedalValue>=64;
+        // Do not release one input's pedal when another input is still sustaining.
+        sendMIDITo(midiOutput,[0xB0,64,pedalValue]);
         return;
       }
 
       if ((command & 0xF0) === 0x90 && data2 > 0) {
         midiReceived++;midiLastChannel=(command&15)+1;showMIDIDiagnostics();
-        if (!midiOutput || !scoreEvents.length) return;
-        // A fresh press of a still-held key repairs a missing input release.
-        if(heldMIDIKeys.has(data1)&&!midiBuffer.has(data1))releasePhysicalKey(data1);
-        heldMIDIKeys.add(data1);midiBuffer.add(data1);
+        if (!midiOutput||scoreLoading||gameEnded||currentEventIndex>=scoreEvents.length) return;
+        // Distinguish the same key on different input ports and channels.
+        if(heldMIDIKeys.has(physicalKey)&&!midiPhysicalBuffer.has(physicalKey))releasePhysicalKey(physicalKey);
+        heldMIDIKeys.add(physicalKey);midiPhysicalBuffer.add(physicalKey);midiBuffer.add(data1);
         if (midiGroupTimer === null) {
           midiGroupTimer=setTimeout(() => {
             midiGroupTimer=null;
@@ -1363,8 +1356,8 @@ sampleScoresLabel: "Sample Scores:",
         lastNoteTime = now;
       }
       else if ((command & 0xF0) === 0x80 || ((command & 0xF0) === 0x90 && data2 === 0)) {
-        receivedOff++;heldMIDIKeys.delete(data1);
-        releasePhysicalKey(data1);showMIDIDiagnostics();
+        receivedOff++;heldMIDIKeys.delete(physicalKey);
+        releasePhysicalKey(physicalKey);showMIDIDiagnostics();
       }
     }
     
@@ -1381,24 +1374,22 @@ sampleScoresLabel: "Sample Scores:",
       window.addEventListener("resize",updateHeaderHeight);
       connectMIDI();
       // Partitura por defecto
+      const version=beginScoreLoad();
       fetch("https://cdn.jsdelivr.net/gh/rafgim/NUEVO@main/2Prelude%20in%20C%20Major.musicxml")
-        .then(response => response.text())
-        .then(musicXML => {
-          currentEventIndex = 0;
-          loadAndRender(musicXML);
-        })
-        .catch(error => console.error("Error al cargar la partitura por defecto:", error));
+        .then(response=>{if(!response.ok)throw Error("Default score unavailable");return response.text()})
+        .then(musicXML=>{if(version===scoreLoadVersion)loadAndRender(musicXML,version)})
+        .catch(error=>failScoreLoad(version,error));
     });
     
     // NUEVO: Listener para el selector de partituras de muestra
     document.getElementById("sampleScores").addEventListener("change", function(e) {
       const selectedUrl = e.target.value;
-      if (selectedUrl) {
-        currentEventIndex = 0;
-        loadAndRender(selectedUrl);
-      }
+      if(selectedUrl){const version=beginScoreLoad();loadAndRender(selectedUrl,version);}
     });
 
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)stopPerformanceNotes(false)});
+    window.addEventListener("pagehide",()=>stopPerformanceNotes(true));
+    window.addEventListener("pageshow",e=>{if(e.persisted){refreshMIDIPorts();updateLocalControl()}});
     function resetState() {
       correctCount = 0;
       errorCount = 0;
@@ -1408,6 +1399,7 @@ sampleScoresLabel: "Sample Scores:",
       document.getElementById("score").style.borderColor = "#00008B";
       document.getElementById("header").style.borderBottomColor = "#00008B";
       document.querySelector(".controls").style.borderBottomColor = "#00008B";
+      document.body.style.backgroundColor="";
       window.scrollTo(0, 0);
     }
   </script>
