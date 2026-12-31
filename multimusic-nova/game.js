@@ -347,24 +347,25 @@ let onlineRetry;async function flushOnline(preferred){if(SCHOOL||onlineBusy||!on
 function allRankRows(resp){const data=resp.scores||[];return resp.own&&!data.some(x=>x.own)?[...data,resp.own].sort((a,b)=>a.rank-b.rank):data}
 const rankPagerStates=new Map();
 function compactRanking(){return innerWidth<=600&&innerHeight>=innerWidth||innerHeight<=500&&innerWidth>innerHeight}
-function rankPager(view){let st=rankPagerStates.get(view);if(st)return st;const bar=document.querySelector('[data-pager="'+view.id+'"]');st={view,bar,page:0,pages:[],list:false,own:-1,needsOwn:true,frame:0};rankPagerStates.set(view,st);
+function rankPager(view){let st=rankPagerStates.get(view);if(st)return st;const bar=document.querySelector('[data-pager="'+view.id+'"]');st={view,bar,page:0,pages:[],list:true,own:-1,needsOwn:true,frame:0};rankPagerStates.set(view,st);
  const update=()=>drawRankPage(st);
  bar.querySelector('.rank-first').onclick=()=>{st.page=0;update()};
  bar.querySelector('.rank-prev').onclick=()=>{st.page--;update()};
  bar.querySelector('.rank-next').onclick=()=>{st.page++;update()};
  bar.querySelector('.rank-last').onclick=()=>{st.page=st.pages.length-1;update()};
- bar.querySelector('.rank-range').onclick=()=>{if(st.own<0)return;st.page=st.pages.findIndex(p=>p.includes(st.own));update()};
+ bar.querySelector('.rank-range').onclick=()=>{if(st.own<0)return;if(st.list){centerListRow(view,view.querySelector('.own'));return}st.page=st.pages.findIndex(p=>p.includes(st.own));update()};
  bar.querySelector('.rank-list').onclick=()=>{st.list=!st.list;st.needsOwn=true;scheduleRankPager(view)};
  if(window.MutationObserver)new MutationObserver(()=>{st.needsOwn=true;scheduleRankPager(view)}).observe(view,{childList:true});
  if(window.ResizeObserver)new ResizeObserver(()=>scheduleRankPager(view)).observe(view);
  return st;
 }
+function centerListRow(view,own){if(!own||!view.clientHeight)return;const vh=view.clientHeight,rh=own.offsetHeight,pad=Math.max(0,(vh-rh)/2);view.style.paddingTop=pad+'px';view.style.paddingBottom=pad+'px';view.scrollTop=Math.max(0,own.getBoundingClientRect().top-view.getBoundingClientRect().top+view.scrollTop-(vh-rh)/2)}
 function drawRankPage(st){const rows=[...st.view.querySelectorAll('.rankrow')],bar=st.bar;if(!rows.length||!st.view.clientHeight)return;st.page=Math.max(0,Math.min(st.pages.length-1,st.page));const set=new Set(st.pages[st.page]||[]);for(let i=0;i<rows.length;i++)rows[i].hidden=!set.has(i);st.view.scrollTop=0;bar.querySelector('.rank-range').textContent=(st.page+1)+' / '+st.pages.length;bar.querySelector('.rank-range').disabled=st.own<0;bar.querySelector('.rank-first').disabled=bar.querySelector('.rank-prev').disabled=st.page===0;bar.querySelector('.rank-last').disabled=bar.querySelector('.rank-next').disabled=st.page>=st.pages.length-1}
 function scheduleRankPager(view){const st=rankPager(view);cancelAnimationFrame(st.frame);st.frame=requestAnimationFrame(()=>{const rows=[...view.querySelectorAll('.rankrow')],compact=compactRanking()&&view.clientHeight>0;st.bar.hidden=!compact||!rows.length;
  if(!compact||!rows.length){view.classList.remove('paged');rows.forEach(x=>x.hidden=false);return}
  st.bar.classList.toggle('list-mode',st.list);st.bar.querySelector('.rank-list').textContent=st.list?'Páginas':'Lista';
  const own=rows.findIndex(x=>x.classList.contains('own'));st.own=own;
- if(st.list){view.classList.remove('paged');rows.forEach(x=>x.hidden=false);if(st.needsOwn&&own>=0){view.scrollTop=Math.max(0,rows[own].offsetTop-view.offsetTop-view.clientHeight/2+rows[own].offsetHeight/2)}st.needsOwn=false;return}
+ if(st.list){view.classList.remove('paged');rows.forEach(x=>x.hidden=false);const jump=st.bar.querySelector('.rank-range');jump.textContent='Mi puesto';jump.disabled=own<0;if(st.needsOwn){if(own>=0)centerListRow(view,rows[own]);else{view.style.paddingTop='0';view.style.paddingBottom='0';view.scrollTop=0}}st.needsOwn=false;return}
  view.classList.add('paged');view.style.paddingTop='0';view.style.paddingBottom='0';rows.forEach(x=>x.hidden=false);
  const height=view.clientHeight,sizes=rows.map(x=>x.getBoundingClientRect().height||30);
  function chunk(from,to){const out=[];let page=[],used=0;for(let i=from;i<to;i++){const h=sizes[i];if(page.length&&used+h>height+1){out.push(page);page=[];used=0}page.push(i);used+=h}if(page.length)out.push(page);return out}
