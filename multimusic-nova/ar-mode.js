@@ -175,7 +175,12 @@ function rebuildDecor(){
  if(questSpace()){
   for(let i=0;i<18;i++)slots.push({a:(62+i*236/17)*Math.PI/180,y:.47+Math.sin(i*2.1)*.84,r:2.55+(i%4)*.36,symbol:true});
   for(let i=0;i<8;i++)slots.push({a:(45+i*45)*Math.PI/180,y:1.88+(i%2)*.22,r:2.55+(i%3)*.28,symbol:true});
-  for(let i=0;i<6;i++)slots.push({a:(-36+i*14.4)*Math.PI/180,y:i%2?1.13:-1.30,r:2.48+(i%2)*.3,symbol:true,menuOnly:true});
+  // A softly glowing foreground of musical and mathematical glyphs appears
+  // only while browsing menus. Interleave heights and depths across the view.
+  const menuSlots=[[-34,.85,2.4],[-20,1.12,2.5],[-8,.94,2.3],[13,1.08,2.4],[32,.87,2.5],
+    [-27,.27,1.80],[-14,-.02,1.95],[0,.16,1.82],[15,-.11,1.93],[31,.28,1.85],
+    [-33,-.77,2.25],[-15,-.63,1.94],[9,-.60,1.89],[28,-.85,2.2]];
+  menuSlots.forEach(([a,y,r])=>slots.push({a:a*Math.PI/180,y,r,symbol:true,menuOnly:true}));
  }
  const symbols=['♫','2','7','×','♪','3 × 4','♬','5','+','𝄞','8','6 × 2','9','♩','4','÷','10','𝄢','1','−','2 + 5','DO','6','MI','SOL','12'];
  let symbolIndex=0;
@@ -212,17 +217,20 @@ function updateAmbient(t,frameXR,s){
  ambientPieces.forEach((piece,i)=>{
   const {group,base,phase,yaw,radius,menuOnly}=piece,seconds=t*.001;
   if(menuOnly&&!['home','select','settings'].includes(uiKey)){group.visible=false;piece.clearSince=null;return}
-  group.position.set(base.x+.045*Math.sin(seconds*.55+phase),base.y+.075*Math.sin(seconds*.68+phase),base.z+.045*Math.cos(seconds*.43+phase));
+  const drift=menuOnly?2.2:1;
+  group.position.set(base.x+.045*drift*Math.sin(seconds*.55+phase),base.y+.075*drift*Math.sin(seconds*.68+phase),base.z+.045*drift*Math.cos(seconds*.43+phase));
   group.rotation.set(.16*Math.sin(seconds*.45+phase),yaw+.23*Math.sin(seconds*.36+phase),.12*Math.cos(seconds*.40+phase));
   const d=decor.localToWorld(group.position.clone()).sub(eye),distance=d.length();if(distance<.45){group.visible=false;piece.clearSince=null;return}
   d.divideScalar(distance);const angle=Math.asin(Math.min(.99,radius/distance));
   // Margin covers stereo eye separation and a small amount of head motion
   // between frames; no object may overlap an answer or results panel.
   const blocked=zones.some(z=>d.dot(z.direction)>Math.cos(Math.min(Math.PI,z.angle+angle+(group.visible?.035:.065))));
-  if(blocked){group.visible=false;piece.clearSince=null;return}
+  // Menu glyphs may drift into the foreground. Keep them translucent over
+  // controls, while preserving the strict angular protection during play/results.
+  if(blocked&&!menuOnly){group.visible=false;piece.clearSince=null;return}
   if(!group.visible||piece.clearSince==null)piece.clearSince=t;
   group.visible=true;const fade=Math.min(1,.15+(t-piece.clearSince)/350);
-  group.children.forEach(o=>{if(o.material)o.material.opacity=(o.userData.ambientOpacity||.5)*fade});
+  group.children.forEach(o=>{if(o.material)o.material.opacity=(o.userData.ambientOpacity||.5)*fade*(menuOnly&&blocked?.48:1)});
  });
 }
 function activeView(){if($('#graduation').classList.contains('open'))return 'graduation';if($('#dialog').classList.contains('open'))return 'dialog';if($('#result').classList.contains('open'))return 'result';return game.state().screen}
