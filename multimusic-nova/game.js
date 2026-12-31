@@ -63,7 +63,8 @@ let menuBuffer;
 function menuClick(){if(!settings.sfx)return;const c=audio();if(!c)return;
  if(!menuBuffer){const rate=c.sampleRate,n=Math.ceil(rate*.115);menuBuffer=c.createBuffer(1,n,rate);const a=menuBuffer.getChannelData(0);for(let i=0;i<n;i++){let t=i/rate;let attack=Math.min(1,t/.003);a[i]=attack*(.48*Math.sin(2*Math.PI*880*t)*Math.exp(-t*40)+.30*Math.sin(2*Math.PI*1460*t)*Math.exp(-t*63)+.18*(Math.random()*2-1)*Math.exp(-t*100));}}
  const b=c.createBufferSource(),g=c.createGain();b.buffer=menuBuffer;g.gain.value=.95;b.connect(g);g.connect(c.destination);b.start();}
-function sfx(which){if(which==='menu'){if(classicMode())clip('menu',.95);else menuClick();return}clip(which,which==='wrong'?.72:which==='correct'?.65:.42)}
+let arShotAt=-Infinity;
+function sfx(which){if(which==='wrong'&&window.MultiMusicAR?.active&&performance.now()-arShotAt<140)return;if(which==='menu'){if(classicMode())clip('menu',.95);else menuClick();return}clip(which,which==='wrong'?.72:which==='correct'?.65:.42)}
 let clockTimer=null,clockAudio=null;
 function stopClock(){if(clockTimer!==null){clearInterval(clockTimer);clockTimer=null}if(clockAudio){clockAudio.pause();clockAudio.currentTime=0}}
 function prepareClock(r){stopClock();if(!settings.music||r.level.mode==='ear'||r.level.mode==='memory')return;
@@ -372,6 +373,7 @@ window.MultiMusicARBridge={
   state(){return {screen,edition,school:SCHOOL,level:round?.level,playing:!!round?.playing,free:!!round?.free,rotation:!!round?.rotation,noColors:!!round?.noColors,effects:settings.effects,learn:!!round?.learn,settings:{...settings},alias:lastAlias,mode,rank:round?.liveRanks!==null}},
   frame(){if(screen==='play'&&round?.playing&&!round.free&&!round.end){if(round.level.mode==='memory'){if(!round.learn)memoryLiveTick(round)}else ticker(round)}},
   leave(){if(round?.playing){clearRound();openSelect(mode)}else if(round&&classicMode()&&$('#result .resultbox').classList.contains('win')&&$('#result').classList.contains('open'))world.resultDance?.(round.level.mode==='ear'?'notes':round.level.mode,true);updateMusic()},
+  shot(){arShotAt=performance.now();clip('wrong',(round?.level?.mode==='memory'||round?.level?.mode==='ear')?.30:.55)},
   back(){return window.novaBack()},
   button(el){if(el?.isConnected&&!el.disabled){el.click();return true}return false}
 };
