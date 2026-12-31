@@ -111,6 +111,11 @@
       color: #000000;
       text-align: right;
     }
+    #midiOutputLabel { display:block; font-size:.8rem; font-weight:700; margin-bottom:3px; }
+    .midi-output-row { display:flex; align-items:center; justify-content:flex-end; gap:4px; }
+    #midiOutputSelect { width: min(22vw, 220px); min-width: 90px; max-width: 100%; padding: 5px 6px; border: 1px solid #7698bd; border-radius: 6px; background: white; color:#00008B; font-size:.9rem; }
+    #midiRefresh { min-width:30px; min-height:30px; border:0; border-radius:6px; background:#1262a8; color:white; cursor:pointer; font-size:1.15rem; }
+    #midiInfo { font-size:.70rem; max-width: min(25vw, 260px); overflow-wrap:anywhere; }
     /* Marcador de aciertos y errores */
     #scoreboard {
       padding: 8px 12px;
@@ -123,9 +128,9 @@
     }
     /* Contenedor fijo de controles */
     .controls {
-      margin-top: 20px;
+      margin-top: 0;
       position: fixed;
-      top: 120px;
+      top: var(--midi-header-height, 140px);
       left: 0;
       width: 100%;
       height: 60px;
@@ -185,7 +190,7 @@
     /* Contenedor de la partitura con transformación CSS para zoom menor */
     #score {
       border: 4px solid #00008B;
-      margin: 200px auto 20px;
+      margin: calc(var(--midi-header-height, 140px) + var(--midi-controls-height, 60px) + 10px) auto 20px;
       min-height: 600px;
       width: 90%;
       background-color: white;
@@ -250,7 +255,27 @@ body {
   zoom: 0.9;
 }
 
-  </style>
+      @media(max-width:900px) {
+      .controls { height:auto; min-height:60px; flex-wrap:wrap; gap:4px; padding:4px 8px; }
+      .left-control,.right-control {position:static;}
+      .middle-control {flex-wrap:wrap; min-width:0;}
+      .middle-control button {margin:3px 4px; padding:6px 8px;}
+    }
+    @media(max-width:650px) {
+      #header {padding:8px 10px;}
+      #header h1 {font-size:clamp(23px,6vw,36px);margin:0 70px 10px 0;}
+      #langSwitcher {right:8px;top:3px;}
+      #langSwitcher img {width:24px;height:24px;}
+      #helpContainer{right:4px;top:28px;}
+      #btnHelp{padding:5px 8px;}
+      .subheader {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;}
+      .center-side {position:static;transform:none;margin:0;grid-column:1/-1;grid-row:1;}
+      .right-side{margin-top:0;}
+      #midiOutputSelect{width:min(35vw,200px);}
+      #midiInfo{max-width:40vw;}
+      #scoreboard {font-size:.8rem;padding:6px;}
+    }
+</style>
 </head>
 <body>
   <!-- Cabecera fija -->
@@ -299,7 +324,12 @@ body {
         </select>
       </div>
       <div class="right-side">
-        <div id="midiInfo">Dispositivo MIDI: No detectado</div>
+        <label id="midiOutputLabel" for="midiOutputSelect">Salida MIDI</label>
+        <div class="midi-output-row">
+          <select id="midiOutputSelect" aria-label="Salida MIDI" disabled><option value="">No detectado</option></select>
+          <button type="button" id="midiRefresh" title="Actualizar dispositivos MIDI" aria-label="Actualizar dispositivos MIDI">↻</button>
+        </div>
+        <div id="midiInfo" role="status" aria-live="polite"></div>
       </div>
     </div>
   </div>
@@ -609,6 +639,11 @@ sampleScoresLabel: "Sample Scores:",
     let scoreEvents = [];
     let currentEventIndex = 0;
     let midiOutput = null;
+    let midiAccessRef = null;
+    let midiRequest = null;
+    let midiGroupTimer = null;
+    let desiredOutputId = "";
+    let selectedByUser = false;
     let activeTiedNotes = new Set();
     let midiBuffer = new Set();
     let lastNoteTime = 0;
@@ -634,6 +669,11 @@ sampleScoresLabel: "Sample Scores:",
       document.getElementById("btnAvanzar").textContent = lang.btnAvanzar;
       document.getElementById("toggleLocal").textContent = localControlEnabled ? lang.toggleLocal_on : lang.toggleLocal_off;
       document.getElementById("simultaneityLabel").textContent = lang.simultaneityLabel;
+      document.getElementById("midiOutputLabel").textContent = currentLanguage === "es" ? "Salida MIDI" : "MIDI output";
+      document.getElementById("midiOutputSelect").setAttribute("aria-label", document.getElementById("midiOutputLabel").textContent);
+      document.getElementById("midiRefresh").title = currentLanguage === "es" ? "Actualizar dispositivos MIDI" : "Refresh MIDI devices";
+      document.getElementById("midiRefresh").setAttribute("aria-label", document.getElementById("midiRefresh").title);
+      if (midiAccessRef) refreshMIDIPorts();
       
       // Actualiza el mensaje final si se está mostrando
       const finalDiv = document.getElementById("finalMessage");
@@ -802,9 +842,7 @@ sampleScoresLabel: "Sample Scores:",
           console.log("Extrayendo eventos...");
           extractScoreEvents();
           addMeasureClickListeners();
-          if (navigator.requestMIDIAccess) {
-            navigator.requestMIDIAccess({ sysex: false }).then(onMIDISuccess);
-          }
+          connectMIDI();
         }, 1000);
       } catch (error) {
         console.error("Error al cargar/renderizar el MusicXML:", error);
@@ -1012,7 +1050,7 @@ sampleScoresLabel: "Sample Scores:",
           hand: "right",
           pendingRelease: false
         });
-        let adjustedVelocity = boostHand === "right" ? Math.min(127, velocity * rightBoostVolume) : velocity;
+        let adjustedVelocity = boostHand === "right" ? Math.max(1, Math.min(127, Math.round(velocity * rightBoostVolume))) : Math.max(1, Math.min(127, Math.round(velocity)));
         ev.rightHandPitches.forEach(midi => {
           if (midiOutput) midiOutput.send([0x90, midi, adjustedVelocity]);
         });
@@ -1025,7 +1063,7 @@ sampleScoresLabel: "Sample Scores:",
           hand: "left",
           pendingRelease: false
         });
-        let adjustedVelocity = boostHand === "left" ? Math.min(127, velocity * leftBoostVolume) : velocity;
+        let adjustedVelocity = boostHand === "left" ? Math.max(1, Math.min(127, Math.round(velocity * leftBoostVolume))) : Math.max(1, Math.min(127, Math.round(velocity)));
         ev.leftHandPitches.forEach(midi => {
           if (midiOutput) midiOutput.send([0x90, midi, adjustedVelocity]);
         });
@@ -1093,27 +1131,86 @@ sampleScoresLabel: "Sample Scores:",
       gameEnded = true;
     }
     
-    function onMIDISuccess(midiAccess) {
-      let foundOutput = false;
-      for (let output of midiAccess.outputs.values()) {
-        midiOutput = output;
-        document.getElementById("midiInfo").innerText =
-          translations[currentLanguage].midiInfo_noDetected.replace(
-            currentLanguage === 'es' ? "No detectado" : "Not detected",
-            output.name
-          );
+    function midiText(es,en) { return currentLanguage === "es" ? es : en; }
+    function midiStatus(text, error=false) {
+      const info=document.getElementById("midiInfo");
+      info.textContent=text; info.style.color=error?"#a40000":"#174e35";
+    }
+    function sendMIDITo(port, data) {
+      if (!port) return;
+      try { port.send(data); } catch (err) { console.warn("MIDI output:",err); }
+    }
+    function releaseSelectedOutput() {
+      if (midiGroupTimer !== null) { clearTimeout(midiGroupTimer); midiGroupTimer=null; }
+      midiBuffer.clear();
+      if (midiOutput) {
+        const notes=new Set(activeScoreEvents.flatMap(e=>e.scoreNotes));
+        notes.forEach(note=>sendMIDITo(midiOutput,[0x80,note,0]));
+        sendMIDITo(midiOutput,[0xB0,64,0]);
+        if (!localControlEnabled) sendMIDITo(midiOutput,[0xB0,122,127]);
+      }
+      activeScoreEvents=[]; activeTiedNotes.clear(); sustainPedalActive=false;
+    }
+    function selectMIDIOutput(port) {
+      if (midiOutput === port) return;
+      if (midiOutput) releaseSelectedOutput();
+      midiOutput=port||null;
+      if (midiOutput) {
+        midiStatus("");
         updateLocalControl();
-        foundOutput = true;
-        break;
-      }
-      if (!foundOutput) {
-        document.getElementById("midiInfo").textContent = translations[currentLanguage].midiInfo_noDetected;
-        document.getElementById("midiInfo").style.color = "red";
-      }
-      for (let input of midiAccess.inputs.values()) {
-        input.onmidimessage = handleMIDIMessage;
       }
     }
+    function refreshMIDIPorts() {
+      if (!midiAccessRef) return;
+      const outputs=Array.from(midiAccessRef.outputs.values()).filter(o=>o.state!=="disconnected");
+      const inputs=Array.from(midiAccessRef.inputs.values()).filter(i=>i.state!=="disconnected");
+      const select=document.getElementById("midiOutputSelect");
+      inputs.forEach(input=>{input.onmidimessage=handleMIDIMessage});
+      const oldId=midiOutput?.id;
+      let chosen=outputs.find(o=>String(o.id)===desiredOutputId)||null;
+      if (!chosen&&!selectedByUser) {
+        chosen=outputs.find(o=>String(o.id)===String(oldId))||
+          outputs.find(o=>!/red session|network session|midiweb|virtual|loopback|iac|session/i.test(o.name||""))||
+          outputs[0]||null;
+      }
+      select.replaceChildren();
+      const placeholder=document.createElement("option");placeholder.value="";
+      placeholder.textContent=outputs.length?midiText("Elegir salida…","Choose output…"):midiText("No detectado","Not detected");
+      select.append(placeholder);
+      outputs.forEach(port=>{
+        const option=document.createElement("option");option.value=String(port.id);option.textContent=port.name||String(port.id);select.append(option);
+      });
+      select.disabled=outputs.length===0;
+      select.value=chosen?String(chosen.id):"";
+      selectMIDIOutput(chosen);
+      if (!chosen) midiStatus(outputs.length?midiText("Selecciona tu piano","Select your piano"):midiText("Sin salida MIDI","No MIDI output"),true);
+      else if (!inputs.length) midiStatus(midiText("Sin entrada MIDI","No MIDI input"),true);
+      else if (document.getElementById("midiInfo").textContent!==translations[currentLanguage].midiInfo_notValid) midiStatus("");
+    }
+    function onMIDISuccess(access) {
+      if (midiAccessRef && midiAccessRef!==access) midiAccessRef.onstatechange=null;
+      midiAccessRef=access;
+      access.onstatechange=refreshMIDIPorts;
+      refreshMIDIPorts();
+    }
+    function connectMIDI(force=false) {
+      if (midiRequest) return midiRequest;
+      if (midiAccessRef&&!force) {refreshMIDIPorts();return Promise.resolve(midiAccessRef)}
+      if (!navigator.requestMIDIAccess) {
+        midiStatus(midiText("Abre en un navegador con MIDI","Open in a MIDI browser"),true);
+        return Promise.resolve(null);
+      }
+      midiRequest=Promise.resolve().then(()=>navigator.requestMIDIAccess({sysex:false}))
+        .then(access=>{onMIDISuccess(access);return access})
+        .catch(err=>{console.warn("MIDI access:",err);midiStatus(midiText("Permiso MIDI no disponible","MIDI permission unavailable"),true);return null})
+        .finally(()=>{midiRequest=null});
+      return midiRequest;
+    }
+    document.getElementById("midiOutputSelect").addEventListener("change",e=>{
+      desiredOutputId=e.target.value;selectedByUser=true;
+      refreshMIDIPorts();
+    });
+    document.getElementById("midiRefresh").addEventListener("click",()=>connectMIDI(true));
     
     function handleMIDIMessage(event) {
       let [command, data1, data2] = event.data;
@@ -1143,18 +1240,18 @@ sampleScoresLabel: "Sample Scores:",
         return;
       }
       
-      if (command === 0x90 && data2 > 0) {
+      if ((command & 0xF0) === 0x90 && data2 > 0) {
+        if (!midiOutput || !scoreEvents.length) return;
         midiBuffer.add(data1);
-        if (now - lastNoteTime > noteGroupingTime) {
-          setTimeout(() => {
-            if (midiBuffer.size > 0) {
-              checkUserInput(data2);
-            }
+        if (midiGroupTimer === null) {
+          midiGroupTimer=setTimeout(() => {
+            midiGroupTimer=null;
+            if (midiBuffer.size > 0) checkUserInput(data2);
           }, noteGroupingTime);
         }
         lastNoteTime = now;
       }
-      else if (command === 0x80 || (command === 0x90 && data2 === 0)) {
+      else if ((command & 0xF0) === 0x80 || ((command & 0xF0) === 0x90 && data2 === 0)) {
         activeScoreEvents.forEach(eventObj => {
           if (eventObj.physicalKeys.includes(data1)) {
             eventObj.physicalKeys = eventObj.physicalKeys.filter(n => n !== data1);
@@ -1181,6 +1278,17 @@ sampleScoresLabel: "Sample Scores:",
     }
     
     document.addEventListener("DOMContentLoaded", () => {
+      const header=document.getElementById("header"),controls=document.querySelector(".controls");
+      const updateHeaderHeight=()=>{
+        document.documentElement.style.setProperty("--midi-header-height",header.offsetHeight+"px");
+        document.documentElement.style.setProperty("--midi-controls-height",controls.offsetHeight+"px");
+      };
+      updateHeaderHeight();
+      if (typeof ResizeObserver!=="undefined") {
+        const observer=new ResizeObserver(updateHeaderHeight);observer.observe(header);observer.observe(controls);
+      }
+      window.addEventListener("resize",updateHeaderHeight);
+      connectMIDI();
       // Partitura por defecto
       fetch("https://cdn.jsdelivr.net/gh/rafgim/NUEVO@main/2Prelude%20in%20C%20Major.musicxml")
         .then(response => response.text())
