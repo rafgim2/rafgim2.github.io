@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="theme-color" content="#10171c">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Dream It 2.0: toca archivos MIDI con tu piano</title>
 <link rel="canonical" href="https://rafgim2.github.io/dreamit.html">
 <meta name="description" content="Conecta un teclado MIDI al navegador y toca cualquier obra nota a nota, a tu ritmo y con tus propios matices, sin tener que acertar las teclas.">
@@ -275,6 +277,79 @@ body {
       #midiInfo{max-width:40vw;}
       #scoreboard {font-size:.8rem;padding:6px;}
     }
+/* Piano Dream Apps · Rafael Gimeno — shared portfolio visual identity. */
+:root{color-scheme:dark;--rg-bg:#10171c;--rg-panel:#1a2228;--rg-panel2:#223139;--rg-fg:#f2ece0;--rg-muted:#c2c6c3;--rg-gold:#d8b98b;--rg-red:#b74e49;--rg-line:#d8b98b38;--rg-good:#a8ddbc;--rg-bad:#ffb5a8}
+*{box-sizing:border-box}
+html{background:var(--rg-bg);color:var(--rg-fg);scrollbar-color:#b69c73 var(--rg-bg)}
+body{margin:0;color:var(--rg-fg);font:15px/1.48 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at 86% 0%,#26323a 0,transparent 46%),radial-gradient(ellipse at 12% 90%,#b74e4915,transparent 42%),var(--rg-bg)}
+button,label[for],select{font:inherit}
+button,select{max-width:100%}
+button:focus-visible,select:focus-visible,label:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+button:disabled,select:disabled{opacity:.55;cursor:not-allowed}
+select{background:var(--rg-panel);color:var(--rg-fg);border:1px solid var(--rg-line);border-radius:8px;padding:8px 10px}
+select option{background:var(--rg-panel);color:var(--rg-fg)}
+@media(prefers-reduced-motion:reduce){button,select,a{transition:none!important}}
+
+body{zoom:1;min-height:100vh}
+#header{padding:14px clamp(12px,3vw,34px) 12px;background:linear-gradient(130deg,#1e2c32,#182127 70%);border-bottom:1px solid var(--rg-line);box-shadow:0 4px 18px #0003}
+#header h1{font:normal clamp(32px,4vw,52px)/1.05 Georgia,serif;color:var(--rg-fg);letter-spacing:-.045em;margin:0 110px 6px;text-decoration:none}
+#header h1::before{content:"PIANO DREAM APPS";font:650 10px/1.4 system-ui,sans-serif;letter-spacing:.16em;color:var(--rg-gold);display:block;margin:0 0 5px}
+#langSwitcher{top:12px;right:clamp(12px,3vw,34px);display:flex;gap:4px;border:1px solid var(--rg-line);border-radius:99px;padding:3px}
+#langSwitcher button{padding:4px;margin:0;display:grid;place-items:center}
+#langSwitcher img{width:25px;height:25px}
+#helpContainer{right:clamp(12px,3vw,34px);top:56px}
+#btnHelp,.middle-control button,#toggleLocal,#midiRefresh{background:var(--rg-panel2);color:var(--rg-fg);border:1px solid var(--rg-line);border-radius:99px;padding:7px 11px;font:650 12px/1.3 system-ui,sans-serif;min-height:34px;cursor:pointer}
+#btnHelp{margin:0}
+#header .subheader{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);align-items:end;gap:12px;margin:10px 0 0}
+.left-side,.center-side,.right-side{min-width:0}
+.center-side{position:static;transform:none;margin:0;color:var(--rg-muted);font:13px/1.4 system-ui,sans-serif;text-align:center}
+.center-side a{color:var(--rg-gold)!important;font:italic 13px Georgia,serif}
+.center-side #sampleScores{width:min(100%,285px);max-width:100%;color:var(--rg-fg)}
+.right-side{margin:0;font:13px/1.4 system-ui,sans-serif;color:var(--rg-muted)}
+#midiOutputLabel{font-size:10px;letter-spacing:.07em;color:var(--rg-gold);font-weight:650}
+#midiOutputSelect{width:min(100%,220px);min-width:0;color:var(--rg-fg);background:var(--rg-panel);border:1px solid var(--rg-line);border-radius:8px;padding:6px 8px}
+#midiRefresh{min-height:33px;width:35px;border-radius:8px;padding:4px}
+#midiInfo{max-width:100%;font-size:.72rem;color:var(--rg-muted);min-height:1em}
+#midiInfo[style*="color"]{color:var(--rg-good)!important}
+#midiInfo[style*="164, 0, 0"],#midiInfo[style*="red"]{color:var(--rg-bad)!important}
+#midiDiagnostics{color:var(--rg-muted)!important}
+#scoreboard{background:#274736;color:#e3f4ea;border:1px solid #79b39159;border-radius:8px;width:fit-content;max-width:100%;font:650 clamp(11px,1.4vw,14px)/1.35 system-ui,sans-serif;padding:9px 12px;letter-spacing:.015em}
+#scoreboard[style*="green"]{background:#315c45!important}
+#scoreboard[style*="red"]{background:#74382f!important;color:#ffe5de}
+.controls{height:auto;min-height:58px;background:#1a2228;border-bottom:1px solid var(--rg-line);display:flex;flex-wrap:wrap;gap:8px;padding:8px clamp(12px,2.4vw,24px);justify-content:space-between}
+.left-control,.right-control{position:static;flex:0 1 auto;min-width:0}
+.middle-control{flex:1 1 540px;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.middle-control button{margin:0;padding:7px 10px}
+.middle-control span{font-size:11px;color:var(--rg-muted);line-height:1.3;margin:0 1px}
+.middle-control select{font-size:12px;max-width:100%;margin:0;padding:6px 7px;background:var(--rg-panel2)}
+.boostContainer{margin:0;gap:4px}
+.middle-control .miniBoost{background:#10171c;padding:4px 7px;min-width:27px}
+#fileLabel{display:block;color:#152023;background:var(--rg-gold);border:1px solid var(--rg-gold);font:750 12px/1.3 system-ui,sans-serif;border-radius:99px;padding:10px 13px;text-align:center}
+#fileLabel:hover{background:#f2ece0}
+#toggleLocal{margin:0}
+.middle-control button:hover,#btnHelp:hover,#midiRefresh:hover,#toggleLocal:hover{border-color:var(--rg-gold)}
+/* Keep the software's success/failure feedback, in accessible brand tones. */
+#header h1[style*="color: green"]{color:var(--rg-good)!important}
+#header h1[style*="color: red"]{color:var(--rg-bad)!important}
+#header h1[style*="0, 0, 139"]{color:var(--rg-fg)!important}
+#btnHelp[style*="dodgerblue"],.middle-control button[style*="dodgerblue"]{background:var(--rg-panel2)!important}
+#btnHelp[style*="green"],.middle-control button[style*="green"],#toggleLocal[style*="green"]{background:#315c45!important;color:#e3f4ea}
+#toggleLocal[style*="red"]{background:#74382f!important;color:#ffe5de}
+#header[style*="0, 0, 139"],.controls[style*="0, 0, 139"],#score[style*="0, 0, 139"]{border-color:var(--rg-line)!important}
+body[style*="204, 255, 204"]{background:radial-gradient(ellipse at top,#234537,transparent 65%),var(--rg-bg)}
+body[style*="255, 204, 204"]{background:radial-gradient(ellipse at top,#58332f,transparent 65%),var(--rg-bg)}
+#score{border:2px solid var(--rg-line);margin-top:calc(var(--midi-header-height,140px) + var(--midi-controls-height,60px) + 12px);background:white;box-shadow:0 12px 32px #0006;border-radius:6px;min-height:600px;transform:scale(.9)}
+#helpOverlay,#finalMessage{background:linear-gradient(150deg,#25323a,#182127);border:1px solid var(--rg-gold);border-radius:10px 10px 30px 10px;color:var(--rg-fg);box-shadow:0 16px 70px #000a;padding:clamp(18px,4vw,30px);max-height:85vh;overflow-y:auto}
+#helpOverlay{font:14px/1.5 system-ui,sans-serif;width:min(calc(100% - 28px),540px)}
+#finalMessage{font:clamp(19px,4vw,30px)/1.25 Georgia,serif;width:min(calc(100% - 28px),600px)}
+#helpOverlay a{color:var(--rg-gold)}
+@media(max-width:1100px){.controls{justify-content:center;padding-block:6px;gap:6px}.middle-control{flex:0 1 auto}}
+@media(max-width:650px){#header{padding:8px 10px 9px}#header h1{font-size:clamp(26px,7vw,37px);text-align:left;margin:1px 78px 12px 0}#header h1::before{font-size:8px;margin-bottom:3px}#langSwitcher{right:8px;top:3px;padding:2px}#langSwitcher img{width:20px;height:20px}#langSwitcher button{padding:2px}#helpContainer{top:34px;right:8px}#btnHelp{padding:5px 10px;min-height:25px;font-size:11px}#header .subheader{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:7px;margin:5px 0 0}.center-side{grid-row:1;grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1px 6px;text-align:left}.center-side a{grid-column:1/-1;font-size:11px}.center-side br{display:none}.center-side label{margin:0!important;font-size:10px!important}.center-side #sampleScores{padding:5px 6px;width:100%;font-size:11px!important}.right-side{text-align:right;font-size:11px}#midiOutputLabel{font-size:9px}#midiOutputSelect{width:100%;font-size:11px;min-width:0;padding:6px}#scoreboard{font-size:11px;padding:6px 7px}#midiInfo{max-width:100%;font-size:10px}#midiDiagnostics{font-size:10px!important}#fileLabel{padding:7px 11px;font-size:11px}.controls{gap:4px;padding:6px 5px}.middle-control{gap:4px;order:3;flex:1 0 100%}.middle-control button,#toggleLocal{padding:6px 8px;min-height:30px;font-size:11px}.middle-control .miniBoost{padding:4px 6px;min-width:25px}.middle-control span{font-size:10px;max-width:125px}.middle-control select{font-size:11px;padding:4px 5px}.boostContainer{gap:3px}#score{width:96%;transform:scale(1);min-height:350px}}
+@media(max-height:500px) and (min-width:651px){#header{padding:6px 14px}#header h1{font-size:30px;line-height:1;margin-bottom:2px}#header h1:before{font-size:8px;margin-bottom:2px}#header .subheader{margin-top:4px;gap:8px}#langSwitcher{top:5px}#langSwitcher img{width:20px;height:20px}#helpContainer{top:36px}#btnHelp{min-height:25px;padding:4px 8px}#header #scoreboard{padding:5px 8px}.controls{padding:4px;gap:5px;min-height:38px}.middle-control button,#toggleLocal{min-height:28px;padding:4px 7px;font-size:11px}#fileLabel{padding:6px 8px;font-size:11px}}
+
+
+/* Keep the existing Help toggle reachable, including when a long help panel needs to scroll. */
+#helpOverlay{top:calc(var(--midi-header-height,140px) + 10px);transform:translateX(-50%);max-height:calc(100vh - var(--midi-header-height,140px) - 24px);max-height:calc(100dvh - var(--midi-header-height,140px) - 24px)}
 </style>
 </head>
 <body>
