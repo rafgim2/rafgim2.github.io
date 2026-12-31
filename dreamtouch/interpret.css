@@ -21,3 +21,13 @@
 #dt-mode-summary{max-width:390px;margin:0 0 12px;color:var(--dt-ui-soft,#e4edf9);font-size:13px;line-height:1.45;text-align:center;padding:0 8px}
 #dt-mode-summary:empty{display:none}
 #dt-take-rating{max-width:100%}
+
+/* Dream Apps — personal interpretation report in the portfolio palette. */
+#dt-take-rating{background:linear-gradient(150deg,#223139,#1a2228);color:#f2ece0;border:1px solid #d8b98b59;border-radius:10px 10px 26px 10px;box-shadow:0 12px 30px #0005}
+#dt-take-rating h2{color:#f2ece0;font:normal clamp(22px,5.3vw,28px)/1.15 Georgia,serif}
+#dt-take-plain,#dt-take-about{color:#c2c6c3}
+.dt-take-shell{fill:#34434a;stroke:#d8b98b75}
+.dt-take-fill{fill:#e2c18f;stroke:#795c37}
+.dt-take-number{color:#d8b98b}.dt-take-number small{color:#c2c6c3}
+.dt-take-track{background:#d8b98b21}.dt-take-track i{background:#d8b98b}
+#dt-take-tip{color:#f2ece0;border-color:#d8b98b38}
