@@ -520,3 +520,55 @@ body.classic.school-mode #startAlias,body.classic.school-mode #playerName{backgr
 #select .level:not(.done):not(.not-earned):not(.learn-completed) .mark{color:#c1cfdb!important}
 body.classic #select .level:not(.done):not(.not-earned):not(.learn-completed) .mark{color:#e1caa4!important}
 body.classic #select .level.learn-completed .original-number{background-image:none!important;mask:var(--level-icon) left center/contain no-repeat;-webkit-mask:var(--level-icon) left center/contain no-repeat}
+
+/* v68: a dedicated final ceremony, with two independently contained visual objects. */
+#graduation{background:radial-gradient(ellipse at 50% 40%,#203a55 0%,#070f20 53%,#040811 100%);overflow:auto;isolation:isolate;padding:clamp(8px,2vh,20px)}
+body.classic #graduation{background:radial-gradient(ellipse at 50% 40%,#81552e 0%,#2b1b10 53%,#140d08 100%)}
+#graduation::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 12% 18%,#ffdb8d 0 1px,transparent 3px),radial-gradient(circle at 83% 24%,#fff5b4 0 2px,transparent 4px),radial-gradient(circle at 18% 82%,#ffdb8d 0 2px,transparent 5px),radial-gradient(circle at 88% 73%,#fff5b4 0 1px,transparent 4px);opacity:.85}
+#graduation .celebration{z-index:0}
+#graduation .finale-card{position:relative;z-index:1;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto 4px;gap:clamp(6px,1.5vh,15px);width:min(94vw,900px);max-height:calc(100dvh - clamp(16px,4vh,40px));height:min(91dvh,740px);padding:clamp(10px,2.4vw,27px);overflow:hidden;background:radial-gradient(ellipse at 50% 32%,#284b64f5,#0b2031fa 70%);border:2px solid #f8de93;border-radius:22px;box-shadow:0 0 32px #ffda7c65,inset 0 0 0 3px #ffd77c2e,inset 0 0 25px #ffda7c13;color:#fff4d1}
+body.classic #graduation .finale-card{background:radial-gradient(ellipse at 50% 32%,#77512cfa,#362111fc 72%);box-shadow:0 0 35px #ffda7c85,inset 0 0 0 3px #ffd77c3e,inset 0 0 30px #ffda7c19}
+.finale-heading{min-height:0;text-align:center}.finale-kicker{font-size:clamp(9px,1.25vw,14px);color:#f9da8d;letter-spacing:.13em;font-weight:850}.finale-kicker span{color:#fff2b0;text-shadow:0 0 11px #ffcc64}
+#graduation .finale-heading h2{color:#fff4d1;font-size:clamp(24px,5.3vh,53px);line-height:1.04;letter-spacing:-.03em;margin:5px 0 3px;text-shadow:0 2px 6px #000b,0 0 24px #fbc86d60}
+#graduation .finale-heading p{margin:0;color:#ffdf92;font-size:clamp(12px,2.4vh,22px);font-weight:600}
+.finale-stage{position:relative;display:grid;grid-template-columns:1fr 1.1fr;align-items:center;justify-items:center;gap:clamp(4px,2vw,24px);min-height:0;width:100%;isolation:isolate}
+.finale-knight,.finale-diploma-scene{position:relative;width:100%;height:100%;min-height:0;display:grid;place-items:center;isolation:isolate}
+.finale-knight img{position:relative;z-index:2;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 10px 8px #0008);min-height:0}
+.knight-halo{position:absolute;z-index:0;inset:0 8% 0;border-radius:50%;background:radial-gradient(ellipse,#ffdf8773,#ffb95718 60%,transparent 73%);animation:finale-halo 3.8s ease-in-out infinite alternate}
+.knight-platform{position:absolute;z-index:1;width:90%;height:10%;bottom:3%;border:2px solid #ffe4a0;border-radius:50%;background:radial-gradient(ellipse,#eabf7348,#814c3020);box-shadow:0 0 20px #ffc55b88,inset 0 0 16px #ffcc5355}
+@keyframes finale-halo{to{opacity:.55;transform:scale(.92)}}
+.finale-diploma-scene{perspective:900px;container-type:size}
+.finale-diploma{--paper:#ffe6ad;position:relative;height:min(94cqh,77cqw);aspect-ratio:1.29;max-width:96%;transform-style:preserve-3d;animation:finale-diploma-spin 6.7s ease-in-out infinite;filter:drop-shadow(0 7px 12px #0008)}
+.diploma-face{position:absolute;inset:0;border:4px solid #b17a2e;border-radius:8px;display:grid;place-items:center;padding:clamp(4px,1vw,12px);background:repeating-linear-gradient(45deg,#c59b4c08 0 3px,transparent 3px 8px),radial-gradient(ellipse at center,#fff5d6,#f3d69a);color:#69421f;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:inset 0 0 0 2px #f8cf70,0 0 15px #f4cf7899}
+.diploma-back{transform:rotateY(180deg);background:radial-gradient(ellipse,#fff5d6,#eac383)}
+.diploma-inner{width:100%;height:100%;min-width:0;min-height:0;border:1px solid #b27b32;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(1px,1cqh,6px);padding:3%;text-align:center;position:relative;overflow:hidden}
+.diploma-ornament{color:#9e691f;font-size:clamp(9px,4.7cqw,20px);line-height:1.05}.diploma-overline{font-size:clamp(7px,3.8cqw,14px);font-weight:850;letter-spacing:.13em}.diploma-inner strong{font-family:Georgia,serif;font-size:clamp(13px,8cqw,38px);line-height:.98;color:#614019;font-weight:800}.diploma-name{font-family:Georgia,serif;font-size:clamp(9px,4.1cqw,17px);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic}.diploma-name:empty{display:none}.diploma-award{font-size:clamp(7px,3.7cqw,15px);font-weight:750}.diploma-seal{flex-shrink:0;display:grid;place-items:center;width:clamp(14px,12cqh,44px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff2a1,#d29b33 62%,#8f5f1a);border:2px double #8e5b16;color:#774315;font-size:clamp(9px,7cqh,24px);box-shadow:0 2px 2px #65442570}
+@keyframes finale-diploma-spin{0%,18%{transform:rotateY(-12deg) rotateZ(-3deg)}50%,65%{transform:rotateY(180deg) rotateZ(3deg)}91%,100%{transform:rotateY(348deg) rotateZ(-3deg)}}
+.finale-achievements{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(4px,1.2vw,10px)}
+.finale-achievements>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:clamp(4px,1vh,10px);border:1px solid #82ffae;border-radius:10px;background:linear-gradient(135deg,#21643a,#153127);box-shadow:inset 0 0 12px #50ee7a33,0 0 8px #4fff8750;color:#d4ffe3;font-size:clamp(11px,1.7vw,17px);white-space:nowrap}
+.finale-achievements b{font-size:clamp(17px,3vh,29px);line-height:1}
+#graduation .finale-footer{position:static;width:auto;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:clamp(4px,1vw,10px);font:inherit;letter-spacing:normal;color:#e8c98d}
+#graduation .finale-footer .primary{background:linear-gradient(135deg,#fff1ad,#d1a755);color:#35230f;padding:clamp(7px,1.2vh,12px) clamp(10px,2vw,24px);font-size:clamp(12px,2.3vh,18px)}
+#graduation .finale-footer span{font-size:clamp(9px,1.7vh,13px)}
+#graduationSound[hidden]{display:none!important}
+#graduation .finale-countdown{height:4px;border-radius:4px;background:#ffe49e38;overflow:hidden}
+.finale-countdown i{display:block;width:100%;height:100%;background:#ffe5a0;box-shadow:0 0 8px #ffc969;transform-origin:left;animation:finale-time 13.5s linear forwards;animation-play-state:paused}
+#graduation.open .finale-countdown i{animation-play-state:running}
+@keyframes finale-time{to{transform:scaleX(0)}}
+@media(orientation:portrait){#graduation .finale-card{height:min(87dvh,670px);grid-template-rows:auto minmax(0,1fr) auto auto 4px}.finale-stage{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:4px}.finale-knight img{max-width:75%}.knight-halo{inset:0 26%}.knight-platform{width:58%}.finale-diploma{height:min(91cqh,72cqw)}.finale-diploma-scene{width:90%}.diploma-inner strong{font-size:clamp(14px,6.7cqw,32px)}.diploma-overline,.diploma-award{font-size:clamp(8px,3.2cqw,14px)}.diploma-ornament{font-size:clamp(9px,4cqw,18px)}#graduation .finale-footer{flex-direction:column;gap:5px}}
+@media(max-height:430px) and (orientation:landscape){#graduation .finale-card{height:94dvh;padding:8px 14px;gap:5px}.finale-kicker{font-size:10px}#graduation .finale-heading h2{font-size:25px}#graduation .finale-heading p{font-size:13px}.diploma-inner strong{font-size:clamp(13px,6cqh,23px)}.diploma-inner{gap:1px}.diploma-ornament,.diploma-overline,.diploma-award,.diploma-name{font-size:clamp(7px,4.2cqh,11px)}.diploma-seal{width:clamp(15px,13cqh,24px)}.finale-achievements>div{flex-direction:row;gap:8px;padding:4px}.finale-achievements b{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.finale-diploma,.knight-halo{animation:none}.finale-diploma{transform:rotateZ(-2deg)}}
+/* Compact Simon timing and live estimated rank, tucked into the existing footer. */
+#memoryLive[hidden]{display:none!important}
+#play.memory-live .roundFoot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);align-items:end;gap:6px;z-index:5}
+#play.memory-live #roundProgress{justify-self:start;line-height:1.15}
+#play.memory-live #goal{justify-self:end;text-align:right;white-space:normal;line-height:1.15}
+#memoryLive{justify-self:center;align-self:end;min-width:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 9px;padding:4px 8px;border:1px solid #6be4ff45;background:#081b2dc9;color:#b9e8f5;border-radius:8px;font-size:clamp(10px,1.25vw,14px);line-height:1.12;text-align:center;pointer-events:none;font-variant-numeric:tabular-nums}
+#memoryLive .memory-time{white-space:nowrap}#memoryElapsed{color:#e5faff}#memoryPosition{font-weight:750;color:#c5f5ff;white-space:nowrap}
+body.classic #memoryLive{background:#3a2618dc;border-color:#efce8077;color:#e3c28d}body.classic #memoryElapsed,body.classic #memoryPosition{color:#fff1cf}
+@media(max-width:550px){#memoryLive{flex-direction:column;gap:2px;padding:3px 5px;font-size:10px}#play.memory-live .roundFoot{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}}
+.finale-diploma{filter:none}
+#graduation .finale-stage>.celebration{position:absolute;inset:0;z-index:0}
+#graduation .finale-stage>.finale-knight,#graduation .finale-stage>.finale-diploma-scene{z-index:1}
+@media(orientation:portrait){#graduation .finale-card{height:min(92dvh,740px)}#graduation .finale-heading h2{font-size:clamp(25px,8vw,39px)}}
+@media(max-height:430px) and (orientation:landscape){.diploma-inner strong{font-size:clamp(17px,12cqh,29px)}.diploma-inner{gap:2px}.diploma-ornament,.diploma-overline,.diploma-award,.diploma-name{font-size:clamp(8px,5.3cqh,13px)}}
