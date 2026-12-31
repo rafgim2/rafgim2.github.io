@@ -244,7 +244,7 @@ const detailPatterns={
 };
 function faqKind(q){if(matches(q,detailPatterns.example))return 'example';if(matches(q,detailPatterns.rules))return 'rules';if(matches(q,detailPatterns.modes))return 'modes';return '';}
 const catalogDurationWords=['cuanto dura','cuanta duracion','duracion','tiempo total','cuantas horas','cuantos minutos','cuanto tiempo de musica','cuanta musica','horas de musica','minutos de musica','duracion total','how long','duration','how many hours','how many minutes','combien de temps','combien d heures','duree','quanto dura','durata','quante ore','wie lange','dauer','wie viele stunden','多長','時長','多少小時','多久'];
-const countWords=['cuantas canciones','cuantos temas','cuantas obras','cuantas piezas','cuantas pistas','cuantos discos','cuantos albumes','cuantos lanzamientos','cuantos singles','cuantos sencillos','cuanta musica','cantidad de musica','how many tracks','how many songs','how many albums','how many singles','combien de morceaux','combien de titres','combien de chansons','combien d albums','quante canzoni','quanti brani','quanti album','wie viele titel','wie viele lieder','wie viele alben','多少首','幾首','多少張專輯'];
+const countWords=['cuantas composiciones originales','cuantas composiciones','cuantas obras originales','how many original compositions','how many compositions','combien de compositions','quante composizioni','wie viele kompositionen','多少首原創','cuantas canciones','cuantos temas','cuantas obras','cuantas piezas','cuantas pistas','cuantos discos','cuantos albumes','cuantos lanzamientos','cuantos singles','cuantos sencillos','cuanta musica','cantidad de musica','how many tracks','how many songs','how many albums','how many singles','combien de morceaux','combien de titres','combien de chansons','combien d albums','quante canzoni','quanti brani','quanti album','wie viele titel','wie viele lieder','wie viele alben','多少首','幾首','多少張專輯'];
 const singleWords=['sencillos','singles','ultimos lanzamientos','ultimos temas','ultimas canciones','latest releases','recent singles','latest singles','derniers titres','dernieres sorties','ultime uscite','ultimi singoli','neueste singles','neueste veroffentlichungen','單曲','最新發行'];
 function catalogResponse(q){
  const duration=matches(q,catalogDurationWords),count=matches(q,countWords), isSpotify=matches(q,['spotify','discografia','discography','discographie','diskografie','唱片','專輯']);
@@ -253,7 +253,7 @@ function catalogResponse(q){
  const dreamFire=matches(q,['dream fire','dream fuego']);
  if(dreamFire)return result(tr('dreamFire'),[catalogLink,section(0)],{type:'music'});
  if(matches(q,['broken note'])&&matches(q,['dream 3','dream numero 3','dream n 3','dream number 3','version','versiones','nueva grabacion']))return result(tr('brokenVersions'),[catalogLink,section(0)],{type:'music'});
- if(duration&&album&&!matches(q,['dream 7','dream 14','dream numero 7','dream numero 14','dreams ar']))return result(tr('albumDuration'),[catalogLink,section(0)],{type:'music'});
+ if((duration||count)&&album&&!matches(q,['dream 7','dream 14','dream numero 7','dream numero 14','dreams ar']))return result(tr('albumDuration'),[catalogLink,section(0)],{type:'music'});
  if(singles&&!matches(q,['ultimo lanzamiento','ultima cancion'])){
    const all=matches(q,['todos','todas','lista','list','all','tous','tutte','alle','所有','全部']);
    return result(tr(all?'allSingles':'singles'),[catalogLink,section(0)],{type:'music'});
