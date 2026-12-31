@@ -397,7 +397,7 @@ function recommendation(q){
   {words:['entrenamiento auditivo','oido musical','reconocer sonidos','ear training','ear','education de l oreille','orecchio','gehortraining','聽力','聽音'],names:['DreamPitch','Solfa Sprint']},
   {words:['matices','dinamica','dinamicas','intensidad','dynamics','nuances','dynamik','力度'],names:['DreamDynamics']},
   {words:['improvisar','improvisacion','improvise','improvisation','improvvisare','improvisieren','即興'],names:['DreamJazz']},
-  {words:['sin saber tocar','sin saber piano','sin equivocarme','sin errores','sin saber musica','without knowing','without wrong notes','sans savoir jouer','senza saper suonare','ohne klavierkenntnisse','不會彈琴'],names:['Dream IT 1.0','Dream IT 2.0','DreamTouch']},
+  {words:['sin saber notas','sin conocer notas','sin conocimientos musicales','sin conocimientos de piano','no se tocar','no se musica','sin saber tocar','sin saber piano','sin equivocarme','sin errores','sin saber musica','without knowing','without wrong notes','sans savoir jouer','senza saper suonare','ohne klavierkenntnisse','不會彈琴'],names:['Dream IT 1.0','Dream IT 2.0','DreamTouch']},
   {words:['sin piano','sin teclado midi','teclado de ordenador','without a piano','computer keyboard','sans piano','senza pianoforte','ohne klavier','沒有鋼琴'],names:['DreamKeyboard','DreamTouch']},
   {words:['memoria','memory','memoire','memoria musicale','gedachtnis','記憶'],names:['MultiMusic']},
   {words:['coordinacion','simultaneidad','acordes juntos','synchronization','coordination','synchronisation','coordinazione','koordination','協調'],names:['DreamSync']},
@@ -529,7 +529,7 @@ function respond(raw){
  if(matches(q,['puedo jugar solo','jugar sola','jugar solo','jugar individual','un solo jugador','sin amigos','sin nadie','solo en casa','play alone','single player','solo play']))return result(tr('solo'),['MultiMusic','Note-Link','Multi-Fast','Rebote Flip'].map(n=>findEntry(n,'games')?.link).concat(section(2)),{type:'games'});
  if(matches(q,['jugar desde el movil','juegos para el movil','juegos para ipad','desde el telefono','juegos en iphone','games on my phone','play on my tablet']))return result(tr('mobile'),[section(2),section(1)]);
  if(matches(q,['quien ha hecho la web','quien ha creado la web','quien ha desarrollado los juegos','quien hizo estas aplicaciones','quien es el creador','who made the website','who created the games']))return result(tr('creator'),[section(3)]);
- const recommended=recommendation(q);if(recommended&&(intent==='recommend'||intent==='purpose'||intent==='how'||matches(q,['quiero','necesito','busco','me gustaria','i want','i need','i m looking','je veux','voglio','ich mochte','我想'])))return recommended;
+ const recommended=recommendation(q);if(recommended&&(intent==='recommend'||intent==='purpose'||intent==='how'||matches(q,['quiero','necesito','busco','me gustaria','se puede','puedo aprender','puedo tocar','puedo practicar','i want','i need','i m looking','je veux','voglio','ich mochte','我想'])))return recommended;
  if(matches(q,patterns.midi)){
    const a=entries().filter(e=>['Dream IT 1.0','Dream IT 2.0','DreamSync','DreamDynamics','DreamJazz'].includes(e.title));
    return result(tr('midiIntro'),[section(1),...a.map(e=>e.link)],{type:'apps'});
