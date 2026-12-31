@@ -19,7 +19,7 @@ const isAndroid=!isQuest&&/Android/i.test(ua);
 const isMobile=!isQuest&&(isIOS||isAndroid||navigator.userAgentData?.mobile===true);
 const questSpace=()=>kind==='xr'&&isQuest;
 let renderer,scene,camera,root,ui,decor,session,stream,ref,orientation=null,orientationZero=null,lastOrientation=null,orientationEnabled=false,needCenter=true,kind='',signature='',cards=[],texts=[],objects=[],effects=[],controllers=[],hands=[],last=0,rankPage=0,rowSignature='',roundNodes=[],uiKey='',frontScale=1,compact=false,fitWidth=1.6,starting=false,epoch=0,frameNo=0,attackShown=false,previousWin=false;
-let ambientTheme='',ambientPieces=[];
+let ambientTheme='',ambientPieces=[],arSizeObserver=null;
 const raycaster=new T.Raycaster(),p=new T.Vector3(),q=new T.Quaternion(),m=new T.Matrix4(),v=new T.Vector3(),forward=new T.Vector3(0,0,-1);
 const time=()=>performance.now();
 const color=()=>game.state().edition==='classic'?'#ffcf84':'#76eaff', classic=()=>game.state().edition==='classic';
@@ -55,8 +55,25 @@ function setupRenderer(){
  scene.add(new T.HemisphereLight(0xebf8ff,0x645d56,2.4));const light=new T.DirectionalLight(0xffffff,3);light.position.set(2,5,4);scene.add(light);
  resize();center();
 }
-function resize(){if(!renderer||kind==='xr')return;const w=layer.clientWidth||innerWidth,h=layer.clientHeight||innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);const width=calcWidth();if(Math.abs(width-fitWidth)>.04){fitWidth=width;signature=''}}
-function calcWidth(){const aspect=(layer.clientWidth||innerWidth)/(layer.clientHeight||innerHeight);return compact?Math.max(.69,Math.min(1.42,2*1.72*Math.tan(31*Math.PI/180)*aspect*.85)):questSpace()?2.15:1.62}
+// Fit the 3D viewport to the unobstructed area between the actual overlay bars.
+// Pointer coordinates already use the canvas rectangle, so interaction and
+// rendering stay aligned when a foldable rotates or the browser chrome changes.
+function layoutAspect(){return kind==='xr'?(layer.clientWidth||innerWidth)/(layer.clientHeight||innerHeight):camera?.aspect||((layer.clientWidth||innerWidth)/(layer.clientHeight||innerHeight))}
+function landscapeAR(){return !questSpace()&&(layer.clientWidth||innerWidth)>1.30*(layer.clientHeight||innerHeight)}
+function narrowAR(){return !questSpace()&&!landscapeAR()&&(layer.clientWidth||innerWidth)<350}
+function resize(){
+ if(!renderer)return;
+ if(kind!=='xr'){
+  const rect=layer.getBoundingClientRect(),uiBar=$('#ar-mobile-ui'),topBar=uiBar.querySelector('.ar-mobile-top'),bottomBar=uiBar.querySelector('.ar-mobile-bottom'),cs=getComputedStyle(uiBar),top=Math.max(0,topBar.getBoundingClientRect().bottom-rect.top+3),bottom=getComputedStyle(bottomBar).visibility==='hidden'?Math.max(3,Number.parseFloat(cs.paddingBottom)||0):Math.max(4,rect.bottom-bottomBar.getBoundingClientRect().top+3);
+  const left=Math.max(0,Number.parseFloat(cs.paddingLeft)||0),right=Math.max(0,Number.parseFloat(cs.paddingRight)||0),w=Math.max(1,rect.width-left-right),h=Math.max(1,rect.height-top-bottom);
+  Object.assign(canvas.style,{top:top+'px',left:left+'px',right:'auto',bottom:'auto',width:w+'px',height:h+'px'});camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+ }else if(!questSpace()){
+  // The actual XR renderer owns the framebuffer; only recalculate the layout.
+  Object.assign(canvas.style,{top:'',left:'',right:'',bottom:'',width:'',height:''});
+ }
+ const width=calcWidth();if(Math.abs(width-fitWidth)>.009){fitWidth=width;signature=''}
+}
+function calcWidth(){if(questSpace())return 2.15;const aspect=layoutAspect();return Math.max(.25,Math.min(landscapeAR()?4.8:1.50,2*1.62*Math.tan(31*Math.PI/180)*aspect*.88))}
 // DeviceOrientation coordinates are fixed to the hardware, not the current
 // screen orientation (W3C Z-X'-Y'' rotation). Use the camera's physical optical
 // axis and Earth's up direction so Safari's portrait/landscape roll cannot
@@ -96,7 +113,7 @@ async function launch(which){
    addEventListener('deviceorientation',orientationHandler,true);
   }
   layer.hidden=false;chooser.hidden=true;document.body.classList.add('ar-active');AR.active=true;AR.entering=false;AR.mode=which;fitWidth=calcWidth();
-  setupRenderer();document.fonts?.load('65px "Noto Music"').then(()=>{signature=''}).catch(()=>{});window.addEventListener('resize',resize);
+  setupRenderer();document.fonts?.load('65px "Noto Music"').then(()=>{signature=''}).catch(()=>{});window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);if(window.ResizeObserver){arSizeObserver=new ResizeObserver(()=>{if(AR.active&&renderer)resize()});for(const el of [layer,$('.ar-mobile-top'),$('.ar-mobile-bottom')])if(el)arSizeObserver.observe(el)}
   $('#ar-mobile-ui').hidden=which==='xr';$('#ar-mode-label').textContent=which==='preview'?'VISTA 3D · SIN CÁMARA':'AR · CÁMARA';$('#ar-help').textContent=which==='camera'?'Pulsa las piezas. En iPhone, la posición es relativa a la cámara.':'Pulsa las piezas para probar la mecánica.';
   if(which==='xr'){
    renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');
@@ -115,7 +132,7 @@ async function stop(keepChooser=false,fromXR=false){
  ++epoch;let old=session;session=null;if(old){old.removeEventListener('select',selectXR);old.removeEventListener('visibilitychange',visibilityXR);old.removeEventListener('end',onSessionEnd);if(!fromXR)try{await old.end()}catch{}}
  if(renderer){renderer.setAnimationLoop(null);if(ui)resetLayer();if(decor)for(const child of [...decor.children])safeDispose(child);ambientTheme='';ambientPieces=[];if(scene)scene.traverse(o=>{if(o.userData.arOwn&&o.parent===scene){o.geometry?.dispose();o.material?.dispose()}});renderer.dispose();renderer=null}
  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();video.srcObject=null;video.hidden=true;
- removeEventListener('deviceorientation',orientationHandler,true);removeEventListener('resize',resize);canvas.removeEventListener('pointerup',pointerSelect);
+ removeEventListener('deviceorientation',orientationHandler,true);removeEventListener('resize',resize);window.visualViewport?.removeEventListener('resize',resize);arSizeObserver?.disconnect();arSizeObserver=null;Object.assign(canvas.style,{top:'',left:'',right:'',bottom:'',width:'',height:''});canvas.removeEventListener('pointerup',pointerSelect);
  const was=AR.active;AR.active=false;AR.entering=false;AR.mode=null;layer.hidden=true;document.body.classList.remove('ar-active');orientation=orientationZero=lastOrientation=null;orientationEnabled=false;ref=null;signature='';uiKey='';rowSignature='';effects=[];controllers=[];hands=[];cards=[];texts=[];objects=[];last=0;frontScale=1;previousWin=false;starting=false;
  if(was)game.leave();else game.resumeMusic();if(!keepChooser)chooser.hidden=true;
 }
@@ -185,9 +202,9 @@ function panel(x,y,w,h,label='',sub='',state='normal',accent=color(),staffIndex=
 function card(x,y,w,h,label,sub,action,{state='normal',accent=color(),yaw=0,z=-1.66,button=null}={}){
  const o=surface(w,h,{solid:true});place(o,x,y,z,yaw);o.action=action;o.enabled=!!action;o.button=button;o.isAnswer=!!button;o.plane.userData.arCard=o;o.block.userData.arCard=o;paint(o,label,sub,state,accent);cards.push(o);return o;
 }
-function bottomButton(label,action,x=0,w=.33){return card(x,questSpace()?(uiKey==='play'?-1.27:-.94):(uiKey==='play'?-.91:-.78),w,questSpace()?.19:.145,label,'',action,{z:questSpace()?-2.12:-1.73,yaw:questSpace()?-x*.22:0})}
+function bottomButton(label,action,x=0,w=.33){return card(x,questSpace()?(uiKey==='play'?-1.27:-.94):landscapeAR()?-.75:(uiKey==='play'?-.87:-.78),w,questSpace()?.19:landscapeAR()?.23:.145,label,'',action,{z:questSpace()?-2.12:-1.73,yaw:questSpace()?-x*.22:0})}
 function buttonAction(el){return()=>game.button(el)}
-function menuGrid(entries,y=.20){const n=entries.length,cols=n<=3?n:n===4?2:Math.min(5,n),gap=questSpace()?.10:.028,w=(fitWidth-gap*(cols-1))/cols,h=questSpace()?.29:.245;
+function menuGrid(entries,y=.20){const n=entries.length,cols=n<=3?n:n===4?2:Math.min(narrowAR()?4:5,n),gap=questSpace()?.10:narrowAR()?.015:.028,w=(fitWidth-gap*(cols-1))/cols,h=questSpace()?.29:narrowAR()&&n>8?.195:.245;
  entries.forEach((e,i)=>{let r=Math.floor(i/cols),count=Math.min(cols,n-r*cols),j=i%cols,x=(j-(count-1)/2)*(w+gap);card(x,y-r*(h+(questSpace()?.10:.065)),w,h,e.label,e.sub,e.action,{accent:e.accent||color(),state:e.state||'normal',z:questSpace()?-2.08:-1.73,yaw:questSpace()?-x*.22:0})})
 }
 function makeCharacter(parent,x,y,z,scale,kindName){
@@ -214,7 +231,7 @@ function answerRobot(o){
  // Keep the head and shoulders above its own block, behind the block face.
  // Each row has its own vertical breathing space; no robot sits on the text.
  const offset=wide?.13:.10,x=o.group.position.x-Math.sin(o.baseYaw)*offset,z=o.group.position.z-Math.cos(o.baseYaw)*offset;
- const visibleHeight=wide?.14:.078,base=o.group.position.y+o.h*.5+visibleHeight-2.91*scale;
+ const visibleHeight=wide?.14:narrowAR()?.038:.078,base=o.group.position.y+o.h*.5+visibleHeight-2.91*scale;
  const r=makeCharacter(ui,x,base,z,scale,null);if(r){r.group.rotation.y=o.baseYaw;r.arPad=o;r.arBob=wide?.009:.005;r.arBaseScale=scale}
  return r;
 }
@@ -307,14 +324,14 @@ function build(view,s){
  bottomButton('‹ Menú',buttonAction($('[data-back]')),-fitWidth*.30,fitWidth*.36);
  bottomButton('Ajustes',()=>{stop().then(()=>$('#quickSettings').click())},fitWidth*.30,fitWidth*.36);
  }else if(view==='play'){
- const wide=questSpace();
- const hud=panel(0,wide?.91:.64,wide?1.82:fitWidth,wide?.25:.21);hud.role='hud';
- const question=panel(0,wide?.55:.365,wide?1.48:fitWidth*.90,wide?.37:.29);question.role='question';
- const hint=panel(0,wide?.24:.12,wide?1.44:fitWidth*.94,wide?.16:.13);hint.role='hint';
- const bottom=panel(0,wide?-1.02:-.73,wide?2.12:fitWidth*.97,wide?.22:.17);bottom.role='bottom';
- const back=bottomButton('‹ Volver',buttonAction($('#exitRound')),-fitWidth*.39,fitWidth*.31);
- if(s.level?.mode==='ear')bottomButton('▶ Oír nota',buttonAction($('#replay')),fitWidth*.39,fitWidth*.31);
- else bottomButton('Centrar',()=>center(),fitWidth*.39,fitWidth*.31);
+ const wide=questSpace(),land=landscapeAR(),left=land?-fitWidth*.327:0,leftW=land?fitWidth*.325:fitWidth;
+ const hud=panel(left,wide?.91:land?.65:.64,wide?1.82:leftW,wide?.25:land?.25:.21);hud.role='hud';
+ const question=panel(left,wide?.55:land?.27:.365,wide?1.48:leftW*.90,wide?.37:land?.39:.29);question.role='question';
+ const hint=panel(left,wide?.24:land?-.04:.12,wide?1.44:leftW*.94,wide?.16:land?.20:.13);hint.role='hint';
+ const bottom=panel(left,wide?-1.02:land?-.36:-.73,wide?2.12:leftW*.97,wide?.22:land?.26:.17);bottom.role='bottom';
+ const back=bottomButton('‹ Volver',buttonAction($('#exitRound')),-fitWidth*(land?.30:.39),fitWidth*.31);
+ if(s.level?.mode==='ear')bottomButton('▶ Oír nota',buttonAction($('#replay')),fitWidth*(land?.30:.39),fitWidth*.31);
+ else bottomButton('Centrar',()=>center(),fitWidth*(land?.30:.39),fitWidth*.31);
  if(wide)card(0,-1.27,fitWidth*.23,.19,frontScale===1?'Acercar':'Alejar','',toggleReach,{z:-2.12});
  buildAnswers(s);
  }else if(view==='dialog'){
@@ -327,20 +344,28 @@ function build(view,s){
  panel(-.94,.45,1.42,.34,txt('#resultTitle'),txt('#resultScore'),win?'won':'wrong');
  const res=panel(-.94,.10,1.42,.23,txt('#resultText'),txt('#resultPlayer'));res.role='resultSummary';
  const ranks=panel(.92,.09,1.44,.95);ranks.role='ranks';
- card(.50,-.52,.62,.18,'↑ Anteriores','',()=>{rankPage=Math.max(0,rankPage-5)},{z:-2.12,yaw:-.09});
- card(1.34,-.52,.62,.18,'Siguientes ↓','',()=>{rankPage+=5},{z:-2.12,yaw:-.27});
+ card(.50,-.52,.62,.18,'↑ Anteriores','',()=>{rankPage=Math.max(0,rankPage-rankPageSize())},{z:-2.12,yaw:-.09});
+ card(1.34,-.52,.62,.18,'Siguientes ↓','',()=>{rankPage+=rankPageSize()},{z:-2.12,yaw:-.27});
  card(-1.32,-.58,.64,.20,'‹ Menú','',buttonAction($('#backResult')),{z:-2.12,yaw:.29});
  card(-.56,-.58,.64,.20,'Repetir','',buttonAction($('#again')),{z:-2.12,yaw:.12});
+ }else if(landscapeAR()){
+ const lx=-fitWidth*.265,rx=fitWidth*.238;
+ panel(lx,.49,fitWidth*.43,.33,txt('#resultTitle'),txt('#resultScore'),win?'won':'wrong');
+ const res=panel(lx,.10,fitWidth*.43,.27,txt('#resultText'),txt('#resultPlayer'));res.role='resultSummary';
+ const ranks=panel(rx,.18,fitWidth*.49,.94);ranks.role='ranks';
+ card(rx-fitWidth*.125,-.45,fitWidth*.23,.18,'↑ Anteriores','',()=>{rankPage=Math.max(0,rankPage-rankPageSize())},{z:-1.73});
+ card(rx+fitWidth*.125,-.45,fitWidth*.23,.18,'Siguientes ↓','',()=>{rankPage+=rankPageSize()},{z:-1.73});
+ bottomButton('‹ Menú',buttonAction($('#backResult')),-fitWidth*.265,fitWidth*.25);bottomButton('Repetir',buttonAction($('#again')),fitWidth*.265,fitWidth*.25);
  }else{
  panel(0,.59,fitWidth,.25,txt('#resultTitle'),txt('#resultScore'),win?'won':'wrong');
  const res=panel(0,.35,fitWidth*.96,.16,txt('#resultText'),txt('#resultPlayer'));res.role='resultSummary';
  const ranks=panel(0,-.06,fitWidth*.96,.61);ranks.role='ranks';
  bottomButton('‹ Menú',buttonAction($('#backResult')),-fitWidth*.30,fitWidth*.38);
  bottomButton('Repetir',buttonAction($('#again')),fitWidth*.30,fitWidth*.38);
- card(-fitWidth*.26,-.46,fitWidth*.32,.12,'↑ Anteriores','',()=>{rankPage=Math.max(0,rankPage-5)});
- card(fitWidth*.26,-.46,fitWidth*.32,.12,'Siguientes ↓','',()=>{rankPage+=5});
+ card(-fitWidth*.26,-.46,fitWidth*.32,.12,'↑ Anteriores','',()=>{rankPage=Math.max(0,rankPage-rankPageSize())});
+ card(fitWidth*.26,-.46,fitWidth*.32,.12,'Siguientes ↓','',()=>{rankPage+=rankPageSize()});
  }
- if(win&&s.effects){confetti();if(classic()){const r=makeCharacter(ui,questSpace()?0:fitWidth*.66,questSpace()?-.60:-.42,questSpace()?-2.30:-1.88,.18,'dance-'+(s.level?.mode==='ear'?'notes':s.level?.mode||'math'));if(r)r.group.rotation.y=-.2}else{const wide=questSpace(),portrait=portraitAR(),r=makeCharacter(ui,wide?0:portrait?0:fitWidth*.5+.23,wide?-.48:portrait?.73:-.34,wide?-2.32:portrait?-2.08:-1.84,wide?.24:portrait?.11:.19);if(r){r.arBob=.012;r.group.rotation.y=-.12}}}
+ if(win&&s.effects){confetti();if(classic()){const r=makeCharacter(ui,questSpace()?0:landscapeAR()?-fitWidth*.265:fitWidth*.66,questSpace()?-.60:landscapeAR()?-.46:-.42,questSpace()?-2.30:-1.88,landscapeAR()?.10:.18,'dance-'+(s.level?.mode==='ear'?'notes':s.level?.mode||'math'));if(r)r.group.rotation.y=-.2}else{const wide=questSpace(),portrait=portraitAR(),r=makeCharacter(ui,wide?0:portrait?0:landscapeAR()?-fitWidth*.265:fitWidth*.5+.23,wide?-.48:portrait?.73:landscapeAR()?-.46:-.34,wide?-2.32:portrait?-2.08:-1.84,wide?.24:portrait?.11:landscapeAR()?.10:.19);if(r){r.arBob=.012;r.group.rotation.y=-.12}}}
  }else if(view==='graduation'){
  panel(0,.51,fitWidth,.25,'¡Maestro MultiMusic!','16/16 retos superados','won');
  panel(0,.14,fitWidth*.73,.34,'★ DIPLOMA ★',s.alias||'','won');
@@ -356,10 +381,11 @@ function getButtons(){return $$('#answers .answer')}
 function buttonLabel(b){return b.getAttribute('aria-label')||b.querySelector('.quiz-label,.memory-label')?.textContent||b.textContent.trim()}
 function buildAnswers(s){
  const btns=getButtons();if(!btns.length)return;roundNodes=btns.slice();
- let count=btns.length,cols=count<=5?count:Math.ceil(count/2),rows=Math.ceil(count/cols),gap=compact?.014:.026,w=(fitWidth-gap*(cols-1))/cols,h=compact?.20:.224;
+ let count=btns.length,land=landscapeAR(),cols=narrowAR()?Math.min(4,count):count<=5?count:Math.ceil(count/2),rows=Math.ceil(count/cols),gap=land?.055:narrowAR()?.010:compact?.014:.026,w=(fitWidth*(land?.625:1)-gap*(cols-1))/cols,h=land?.36:narrowAR()&&rows>2?.15:compact?.20:.224;
  const wide=questSpace();if(wide){w=count<=4?.40:.33;h=.32}
  btns.forEach((b,i)=>{const row=Math.floor(i/cols),num=Math.min(cols,count-row*cols),j=i%cols,u=j-(num-1)/2;
   let x=u*(w+gap),z=-1.65+Math.abs(u)*.025,y=-.16-row*(h+.10)+Math.abs(u)*.020,yaw=-x*.28;
+  if(land){x=fitWidth*.175+u*(w+gap);z=-1.73;y=(rows===1?.11:.32)-row*(h+.15);yaw=0}else if(narrowAR()&&rows>2){y=-.10-row*(h+.06);yaw=0}
   if(wide){const angle=u*(num<=3?.42:.32)+(rows>1?(row===0?-.035:.035):0),radius=row===0?2.13:2.02;x=Math.sin(angle)*radius;z=-Math.cos(angle)*radius;y=-.18-row*.50+Math.abs(u)*.055;yaw=-angle}
  const obj=card(x,y,w,h,buttonLabel(b),'',buttonAction(b),{button:b,yaw,z,accent:s.noColors?color():b.style.getPropertyValue('--tone')||color()});
  obj.baseY=y;obj.slot=i;obj.answer=true;
@@ -367,15 +393,16 @@ function buildAnswers(s){
  });
 }
 function clearAnswers(){for(const o of cards.filter(c=>c.answer)){safeDispose(o.group)}cards=cards.filter(c=>!c.answer);for(const r of objects.filter(r=>r.arPad)){releaseCharacter(r)}objects=objects.filter(r=>!r.arPad)}
+function rankPageSize(){return landscapeAR()&&(layer.clientHeight||innerHeight)<400?3:5}
 function updateRanks(o){
  const rows=$$('#resultRankBody .rankrow, #resultRankBody .rank-row, #resultRankBody > div').filter(x=>x.textContent.trim()&&x.querySelector('b,strong,span'));
- const ownIndex=rows.findIndex(x=>x.classList.contains('own'));const key=rows.map(r=>r.textContent).join('|');if(rowSignature!==key){rankPage=ownIndex>=0?Math.max(0,ownIndex-2):0;rowSignature=key}rankPage=Math.min(rankPage,Math.max(0,rows.length-5));
- const label=txt('#resultRankStatus'),list=rows.slice(rankPage,rankPage+5).map(r=>({line:r.innerText.replace(/\s+/g,' ').trim(),own:r.classList.contains('own')}));
+ const pageSize=rankPageSize(),ownIndex=rows.findIndex(x=>x.classList.contains('own'));const key=rows.map(r=>r.textContent).join('|');if(rowSignature!==key){rankPage=ownIndex>=0?Math.max(0,ownIndex-Math.floor(pageSize/2)):0;rowSignature=key}rankPage=Math.min(rankPage,Math.max(0,rows.length-pageSize));
+ const label=txt('#resultRankStatus'),list=rows.slice(rankPage,rankPage+pageSize).map(r=>({line:r.innerText.replace(/\s+/g,' ').trim(),own:r.classList.contains('own')}));
  const cache=JSON.stringify([label,list,txt('#onlineStatus'),rankPage]);if(o.cache===cache)return;o.cache=cache;
  const c=o.ctx,w=o.cv.width,h=o.cv.height;c.clearRect(0,0,w,h);rounded(c,8,8,w-16,h-16,20);c.fillStyle=classic()?'#302118':'#0a1e35';c.fill();c.strokeStyle=color();c.lineWidth=4;c.stroke();
   // The ranking has separate padded bands for heading, five rows and footer.
   drawLines(c,label,w/2,h*.13,w*.84,Math.min(30,h*.080),'700','#dcf9ff',1.12,h*.10,true);
-  list.forEach((row,i)=>{const y=h*(.29+i*.115);if(row.own){c.fillStyle='#187c4a';rounded(c,Math.max(14,w*.045),y-h*.045,w-Math.max(28,w*.09),h*.090,10);c.fill()}drawLines(c,row.line,w/2,y,w*.84,Math.min(28,h*.066),'700',row.own?'#9fffd4':'#fff',1.12,h*.072)});
+  list.forEach((row,i)=>{const step=pageSize===3?.18:.115,y=h*(.29+i*step),rh=pageSize===3?.145:.090;if(row.own){c.fillStyle='#187c4a';rounded(c,Math.max(14,w*.045),y-h*rh*.5,w-Math.max(28,w*.09),h*rh,10);c.fill()}drawLines(c,row.line,w/2,y,w*.84,Math.min(pageSize===3?39:28,h*(pageSize===3?.10:.066)),'700',row.own?'#9fffd4':'#fff',1.12,h*(pageSize===3?.11:.072))});
   if(!list.length)drawLines(c,txt('#resultRankBody')||'Consultando…',w/2,h*.49,w*.82,27,'600','#fff',1.14,h*.35,true);
   drawLines(c,txt('#onlineStatus'),w/2,h*.88,w*.84,Math.min(21,h*.055),'600','#b6dded',1.12,h*.08,true);o.texture.needsUpdate=true;
 }
@@ -567,7 +594,7 @@ function placeRoot(frameXR){
 function frame(t,frameXR){if(!AR.active||!renderer)return; if(kind==='xr'){frameXR=frameXR||renderer.xr.getFrame?.();if(!frameXR)return}const dt=Math.min(.05,(t-last)/1000||.016);last=t;
  if(kind==='camera'&&orientation)camera.quaternion.copy(orientation);else if(kind!=='xr')camera.quaternion.identity();
  if(kind==='xr'&&!ref)ref=renderer.xr.getReferenceSpace();placeRoot(frameXR);
- const s=game.state(),view=activeView();game.frame();const sig=[view,s.edition,s.mode,s.level?.id,Math.round(fitWidth*100),view==='select'?$$('#levels .level').map(b=>b.textContent).join('|'):'',view==='play'?s.free:'',classic()&&world.arOriginalReady?.()].join(':');
+ const s=game.state(),view=activeView();game.frame();if(view!==uiKey&&!questSpace()){layer.dataset.view=view;resize()}const sig=[view,s.edition,s.mode,s.level?.id,landscapeAR(),Math.round(fitWidth*100),view==='select'?$$('#levels .level').map(b=>b.textContent).join('|'):'',view==='play'?s.free:'',classic()&&world.arOriginalReady?.()].join(':');
  if(sig!==signature){signature=sig;build(view,s)}
  else updateDynamic(view,s);
  if(kind==='xr'){

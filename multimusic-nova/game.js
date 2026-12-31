@@ -86,11 +86,19 @@ function updateMusic(){
 function toast(s){$('#toast').textContent=s;$('#toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('on'),1900)}
 function classicAvatar(name='greeting'){const a=$('#classic-avatar');if(!a)return;if(!classicMode()){a.removeAttribute('src');a.dataset.motion='';return}if(a.dataset.motion===name)return;a.dataset.motion=name;a.src='classic-art/rafa-'+name+'.webp'}
 function placeAvatar(){if(!classicMode())return;const dock=$('#classic-avatar-dock'),w=innerWidth,h=innerHeight,portrait=h>w;if(!dock)return;
- const rect=id=>$(id)?.getBoundingClientRect();const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));let size,left,bottom;
+ const rect=id=>$(id)?.getBoundingClientRect();dock.style.removeProperty('visibility');const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));let size,left,bottom;
  if(screen==='home'){if(portrait){const header=rect('#top'),title=rect('.homeleft .eyebrow');bottom=Math.max(h*.42,h-(title?.top||h*.48)+3);size=Math.max(52,Math.min(w*.82,h-bottom-(header?.bottom||60)-8));left=(w-size)/2}else{size=Math.min(w*.38,h*.61);left=w*.76-size/2;bottom=h*.14}}
  else if(screen==='select'){const levels=rect('#levels'),head=rect('#selectTitle'),header=rect('#top');if(portrait){bottom=h-(levels?.top||h*.48)+5;size=Math.max(44,Math.min(w*.35,h-bottom-(header?.bottom||60)+5));left=w-size-8}else{size=Math.min(w*.29,h*.52);left=w-size-w*.01;bottom=h*.22}}
  else if(screen==='play'){const q=rect('#questionBox');if(portrait){const pads=[...document.querySelectorAll('#answers .answer')].filter(e=>e.getBoundingClientRect().height>0).map(e=>e.getBoundingClientRect().top);const top=Math.max(h*.29,(q?.bottom||h*.31)+5),end=Math.min(h*.70,pads.length?Math.min(...pads)-7:h*.70);size=Math.max(48,Math.min(w*.62,end-top));left=(w-size)/2;bottom=h-end}else{size=Math.min(w*.26,h*.39);left=w*.82-size/2;bottom=h*.49}}
  else return;
+ if((w<=600&&portrait||h<=500&&!portrait)){
+  const content=screen==='home'?rect('.homeleft'):screen==='select'?rect('#levels'):rect('#questionBox');
+  if(screen==='home'&&portrait){const top=rect('#top')?.bottom||0,end=content?.top||0;size=Math.min(w*.62,end-top-10);left=(w-size)/2;bottom=h-end+4}
+  else if(screen==='home'||screen==='select'){dock.style.visibility='hidden';return}
+  else if(screen==='play'&&portrait){const pads=[...document.querySelectorAll('#answers .answer')].map(e=>e.getBoundingClientRect().top);const top=(content?.bottom||0)+4,end=Math.min(...pads)-7;size=Math.min(w*.55,end-top);left=(w-size)/2;bottom=h-end}
+  else if(screen==='play'){const q=rect('#question');const hud=rect('.play-hud');const pads=rect('#answers');size=Math.min(w*.18,(pads?.top||0)-(hud?.bottom||0)-10);left=w*.86-size/2;bottom=h-(pads?.top||h*.7)+7;}
+  if(!Number.isFinite(size)||size<36){dock.style.visibility='hidden';return}
+ }
  dock.style.setProperty('--avatar-size',size+'px');dock.style.setProperty('--avatar-left',clamp(left,0,w-size)+'px');dock.style.setProperty('--avatar-bottom',Math.max(0,bottom)+'px')
 }
 window.addEventListener('resize',()=>requestAnimationFrame(placeAvatar));document.fonts?.ready.then(()=>requestAnimationFrame(placeAvatar));if(window.ResizeObserver){const avatarObserver=new ResizeObserver(()=>requestAnimationFrame(placeAvatar));for(const selector of ['.homeleft','.homeleft .eyebrow','.selectpanel','#levels','#questionBox','#answers']){const el=$(selector);if(el)avatarObserver.observe(el)}}
@@ -209,7 +217,10 @@ function memoryButtons(r,disabled){
  r.memoryPads=el;
 }
 let memoryResizeFrame;
-window.addEventListener('resize',()=>{cancelAnimationFrame(memoryResizeFrame);const r=round;if(screen!=='play'||!r?.playing||r.level.mode!=='memory'||!r.memoryPads)return;memoryResizeFrame=requestAnimationFrame(()=>{if(round!==r||!r.playing||screen!=='play')return;world.alignTargets?.([...r.memoryPads.children].map(x=>{const b=x.getBoundingClientRect();return[b.x+b.width/2,b.y-4]}));placeAvatar()})});
+function requestTargetLayout(){cancelAnimationFrame(memoryResizeFrame);const r=round;if(screen!=='play'||!r?.playing)return;memoryResizeFrame=requestAnimationFrame(()=>{if(round!==r||!r.playing||screen!=='play')return;const el=$('#answers');world.alignTargets?.([...el.children].map(x=>{const b=x.getBoundingClientRect();return[b.x+b.width/2,b.y-4]}));placeAvatar();world.layoutHUD?.()})}
+window.addEventListener('resize',requestTargetLayout);
+window.visualViewport?.addEventListener('resize',requestTargetLayout);
+if(window.ResizeObserver){const targetLayoutObserver=new ResizeObserver(requestTargetLayout);for(const id of ['#play','#answers','#questionBox','.roundFoot'])targetLayoutObserver.observe($(id));}
 function memoryNext(r){return Math.floor(Math.random()*r.level.number)}
 // Noticeable 16% shorter interval after every pair of completed sequences.
 function memoryInterval(completed){return Math.max(220,Math.round(650*Math.pow(.84,Math.floor(completed/2))))}
