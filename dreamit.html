@@ -330,6 +330,7 @@ body {
           <button type="button" id="midiRefresh" title="Actualizar dispositivos MIDI" aria-label="Actualizar dispositivos MIDI">↻</button>
         </div>
         <div id="midiInfo" role="status" aria-live="polite"></div>
+        <div id="midiDiagnostics" style="font-size:.68rem;color:#173c65;white-space:nowrap" aria-live="off">IN 0 · OUT 0 · ERR 0</div>
       </div>
     </div>
   </div>
@@ -644,6 +645,12 @@ sampleScoresLabel: "Sample Scores:",
     let midiGroupTimer = null;
     let desiredOutputId = "";
     let selectedByUser = false;
+    let midiReceived=0,midiSent=0,midiErrors=0,midiLastChannel=0,midiSteps=0;
+    const inputParsers=new WeakMap();
+    function showMIDIDiagnostics(){
+      document.getElementById("midiDiagnostics").textContent="IN "+midiReceived+" · OUT "+midiSent+" · ERR "+midiErrors+" · CH "+(midiLastChannel||"—");
+      document.getElementById("midiDiagnostics").title="Score steps: "+midiSteps;
+    }
     let activeTiedNotes = new Set();
     let midiBuffer = new Set();
     let lastNoteTime = 0;
@@ -728,7 +735,7 @@ sampleScoresLabel: "Sample Scores:",
         btn.style.backgroundColor = "green";
         if (midiOutput) {
           try {
-            midiOutput.send([0xB0, 122, 127]);
+            sendMIDITo(midiOutput,[0xB0, 122, 127]);
           } catch (err) {
             console.error("Error enviando mensaje MIDI para activar control local:", err);
             document.getElementById("midiInfo").textContent = lang.midiInfo_notValid;
@@ -740,7 +747,7 @@ sampleScoresLabel: "Sample Scores:",
         btn.style.backgroundColor = "red";
         if (midiOutput) {
           try {
-            midiOutput.send([0xB0, 122, 0]);
+            sendMIDITo(midiOutput,[0xB0, 122, 0]);
           } catch (err) {
             console.error("Error enviando mensaje MIDI para desactivar control local:", err);
             document.getElementById("midiInfo").textContent = lang.midiInfo_notValid;
@@ -1052,7 +1059,7 @@ sampleScoresLabel: "Sample Scores:",
         });
         let adjustedVelocity = boostHand === "right" ? Math.max(1, Math.min(127, Math.round(velocity * rightBoostVolume))) : Math.max(1, Math.min(127, Math.round(velocity)));
         ev.rightHandPitches.forEach(midi => {
-          if (midiOutput) midiOutput.send([0x90, midi, adjustedVelocity]);
+          if (midiOutput) sendMIDITo(midiOutput,[0x90, midi, adjustedVelocity]);
         });
       }
       // Notas de la mano izquierda
@@ -1065,12 +1072,13 @@ sampleScoresLabel: "Sample Scores:",
         });
         let adjustedVelocity = boostHand === "left" ? Math.max(1, Math.min(127, Math.round(velocity * leftBoostVolume))) : Math.max(1, Math.min(127, Math.round(velocity)));
         ev.leftHandPitches.forEach(midi => {
-          if (midiOutput) midiOutput.send([0x90, midi, adjustedVelocity]);
+          if (midiOutput) sendMIDITo(midiOutput,[0x90, midi, adjustedVelocity]);
         });
       }
       osmd.cursor.next();
       console.log("Cursor avanzado vía MIDI.");
       currentEventIndex++;
+      midiSteps++;showMIDIDiagnostics();
       requestAnimationFrame(performScrollUpdate);
       midiBuffer.clear();
       if (currentEventIndex >= scoreEvents.length) {
@@ -1138,7 +1146,33 @@ sampleScoresLabel: "Sample Scores:",
     }
     function sendMIDITo(port, data) {
       if (!port) return;
-      try { port.send(data); } catch (err) { console.warn("MIDI output:",err); }
+      const bytes=Array.from(data,n=>Math.max(0,Math.min(255,Math.round(Number(n)||0))));
+      try {
+        port.send(bytes);
+        if ((bytes[0]&0xf0)===0x90&&bytes[2]>0) midiSent++;
+      } catch (err) { midiErrors++; console.warn("MIDI output:",err); }
+      showMIDIDiagnostics();
+    }
+    function parseInputPacket(input,event){
+      let parser=inputParsers.get(input);
+      if(!parser){parser={status:0,pending:[],sysex:false};inputParsers.set(input,parser)}
+      for(const b of event.data||[]){
+        if(b>=0xf8)continue;
+        if(b===0xf0){parser.sysex=true;parser.status=0;parser.pending=[];continue}
+        if(b===0xf7){parser.sysex=false;parser.status=0;parser.pending=[];continue}
+        if(parser.sysex)continue;
+        if(b&0x80){parser.status=b;parser.pending=[];continue}
+        if(!parser.status)continue;
+        const hi=parser.status&0xf0;
+        const n=parser.status<0xf0?(hi===0xc0||hi===0xd0?1:2):parser.status===0xf2?2:parser.status===0xf1||parser.status===0xf3?1:0;
+        if(!n){parser.status=0;parser.pending=[];continue}
+        parser.pending.push(b);
+        if(parser.pending.length===n){
+          const status=parser.status, data=[status,...parser.pending];parser.pending=[];
+          if(status>=0xf0)parser.status=0;
+          handleMIDIMessage({data});
+        }
+      }
     }
     function releaseSelectedOutput() {
       if (midiGroupTimer !== null) { clearTimeout(midiGroupTimer); midiGroupTimer=null; }
@@ -1165,7 +1199,7 @@ sampleScoresLabel: "Sample Scores:",
       const outputs=Array.from(midiAccessRef.outputs.values()).filter(o=>o.state!=="disconnected");
       const inputs=Array.from(midiAccessRef.inputs.values()).filter(i=>i.state!=="disconnected");
       const select=document.getElementById("midiOutputSelect");
-      inputs.forEach(input=>{input.onmidimessage=handleMIDIMessage});
+      inputs.forEach(input=>{input.onmidimessage=event=>parseInputPacket(input,event)});
       const oldId=midiOutput?.id;
       let chosen=outputs.find(o=>String(o.id)===desiredOutputId)||null;
       if (!chosen&&!selectedByUser) {
@@ -1224,13 +1258,13 @@ sampleScoresLabel: "Sample Scores:",
           sustainPedalActive = false;
           console.log("Pedal de sustain liberado.");
           if (midiOutput) {
-            midiOutput.send([0xB0, 64, 0]);
+            sendMIDITo(midiOutput,[0xB0, 64, 0]);
             console.log("Enviando señal de pedal liberado (OFF).");
           }
           activeScoreEvents.forEach(eventObj => {
             if (eventObj.pendingRelease) {
               eventObj.scoreNotes.forEach(scoreNote => {
-                if (midiOutput) midiOutput.send([0x80, scoreNote, 0]);
+                if (midiOutput) sendMIDITo(midiOutput,[0x80, scoreNote, 0]);
               });
               eventObj.pendingRelease = false;
             }
@@ -1241,6 +1275,7 @@ sampleScoresLabel: "Sample Scores:",
       }
       
       if ((command & 0xF0) === 0x90 && data2 > 0) {
+        midiReceived++;midiLastChannel=(command&15)+1;showMIDIDiagnostics();
         if (!midiOutput || !scoreEvents.length) return;
         midiBuffer.add(data1);
         if (midiGroupTimer === null) {
@@ -1258,7 +1293,7 @@ sampleScoresLabel: "Sample Scores:",
             if (eventObj.physicalKeys.length === 0) {
               if (sustainPedalActive && eventObj.scoreNotes.includes(data1)) {
                 if (midiOutput) {
-                  midiOutput.send([0xB0, 64, 127]);
+                  sendMIDITo(midiOutput,[0xB0, 64, 127]);
                   console.log("Enviando señal de pedal (ON) para mantener la nota", data1);
                 }
               } else {
@@ -1266,7 +1301,7 @@ sampleScoresLabel: "Sample Scores:",
                   eventObj.pendingRelease = true;
                 } else {
                   eventObj.scoreNotes.forEach(scoreNote => {
-                    if (midiOutput) midiOutput.send([0x80, scoreNote, 0]);
+                    if (midiOutput) sendMIDITo(midiOutput,[0x80, scoreNote, 0]);
                   });
                 }
               }
