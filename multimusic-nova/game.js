@@ -6,7 +6,7 @@ const MEMORY_GOAL=8, MATH_GOAL=15;
 const levels=[...Array.from({length:10},(_,i)=>({id:i===0?'table_2':i===1?'table22':'table'+(i+1),mode:'math',number:i+1,name:'Tabla del '+(i+1),goal:MATH_GOAL})),{id:'tablemn',mode:'notes',name:'Notas del pentagrama',goal:24},{id:'tableet',mode:'ear',name:'Entrenamiento auditivo',goal:24},...([4,6,8,10].map(n=>({id:'simon'+n,mode:'memory',number:n,name:'Memoria · '+n+' sonidos',goal:MEMORY_GOAL})))];
 // Names used by the existing Firebase bridge; aliases are explicitly kept in sync with its known board map.
 const boardAliases={tablemn:'tableemn'};
-const DEFAULT={rotation:false,learn:false,random:true,noColors:false,records:true,music:true,sfx:true,effects:true,volume:35};
+const DEFAULT={rotation:false,learn:false,random:false,noColors:false,records:true,music:true,sfx:true,effects:true,volume:35};
 function load(key,fallback){try{return JSON.parse(localStorage.getItem(PREFIX+key))??fallback}catch{return fallback}}
 let settings={...DEFAULT,...load('settings',{})},records=load('records',{}),degrees=load('degrees',{}),attempted=load('attempted',{}),learned=load('learned',{}),lastAlias=load('alias',''),mode='math',round=null,screen='home',rankWorld=!SCHOOL,rankReq=0,toastTimer,dialogOk,onlineOptIn=SCHOOL||load('onlineOptIn',false),pending=load('onlinePendingClassic',{}),onlineBusy=false,onlineSeq=0;
 function save(key,value){localStorage.setItem(PREFIX+key,JSON.stringify(value))}
