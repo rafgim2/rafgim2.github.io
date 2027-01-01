@@ -179,3 +179,7 @@ Practice and competition share each faithful, steady-tempo arrangement; no exist
 - Real submissions use a date-prefixed song key in the existing ARM1 scores collection, separate by arrangement length and target mode. Madrid civil midnight switches the public and provisional tables, with cache and in-flight reads scoped to the same date. A run counts on the date it finishes.
 - The existing built-in rows remain day-independent. The top ten and daily personal best per alias are unchanged. During the release date only, previously earned marks from that date are merged by their server timestamp.
 - Competition pages load listen.js?v=40, which loads game.js?v=41.
+
+### Duración de las notas
+
+`listen.js` loads `duration.js` on each playable track. This fourth, independent practice mode uses the track's already-loaded piano and attack groups. It uses written durations from `dt-display-score` where present, then the existing `score-durations`, otherwise the playable score's successive onset intervals (estimated final duration). One note/group sounds at press and releases at lift; the ring and progressively denser particles indicate elapsed time. The score is a 0–100 mean of relative hold precision, including a small grace window, with a separate local personal best. No Firebase writes, no changes to the normal player, interpretation assessment, or existing competition. Touch, mouse and keyboard are supported, and cancellation/backgrounding safely releases the current group without advancing it.

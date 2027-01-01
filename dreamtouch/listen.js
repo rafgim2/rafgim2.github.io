@@ -423,6 +423,10 @@ async function launchShuffle(){
  else button.hidden=false;
 }
 
+const durationExtension=document.createElement('script');
+durationExtension.src=new URL('duration.js?v=1',document.currentScript.src).href;
+document.head.append(durationExtension);
+
 if(!document.getElementById('dtGame')){
  const extension=document.createElement('script');
  const mode=document.documentElement.dataset.dtMode;
