@@ -261,7 +261,7 @@ function applyShufflePreferences(prefs){
 let queued=null;
 try{
  const q=JSON.parse(sessionStorage.getItem(nextKey)||'null');
- if(q?.song===thisSong&&['play','listen','fixed','mobile','duration'].includes(q.mode)&&
+ if(q?.song===thisSong&&['play','listen','fixed','mobile'].includes(q.mode)&&
     new URLSearchParams(location.search).get('from')==='shuffle'){
   queued={mode:q.mode,image:shuffleImage(q.image),prefs:q.prefs};sessionStorage.removeItem(nextKey);
  }
@@ -310,7 +310,7 @@ more.addEventListener('click',async()=>{
  shuffleBusy=true;more.disabled=true;shuffleStatus=1;translateShuffle();
  if(songPattern.test(thisSong))markVisited(thisSong);
  const game=window.dtShuffleGame;
- const mode=(window.dtDuration?.finished()?'duration':null)||game?.finishedMode()||completedMode,prefs=shufflePreferences();
+ const mode=game?.finishedMode()||completedMode,prefs=shufflePreferences();
  try{
   const result=await fetch(catalogueURL,{cache:'no-cache'});
   if(!result.ok)throw Error('catalogue');
@@ -402,7 +402,6 @@ async function launchShuffle(){
   try{
    if(requested==='listen'){completedMode='listen';await begin();}
    else if(requested==='play'){completedMode='play';await beginPerformance();}
-   else if(requested==='duration'&&window.dtDuration)await window.dtDuration.open();
    else if(window.dtShuffleGame)await window.dtShuffleGame.start(requested,Boolean(event?.isTrusted));
   }catch(e){console.warn('DreamTouch shuffle start:',e);}
   finally{
@@ -424,15 +423,12 @@ async function launchShuffle(){
  else button.hidden=false;
 }
 
-const durationUrl=new URL('duration.js?v=9',document.currentScript.src).href;
-function loadDuration(){return new Promise(resolve=>{const script=document.createElement('script');script.src=durationUrl;script.addEventListener('load',resolve,{once:true});script.addEventListener('error',resolve,{once:true});document.head.append(script);});}
-
 if(!document.getElementById('dtGame')){
  const extension=document.createElement('script');
  const mode=document.documentElement.dataset.dtMode;
  extension.src=new URL(mode==='competition'?'game.js?v=41':'guided.js?v=3',document.currentScript.src).href;
- extension.addEventListener('load',()=>{loadDuration().then(launchShuffle);},{once:true});
- extension.addEventListener('error',()=>{loadDuration().then(launchShuffle);},{once:true});
+ extension.addEventListener('load',launchShuffle,{once:true});
+ extension.addEventListener('error',launchShuffle,{once:true});
  document.head.append(extension);
-}else{loadDuration().then(launchShuffle);}
+}else launchShuffle();
 })();
