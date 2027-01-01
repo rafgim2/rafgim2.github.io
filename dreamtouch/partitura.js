@@ -66,9 +66,9 @@ toggle.innerHTML='<svg viewBox="0 0 16 16" width="13" height="13" fill="none" st
 options.append(toggle);
 let enabled=true;
 const translations={
- es:['Partitura · melodía','Nota que suena','Siguiente nota','Melodía en clave de sol, con el ritmo de esta versión.','Partitura: visible','Partitura: oculta','Pulsa al llegar la línea'],
- en:['Score · melody','Note playing','Next note','Melody in treble clef, with the rhythm of this arrangement.','Score: shown','Score: hidden','Tap when the line arrives'],
- 'zh-Hant':['樂譜・旋律','正在播放的音符','下一個音符','高音譜號旋律及此版本的節奏。','樂譜：顯示','樂譜：隱藏','游標到達時輕觸']
+ es:['Partitura · melodía','Nota que suena','Siguiente nota','Melodía en clave de sol, con el ritmo de esta versión.','Partitura: visible','Partitura: oculta','Pulsa al llegar la línea','Mantén la nota hasta completar el círculo'],
+ en:['Score · melody','Note playing','Next note','Melody in treble clef, with the rhythm of this arrangement.','Score: shown','Score: hidden','Tap when the line arrives','Hold until the ring is full'],
+ 'zh-Hant':['樂譜・旋律','正在播放的音符','下一個音符','高音譜號旋律及此版本的節奏。','樂譜：顯示','樂譜：隱藏','游標到達時輕觸','按住直到光環填滿']
 };
 const line=(parent,x1,y1,x2,y2,stroke='currentColor',width=1.15)=>el('line',{x1,y1,x2,y2,stroke,'stroke-width':width,'stroke-linecap':'round'},parent);
 function svgText(parent,txt,x,y,size,weight=500){
@@ -227,7 +227,7 @@ function paint(now){
  const duration=window.dtDurationNotationClock?.(),gameDue=window.dtNotationGameClock?.();
  const game=duration!=null||gameDue!=null;
  const t=translations[document.documentElement.lang]||translations.es;
- const mode=listening?1:game?6:2;
+ const mode=duration?7:listening?1:game?6:2;
  const labelKey=t[0]+mode;
  if(labelKey!==previousLabel){
   previousLabel=labelKey;title.textContent=t[0];status.textContent=t[mode];svg.setAttribute('aria-label',t[3]);
@@ -249,7 +249,7 @@ function paint(now){
  const scoreTick=time/tick;
  const page=pageOf(scoreTick);
  if(page!==rendered)render(page);
- const next=(listening?drawn.find(n=>n.i===i&&scoreTick>=n.start-.025&&scoreTick<n.start+n.len+.015):drawn.find(n=>n.i===i&&!n.tied))?.elements;
+ const next=(listening&&!duration?drawn.find(n=>n.i===i&&scoreTick>=n.start-.025&&scoreTick<n.start+n.len+.015):drawn.find(n=>n.i===i&&!n.tied))?.elements;
  if(highlight!==next){
   highlight?.forEach(n=>n.classList.remove('dt-note-current'));next?.forEach(n=>n.classList.add('dt-note-current'));highlight=next;
  }
