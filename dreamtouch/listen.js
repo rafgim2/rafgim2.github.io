@@ -424,7 +424,7 @@ async function launchShuffle(){
  else button.hidden=false;
 }
 
-const durationUrl=new URL('duration.js?v=4',document.currentScript.src).href;
+const durationUrl=new URL('duration.js?v=5',document.currentScript.src).href;
 function loadDuration(){return new Promise(resolve=>{const script=document.createElement('script');script.src=durationUrl;script.addEventListener('load',resolve,{once:true});script.addEventListener('error',resolve,{once:true});document.head.append(script);});}
 
 if(!document.getElementById('dtGame')){
