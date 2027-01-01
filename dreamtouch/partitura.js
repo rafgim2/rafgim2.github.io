@@ -224,17 +224,18 @@ function paint(now){
  frame=0;
  if(!enabled||panel.hidden||document.hidden)return;
  const listening=app.classList.contains('dt-listening');
- const gameDue=window.dtNotationGameClock?.();
- const game=gameDue!=null;
+ const duration=window.dtDurationNotationClock?.(),gameDue=window.dtNotationGameClock?.();
+ const game=duration!=null||gameDue!=null;
  const t=translations[document.documentElement.lang]||translations.es;
  const mode=listening?1:game?6:2;
  const labelKey=t[0]+mode;
  if(labelKey!==previousLabel){
   previousLabel=labelKey;title.textContent=t[0];status.textContent=t[mode];svg.setAttribute('aria-label',t[3]);
  }
- const i=Math.max(0,Math.min(times.length-1,idx-(listening?1:0)));
+ const i=Math.max(0,Math.min(times.length-1,duration?.index??(idx-(listening?1:0))));
  let time;
- if(listening)time=window.dtNotationListenClock?.()??0;
+ if(duration)time=duration.time;
+ else if(listening)time=window.dtNotationListenClock?.()??0;
  else if(game)time=nominal(i)+Math.min(0,now/1000-gameDue)/(window.dtNotationGameScale?.()||1);
  else if(i===0){
   if(lastIdx!==0||!freeStart){freeStart=now;}
