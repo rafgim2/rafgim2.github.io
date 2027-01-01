@@ -38,7 +38,7 @@ const css=document.createElement('style');css.textContent=`
 #dt-intro-score:focus-visible{outline:2px solid #fff4d8;outline-offset:2px}
 .dt-score-cursor{fill:none;stroke:#174f87;stroke-width:2.5;stroke-linecap:round}
 .dt-score-cursor path,.dt-score-cursor circle{vector-effect:non-scaling-stroke}
-.dt-score-cursor circle{fill:#174f87;stroke:#fff6e6;stroke-width:1.5}
+.dt-score-cursor circle{fill:#174f87;stroke:#fff6e6;stroke-width:1.5}.dt-score-cursor .dt-duration-cursor-fill{stroke:#149b58;stroke-width:3.4}.dt-score-cursor.dt-duration-full circle{fill:#149b58}
 .dt-score-label{display:flex;justify-content:space-between;align-items:center;gap:8px;font:600 11px/1.1 system-ui,sans-serif}
 .dt-score-label span:last-child{color:#69434a;font-weight:500;text-align:right}
 .dt-mini-score svg{display:block;width:100%;height:clamp(72px,12vh,106px);color:#32232b;overflow:visible}
@@ -74,7 +74,7 @@ const line=(parent,x1,y1,x2,y2,stroke='currentColor',width=1.15)=>el('line',{x1,
 function svgText(parent,txt,x,y,size,weight=500){
  const t=el('text',{x,y,fill:'currentColor','font-size':size,'font-weight':weight,'font-family':'Georgia,serif'},parent);t.textContent=txt;
 }
-let rendered=-1,highlight=null,drawn=[],cursor,pageStart=0,pageStop=0,lastX=null;
+let rendered=-1,highlight=null,drawn=[],cursor,cursorFill,progressStops=[],activeMark=null,pageStart=0,pageStop=0,lastX=null;
 const left=66+Math.abs(key)*10,right=350,gutter=9;
 const perPage=Math.max(2,preferredPage||2);
 // A single, fixed scale for an entire song, including shorter pickup/final systems.
@@ -105,7 +105,11 @@ function curve(parent,a,b,y,up){
 }
 function render(page){
  if(page===rendered)return;
- rendered=page;highlight=null;drawn=[];lastX=null;svg.replaceChildren();
+ rendered=page;highlight=null;activeMark=null;drawn=[];lastX=null;svg.replaceChildren();
+ const defs=el('defs',{},svg),gradient=el('linearGradient',{id:'dt-note-duration-fill'},defs);
+ el('stop',{offset:0,'stop-color':'#65e49d'},gradient);
+ progressStops=[el('stop',{offset:0,'stop-color':'#65e49d','data-duration-progress':''},gradient),el('stop',{offset:0,'stop-color':'#f9d991','data-duration-progress':''},gradient)];
+ el('stop',{offset:1,'stop-color':'#f9d991'},gradient);
  const selected=bars.slice(page,page+perPage);
  pageStart=selected[0].start;
  pageStop=selected.at(-1).start+selected.at(-1).length;
@@ -215,6 +219,7 @@ function render(page){
  }
  cursor=el('g',{class:'dt-score-cursor','aria-hidden':'true'},svg);
  el('path',{d:`M0 22V${maxY-3}`,opacity:'.74'},cursor);
+ cursorFill=el('path',{d:`M0 ${maxY-3}V22`,class:'dt-duration-cursor-fill',pathLength:100,'stroke-dasharray':100,'stroke-dashoffset':100,visibility:'hidden'},cursor);
  el('circle',{cy:18,r:4.15},cursor);
 }
 let previousLabel='',frame=0,tapTime=0,tapIndex=-1,freeStart=0,lastIdx=-1;
@@ -224,7 +229,7 @@ function paint(now){
  frame=0;
  if(!enabled||panel.hidden||document.hidden)return;
  const listening=app.classList.contains('dt-listening');
- const duration=window.dtDurationNotationClock?.(),gameDue=window.dtNotationGameClock?.();
+ const duration=window.dtDurationNotationClock?.(now),gameDue=window.dtNotationGameClock?.();
  const game=duration!=null||gameDue!=null;
  const t=translations[document.documentElement.lang]||translations.es;
  const mode=duration?7:listening?1:game?6:2;
@@ -253,6 +258,15 @@ function paint(now){
  if(highlight!==next){
   highlight?.forEach(n=>n.classList.remove('dt-note-current'));next?.forEach(n=>n.classList.add('dt-note-current'));highlight=next;
  }
+ // The printed highlight and the cursor share the hold's exact progress;
+ // do not use the MIDI interval, which includes the finger-lift margin.
+ const mark=duration?next?.find(n=>n.classList.contains('dt-note-mark')):null;
+ if(activeMark!==mark){activeMark?.setAttribute('fill','#f9d991');mark?.setAttribute('fill','url(#dt-note-duration-fill)');activeMark=mark;}
+ const progress=duration?.progress??0;
+ for(const stop of progressStops)stop.setAttribute('offset',String(progress));
+ cursorFill.setAttribute('visibility',duration?.holding?'visible':'hidden');
+ cursorFill.setAttribute('stroke-dashoffset',String(100*(1-progress)));
+ cursor.classList.toggle('dt-duration-full',progress>=1);
  const x=position(scoreTick);
  const showing=x>=left-21&&scoreTick<=pageStop+.01;
  cursor.setAttribute('visibility',showing?'visible':'hidden');
@@ -270,7 +284,7 @@ function sync(){
  else{
   if(frame){cancelAnimationFrame(frame);frame=0;}
   lastIdx=-1;freeStart=0;
-  highlight?.forEach(n=>n.classList.remove('dt-note-current'));highlight=null;
+  highlight?.forEach(n=>n.classList.remove('dt-note-current'));highlight=null;activeMark?.setAttribute('fill','#f9d991');activeMark=null;
  }
 }
 new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['hidden']});
