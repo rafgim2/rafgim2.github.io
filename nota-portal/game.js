@@ -29,7 +29,7 @@ function unlock(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioConte
 function updateMusic(){if(musicOn&&screen!=='result'){music.play().catch(()=>{});music.volume=screen==='play'&&round?.mode==='ear'?.035:.14}else{music.pause()}}
 function clip(k,vol=0.65){if(!sfxOn)return;const a=sounds[k];if(!a)return;a.pause();a.currentTime=0;a.volume=vol;a.play().catch(()=>{})}
 function stopClips(){Object.values(sounds).forEach(a=>{a.pause();a.currentTime=0})}
-function tone(note){if(!sfxOn&&round?.mode!=='ear')return;unlock();if(!ctx)return;let t=ctx.currentTime, f=440*2**((note.midi-69)/12);if(playingTone)try{playingTone.gain.setTargetAtTime(0,t,.015)}catch{};let g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.23,t+.012);g.gain.exponentialRampToValueAtTime(.07,t+.25);g.gain.exponentialRampToValueAtTime(.001,t+1.15);g.connect(ctx.destination);[1,2,3].forEach((h,i)=>{const o=ctx.createOscillator(),v=ctx.createGain();o.frequency.value=f*h;o.type='sine';v.gain.value=[1,.23,.09][i];o.connect(v).connect(g);o.start(t);o.stop(t+1.17)});playingTone=g;let vol=music.volume;music.volume=Math.min(vol,.035);setTimeout(()=>{if(screen!=='result')music.volume=round?.mode==='ear'?.035:.14},1250)}
+function tone(note,force=false){if(!sfxOn&&round?.mode!=='ear'&&!force)return;unlock();if(!ctx)return;let t=ctx.currentTime, f=440*2**((note.midi-69)/12);if(playingTone)try{playingTone.gain.setTargetAtTime(0,t,.015)}catch{};let g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.23,t+.012);g.gain.exponentialRampToValueAtTime(.07,t+.25);g.gain.exponentialRampToValueAtTime(.001,t+1.15);g.connect(ctx.destination);[1,2,3].forEach((h,i)=>{const o=ctx.createOscillator(),v=ctx.createGain();o.frequency.value=f*h;o.type='sine';v.gain.value=[1,.23,.09][i];o.connect(v).connect(g);o.start(t);o.stop(t+1.17)});playingTone=g;let vol=music.volume;music.volume=Math.min(vol,.035);setTimeout(()=>{if(screen!=='result')music.volume=round?.mode==='ear'?.035:.14},1250)}
 $('#audioToggle').onclick=()=>{musicOn=!musicOn;settings();store();updateMusic()};
 $('#sfxToggle').onclick=()=>{sfxOn=!sfxOn;if(!sfxOn)stopClips();settings();store()};
 $('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}};
@@ -69,3 +69,14 @@ source.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return
 source.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;let moved=!!drag.ghost, target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.target');cancelDrag();if(moved&&target)check(+target.dataset.i,target);else if(!moved){round.picked=!round.picked;source.classList.toggle('picked',round.picked);feedback(round.picked?tr('Toca el portal que corresponde'):tr('Arrastra la ficha a su portal'))}});
 source.addEventListener('pointercancel',cancelDrag);source.addEventListener('lostpointercapture',()=>{if(drag)cancelDrag()});source.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(round&&!round.locked){round.picked=true;source.classList.add('picked');feedback(tr('Selecciona el portal correcto'));$('.target')?.focus()}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)music.pause();else updateMusic()});document.addEventListener('pointerdown',()=>{if(screen==='home')updateMusic()},{once:true});show('home');
+
+// Quest-only enhancement; the existing touch/desktop game remains independent.
+window.NoteLinkCore={tr,all,ranges,mix,kinds,pickTargets,staff,keyboard,label,kindLabels,
+ settings:()=>({range,mode:$('#mode').value,options:+$('#options').value,timed:$('#challenge').value==='timed',lang}),
+ soundEnabled:()=>sfxOn, audioContext:()=>ctx, tone,clip,unlock, stopClips,
+ enterAR(mode){round=null;screen='xr';stopClips();unlock();if(musicOn){music.volume=mode==='ear'?.035:.14;music.play().catch(()=>{})}},
+ leaveAR(){stopClips();show('home')},
+ finishAR(score,win){saved.best=Math.max(saved.best||0,score);store();music.pause();clip(win?'win':'lose',.8)},
+ resumeAR(mode){if(musicOn){music.volume=mode==='ear'?.035:.14;music.play().catch(()=>{})}},
+ begin2D:()=>begin()
+};

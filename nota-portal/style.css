@@ -37,3 +37,7 @@ html[lang="zh-TW"] .intro h1{letter-spacing:-.02em}
 @media(max-width:350px) and (orientation:portrait){.target .card .name b{font-size:20px}.target .card .name strong{font-size:12px}.target .card .register{font-size:8px}}
 @media(max-width:390px){.brand{letter-spacing:.25px;gap:4px;font-size:14px}.brand svg{width:29px;flex-shrink:0}}
 @media(max-width:350px){.brand{font-size:11.5px;letter-spacing:0}.brand svg{width:24px}}
+
+.quest-entry{margin-top:12px;padding:12px;border-radius:13px;border:1px solid #91ffcf70;background:linear-gradient(130deg,#204b5c,#232d52);color:#e2fff7;text-align:center}.quest-entry strong{display:block;color:#a1ffdc;font-size:15px}.quest-entry p{font-size:11px;margin:6px 0}.quest-entry button{width:100%;margin-top:5px;font-size:13px;padding:8px}.quest-entry .secondary{box-shadow:none;background:#142540}.quest-entry .quest-status{color:#fff3bd;min-height:1em}.quest-active #quest-launcher{display:none}.quest-canvas{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;z-index:2000;pointer-events:none}
+
+body.quest-active #app{visibility:hidden}
