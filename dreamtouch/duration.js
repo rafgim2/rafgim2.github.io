@@ -35,7 +35,7 @@ const targets=score.map((group,i)=>{
  // Preserve written note/rest lengths but never make a hold overrun the next
  // attack in a one-finger performance. Reserve a short release/repress gap.
  const nominal=clamp(Math.min(value,gap>0?gap:Infinity)*1000,60,12000);
- const lift=Math.min(320,Math.max(85,nominal*.30),nominal*.40);
+ const lift=Math.min(420,Math.max(100,nominal*.40),nominal*.48);
  return {ms:nominal-lift,nominalMs:nominal,liftMs:lift,releaseBy:nominal-Math.min(30,lift*.20),den,dots,triplet};
 });
 const css=doc.createElement('style');css.textContent=`
@@ -61,7 +61,7 @@ const extra={es:{aim:'Pulsa en cualquier lugar',holding:'Mantén pulsado',staff:
 const labels2=()=>extra[doc.documentElement.lang.split('-')[0]]||extra.es;
 let enabled=false,opening=false,generation=0,index=0,points=[],holding=null,frame=0,last=0,particles=[],w=1,h=1,lastFeedback=null,final=null,flashUntil=0,staffKey='',begun=false;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const key='dreamtouch-duration-best-free-v3:'+location.pathname, prefKey='dreamtouch-duration-enabled';let selected=false;try{selected=localStorage.getItem(prefKey)==='true';}catch{}
+const key='dreamtouch-duration-best-free-v4:'+location.pathname, prefKey='dreamtouch-duration-enabled';let selected=false;try{selected=localStorage.getItem(prefKey)==='true';}catch{}
 function selectDuration(value){selected=!!value;try{localStorage.setItem(prefKey,String(selected))}catch{}render();}
 function fmt(ms){return new Intl.NumberFormat(doc.documentElement.lang||'es',{minimumFractionDigits:2,maximumFractionDigits:2}).format(ms/1000)+' '+t().seconds}
 function mean(arr=points){return arr.length?Math.round(arr.reduce((a,b)=>a+b,0)/arr.length):null;}
